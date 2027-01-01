@@ -52,7 +52,7 @@ export default function Spieltagskalender({ nachTag, gewaehlt, onWahl }) {
                     className={`btn-compact h-11 w-full min-w-0 rounded-xl flex flex-col items-center justify-center leading-none num-tabular ${
                       FLAECHE[sieger ?? 'keiner']} ${d === gewaehlt ? 'ring-2 ring-offset-2 ring-text-primary ring-offset-bg-primary' : ''}`}>
               <span className="text-footnote font-bold">{Number(d.slice(8))}</span>
-              <span className="text-[10px] mt-0.5 opacity-90">{spiele.length}×</span>
+              <span className="text-[0.625rem] mt-0.5 opacity-90">{spiele.length}×</span>
             </button>
           );
         })}

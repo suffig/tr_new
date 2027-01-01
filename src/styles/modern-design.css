@@ -23,7 +23,7 @@
   .btn-secondary,
   .btn-primary-ios,
   .btn-secondary-ios {
-    min-height: 46px;
+    min-height: 2.875rem;
   }
 
   /* Cards sit a little tighter together on phones */
@@ -78,17 +78,20 @@ button {
 /* --------------------------------------------------------------------------
    2. Tab/page transitions
    -------------------------------------------------------------------------- */
-@keyframes pageEnter {
-  0% {
-    opacity: 0;
-    transform: translateY(12px) scale(0.995);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+/* EINE Bewegung fuer alles, was neu erscheint: Bereich, Unteransicht, Liste,
+   Dialog. Vorher hatte jedes seine eigene (0,35 bis 0,5 s, gestaffelt, mit
+   Nachfedern), und ein Wechsel lief in drei Schueben ab. */
+:root {
+  --auf-dauer: 0.2s;
+  --auf-kurve: cubic-bezier(0.2, 0, 0, 1);
 }
 
+@keyframes sanft-auf {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.ansicht-wechsel,
 .tab-transition {
   /* `backwards` (not `both`) + no `will-change: transform` so the element does
      NOT keep a transform after the entrance animation. A lingering transform
@@ -103,34 +106,8 @@ button {
      "Speichern" konnte den Tab wechseln. Gemessen mit elementFromPoint —
      mit der Zeile trifft ein Tipp bei y=790 die Navigation, ohne sie den
      Dialog. Fuer eine 0,35s-Einblendung ist der Hinweis ohnehin unnoetig. */
-  animation: pageEnter 0.35s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  animation: sanft-auf var(--auf-dauer) var(--auf-kurve) backwards;
 }
-
-/* Staggered entrance for lists/grids: apply to a container */
-@keyframes staggerItemIn {
-  0% {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.stagger-children > * {
-  animation: staggerItemIn 0.45s cubic-bezier(0.23, 1, 0.32, 1) both;
-}
-
-.stagger-children > *:nth-child(1)  { animation-delay: 0.03s; }
-.stagger-children > *:nth-child(2)  { animation-delay: 0.07s; }
-.stagger-children > *:nth-child(3)  { animation-delay: 0.11s; }
-.stagger-children > *:nth-child(4)  { animation-delay: 0.15s; }
-.stagger-children > *:nth-child(5)  { animation-delay: 0.19s; }
-.stagger-children > *:nth-child(6)  { animation-delay: 0.23s; }
-.stagger-children > *:nth-child(7)  { animation-delay: 0.27s; }
-.stagger-children > *:nth-child(8)  { animation-delay: 0.31s; }
-.stagger-children > *:nth-child(n+9) { animation-delay: 0.35s; }
 
 /* --------------------------------------------------------------------------
    3. Ambient aurora background for the app shell
@@ -288,7 +265,7 @@ button {
 /* Beschriftungen bleiben auf allen ueblichen Telefonen stehen — Symbole allein
    muss man raten. Nur unter 360px fehlt der Platz fuer alle sechs. */
 @media (max-width: 480px) {
-  .nav-tab .nav-label { font-size: 10px; letter-spacing: -0.01em; }
+  .nav-tab .nav-label { font-size: 0.625rem; letter-spacing: -0.01em; }
 }
 
 @media (max-width: 359px) {
@@ -1116,7 +1093,7 @@ textarea.form-input {
   color: var(--text-primary);
 }
 
-/* The global `button { min-height:48px; min-width:48px }` (mobile-enhancements)
+/* The global `button { min-height:3rem; min-width:3rem }` (mobile-enhancements)
    guarantees tap comfort but flattens hierarchy for small controls. These
    opt-outs let steppers, icon-only and inline chips be their natural size. */
 .btn-compact,
@@ -1133,7 +1110,7 @@ textarea.form-input {
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .tab-transition,
-  .stagger-children > *,
+  .ansicht-wechsel,
   .brand-gradient-text,
   .status-ping,
   .nav-tab .nav-pill,
@@ -1144,7 +1121,7 @@ textarea.form-input {
   }
 
   .tab-transition,
-  .stagger-children > * {
+  .ansicht-wechsel {
     opacity: 1;
     transform: none;
   }
@@ -1216,8 +1193,8 @@ textarea.form-input {
   .btn-compact,
   .stepper-btn,
   .chip-btn {
-    min-width: 40px !important;
-    min-height: 40px !important;
+    min-width: 2.5rem !important;
+    min-height: 2.5rem !important;
   }
 }
 
@@ -1282,12 +1259,12 @@ textarea.form-input {
    abgehangen — genau die Sorte Fehler, die hier gerade behoben wird.
    -------------------------------------------------------------------------- */
 .modal-content {
-  animation: modal-auf 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation: modal-auf 0.25s var(--auf-kurve) backwards;
 }
 
 @keyframes modal-auf {
-  from { opacity: 0; transform: translateY(20px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: none; }
 }
 
 /* ---------------------------------------------------------------------------
@@ -1396,3 +1373,40 @@ button.schalter::after {
     margin-inline: auto;
   }
 }
+
+/* Groessere Ansicht (utils/ansicht.js). Schrift, Abstaende und Symbole der App
+   stehen in rem und wachsen gemeinsam. */
+html.gross { font-size: 118.75%; }
+/* In den Leisten zaehlt die Breite: Flaeche und Symbole wachsen, die Schrift
+   bleibt, sonst bricht die Leiste um oder die Woerter stossen aneinander. */
+html.gross .leiste { gap: 2px; }
+html.gross .leiste button { padding-inline: 3px; min-width: 0; }
+html.gross .leiste-text { font-size: 11px; }
+html.gross .nav-tab .nav-label { font-size: 10px; }
+html.gross nav .nav-floating.w-\[3\.625rem\] { width: 58px; }
+@media (max-width: 389px) {
+  html.gross .nav-tab:not([aria-current="page"]) .nav-label { display: none; }
+  html.gross .nav-tab:not([aria-current="page"]) .nav-icon { margin-bottom: 0; }
+}
+
+/* Ladeanzeige erst, wenn es wirklich dauert. Kurz aufblitzende Punkte wirkten
+   unruhiger als eine Zehntelsekunde nichts. */
+.spaet { animation: schleier-auf 0.2s ease-out 0.2s backwards; }
+
+/* Zeile, die sich wischen laesst (components/Wischzeile.jsx). pan-y: senkrecht
+   scrollt der Browser, waagerecht gehoert der Finger der Zeile. */
+.wischzeile { position: relative; overflow: hidden; touch-action: pan-y; }
+.wischzeile > .wisch-inhalt.ruht { transition: transform 0.2s var(--auf-kurve); }
+.wisch-streifen {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.wisch-streifen > span { display: inline-flex; align-items: center; gap: 0.375rem; padding-inline: 1rem; opacity: 0.6; transition: opacity 0.15s; }
+.wisch-streifen.bereit > span { opacity: 1; }

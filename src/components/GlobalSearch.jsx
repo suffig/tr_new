@@ -186,7 +186,7 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
                       <div className="flex items-center justify-between px-3">
                         <h3 className="text-caption1 font-semibold text-text-tertiary">Zuletzt gesucht</h3>
                         <button type="button" onClick={() => { leereZuletzt(); setZuletzt([]); }}
-                                className="btn-compact min-h-[40px] px-2 text-caption1 font-medium text-text-secondary">Leeren</button>
+                                className="btn-compact min-h-[2.5rem] px-2 text-caption1 font-medium text-text-secondary">Leeren</button>
                       </div>
                       {zuletzt.map((r, i) => <Zeile key={`${r.type}-${r.id}`} result={r} gewaehlt={i === selectedIndex} onWahl={handleSelectResult} />)}
                     </>

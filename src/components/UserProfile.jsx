@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../contexts/ThemeContext';
 import { isPushSupported, getPushEnabled, enablePush, disablePush } from '../utils/notifications.js';
 import { hatAbo } from '../utils/push.js';
+import { ANSICHTEN, ladeAnsicht, merkeAnsicht } from '../utils/ansicht';
 import Icon from './icons/Icon';
 import { getVisibleTabs } from '../constants/navigation';
 import { useIchBin } from '../hooks/useIchBin';
@@ -17,6 +18,7 @@ export default function UserProfile({ onClose, onNavigate }) {
   const { istAdmin, name: ichHeisse, bekannt } = useIchBin();
   const { theme, autoMode, setAutoTheme, setManualTheme } = useTheme();
   const [pushOn, setPushOn] = useState(getPushEnabled());
+  const [ansicht, setAnsicht] = useState(ladeAnsicht);
   // Startansicht: 'last' behaelt das bisherige Verhalten (zuletzt benutzter Tab)
   const [startTab, setStartTab] = useState(() => {
     try { return localStorage.getItem('fusta_start_tab') || 'last'; } catch { return 'last'; }
@@ -109,6 +111,14 @@ export default function UserProfile({ onClose, onNavigate }) {
                 </select>
               </SettingRow>
 
+              <SettingRow icon="eye" iconClass="bg-system-green/12 text-system-green" title="Größe" subtitle="Schrift und Knöpfe">
+                <select value={ansicht} aria-label="Größe"
+                  onChange={(e) => { setAnsicht(e.target.value); merkeAnsicht(e.target.value); }}
+                  className="bg-bg-tertiary text-text-primary text-footnote font-medium rounded-lg px-2 py-1.5 border border-border-light max-w-[9.5rem]">
+                  {ANSICHTEN.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+                </select>
+              </SettingRow>
+
               {/* Push notifications */}
               {isPushSupported() && (
                 <SettingRow icon="bell" iconClass="bg-system-orange/12 text-system-orange" title="Push-Benachrichtigungen" subtitle={!pushOn ? 'Bei neuen Spielen und Buchungen' : hatAbo() ? 'Auch bei geschlossener App' : 'Nur, solange die App offen ist'}>
@@ -146,7 +156,7 @@ export default function UserProfile({ onClose, onNavigate }) {
                 onChange={(e) => saveMatchday(e.target.value)}
                 className="form-input"
               />
-              <p className="text-[11px] text-text-tertiary text-center mt-2">
+              <p className="text-[0.6875rem] text-text-tertiary text-center mt-2">
                 {matchday ? 'Am Spieltag begrüßt dich die App mit einem Reminder.' : 'Datum setzen → Reminder beim Öffnen am Spieltag.'}
               </p>
             </div>
@@ -196,7 +206,7 @@ export default function UserProfile({ onClose, onNavigate }) {
           {/* Quellenangabe, um die footylogos.com bittet ("Credit
               FootyLogos.com as the source"). Die Wappen liegen als SVG in
               public/logos/, geholt mit scripts/wappen-holen.mjs. */}
-          <p className="text-center text-[11px] text-text-tertiary pt-1">
+          <p className="text-center text-[0.6875rem] text-text-tertiary pt-1">
             90Proof · Fußball & Feierabend
             <span className="block mt-0.5">Vereinswappen: FootyLogos.com</span>
           </p>
@@ -215,7 +225,7 @@ function SettingRow({ icon, iconClass, title, subtitle, children }) {
           <Icon name={icon} size={18} strokeWidth={2.1} />
         </span>
         <div className="min-w-0">
-          <div className="text-sm font-medium text-text-primary">{title}</div>
+          <div className="text-sm font-medium text-text-primary hyphens-auto">{title}</div>
           <div className="text-xs text-text-muted">{subtitle}</div>
         </div>
       </div>

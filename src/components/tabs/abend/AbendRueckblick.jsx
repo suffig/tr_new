@@ -43,7 +43,7 @@ function Wert({ icon, farbe, zahl, label }) {
       <div className={`flex justify-center mb-1 ${farbe}`}>
         <Icon name={icon} size={15} strokeWidth={2.2} />
       </div>
-      <div className="stat-display text-[15px] text-text-primary truncate">{zahl}</div>
+      <div className="stat-display text-[0.9375rem] text-text-primary truncate">{zahl}</div>
       <div className="text-caption2 text-text-tertiary truncate">{label}</div>
     </div>
   );

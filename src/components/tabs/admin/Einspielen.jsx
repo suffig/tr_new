@@ -111,7 +111,7 @@ export default function Einspielen({ stand, gesichert, sichereJetzt, sichernBere
         </p>
       </div>
 
-      <label className="btn-secondary w-full min-h-[48px] inline-flex items-center justify-center gap-2 cursor-pointer">
+      <label className="btn-secondary w-full min-h-[3rem] inline-flex items-center justify-center gap-2 cursor-pointer">
         {datei ? `Sicherung vom ${tag(datei.erstellt)}` : 'Datei wählen'}
         <input type="file" accept=".json,application/json" className="sr-only" disabled={laeuft}
                onChange={(e) => { waehle(e.target.files?.[0]); e.target.value = ''; }} />
@@ -123,7 +123,7 @@ export default function Einspielen({ stand, gesichert, sichereJetzt, sichernBere
           {GRUPPEN.map((g) => {
             const da = g.tabellen.some((t) => datei.tabellen[t]);
             return (
-              <label key={g.id} className={`flex items-center gap-3 min-h-[44px] text-sm text-text-primary ${da ? '' : 'opacity-50'}`}>
+              <label key={g.id} className={`flex items-center gap-3 min-h-[2.75rem] text-sm text-text-primary ${da ? '' : 'opacity-50'}`}>
                 <input type="checkbox" checked={gruppen.includes(g.id)} disabled={!da} onChange={() => schalte(g.id)} className="w-5 h-5" />
                 {g.titel}
               </label>
@@ -141,7 +141,7 @@ export default function Einspielen({ stand, gesichert, sichereJetzt, sichernBere
       )}
 
       {datei && !vorschau && (
-        <button type="button" onClick={pruefen} disabled={laeuft || !gruppen.length} className="btn-primary w-full min-h-[48px] disabled:opacity-50">
+        <button type="button" onClick={pruefen} disabled={laeuft || !gruppen.length} className="btn-primary w-full min-h-[3rem] disabled:opacity-50">
           {laeuft ? 'Wird verglichen …' : 'Änderungen ansehen'}
         </button>
       )}
@@ -160,13 +160,13 @@ export default function Einspielen({ stand, gesichert, sichereJetzt, sichernBere
           {!gesichert ? (
             <>
               <p className="text-footnote text-text-secondary">Sichere zuerst den jetzigen Stand, damit du zurückkannst.</p>
-              <button type="button" onClick={sichereJetzt} disabled={sicherungLaeuft} className="btn-primary w-full min-h-[48px] disabled:opacity-50">
+              <button type="button" onClick={sichereJetzt} disabled={sicherungLaeuft} className="btn-primary w-full min-h-[3rem] disabled:opacity-50">
                 {sicherungLaeuft ? 'Wird erstellt …' : sichernBereit ? 'Datei sichern' : 'Jetzigen Stand sichern'}
               </button>
             </>
           ) : (
             <button type="button" onClick={einspielen} disabled={laeuft}
-                    className="w-full min-h-[48px] rounded-xl bg-system-red text-white font-semibold disabled:opacity-50">
+                    className="w-full min-h-[3rem] rounded-xl bg-system-red text-white font-semibold disabled:opacity-50">
               {laeuft ? 'Wird eingespielt …' : 'Diesen Stand einspielen'}
             </button>
           )}

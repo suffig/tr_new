@@ -321,7 +321,7 @@ export default function StartTab({ onNavigate }) {
           blendet wieder aus. Ob das auffaellt, haengt allein daran, wie
           schnell `useIchBin` antwortet — eine Wette auf eine Laufzeit.
           Mit eigenem Platz bleibt die Kinderzahl hier konstant. */}
-      <div className="space-y-4 stagger-children">
+      <div className="space-y-4">
 
       {/* Ganz oben: was offen ist. Steht nichts an, verschwindet die Karte
           von selbst — eine Aufgabenliste, die nie leer wird, liest nach
@@ -351,7 +351,7 @@ export default function StartTab({ onNavigate }) {
                   <TeamLogo team="aek" size="xs" />
                   <span className="text-caption2 text-text-tertiary truncate">{name('AEK')}</span>
                 </div>
-                <div className={`text-[44px] leading-none font-black tracking-tight num-tabular ${
+                <div className={`text-[2.75rem] leading-none font-black tracking-tight num-tabular ${
                   fuehrt === 'AEK' ? 'text-system-blue' : 'text-text-tertiary'}`}>{aek}</div>
               </div>
               <div className="text-center pb-1.5 flex-shrink-0">
@@ -369,7 +369,7 @@ export default function StartTab({ onNavigate }) {
                   <span className="text-caption2 text-text-tertiary truncate">{name('Real')}</span>
                   <TeamLogo team="real" size="xs" />
                 </div>
-                <div className={`text-[44px] leading-none font-black tracking-tight num-tabular ${
+                <div className={`text-[2.75rem] leading-none font-black tracking-tight num-tabular ${
                   fuehrt === 'Real' ? 'text-system-red' : 'text-text-tertiary'}`}>{real}</div>
               </div>
             </div>
@@ -423,7 +423,7 @@ export default function StartTab({ onNavigate }) {
                 ['Ø je Spiel', dez(schnitt, 1)],
               ].map(([label, wert]) => (
                 <div key={label} className="panel-gray rounded-xl p-2.5 text-center">
-                  <div className="stat-display text-[17px] num-tabular text-text-primary">{wert}</div>
+                  <div className="stat-display text-[1.0625rem] num-tabular text-text-primary">{wert}</div>
                   <div className="text-caption2 text-text-tertiary truncate">{label}</div>
                 </div>
               ))}

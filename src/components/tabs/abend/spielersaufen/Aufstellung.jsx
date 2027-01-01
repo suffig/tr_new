@@ -44,7 +44,7 @@ export default function Aufstellung({
               rows={6}
               className="w-full border border-border-medium rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-system-purple font-mono resize-none"
             />
-            <p className="text-[10px] text-text-tertiary">Format: Name oder #Nr Name (Komma oder Zeilenumbruch als Trenner)</p>
+            <p className="text-[0.625rem] text-text-tertiary">Format: Name oder #Nr Name (Komma oder Zeilenumbruch als Trenner)</p>
             <div className="flex gap-2">
               <button onClick={bulkAddPlayers}
                 className="flex-1 inline-flex items-center justify-center gap-1.5 bg-system-purple hover:bg-system-purple active:scale-95 text-white font-bold text-sm py-2.5 rounded-xl transition-all">
@@ -124,7 +124,7 @@ export default function Aufstellung({
                       </>
                     ) : (
                       <>
-                        {pl.number && <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full border ${color.badge}`}>#{pl.number}</span>}
+                        {pl.number && <span className={`text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full border ${color.badge}`}>#{pl.number}</span>}
                         <span className="flex-1 text-sm font-medium text-text-primary">{pl.name}</span>
                         {subState?.teamId===teamId && !isSubOut ? (
                           <button onClick={() => completeSub(pl.id)} className="text-xs bg-system-green text-white px-2 py-1 rounded-lg font-semibold inline-flex items-center gap-1"><Icon name="chevronUp" size={12} strokeWidth={2.2} /> Rein</button>

@@ -21,6 +21,8 @@ import { schnapsZiel, trageGetraenkEin } from '../abendEintrag';
 import { meldeEingetragen } from '../rueckgaengig';
 import PromilleVerlauf from './abend/promille/PromilleVerlauf';
 import { ladeManager } from '../../utils/manager';
+import Ansichtswechsel from '../Ansichtswechsel';
+import Wischzeile, { Wischhinweis } from '../Wischzeile';
 import HorizontalNavigation from '../HorizontalNavigation';
 import { SEITEN, TRINKER } from './abend/promille/gemeinsam';
 import Glaswahl from './abend/promille/Glaswahl';
@@ -266,6 +268,13 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
     meldeEingetragen(`+${dezKurz(gained)} ★ für ${managers[person === 'alex' ? 'aek' : 'real'].name}`, () => { entferneAbend(ereignis); });
   };
 
+  // Ein Eintrag weg, mit Rückgängig statt Rückfrage.
+  const loescheEintrag = ({ _ereignis: e }, text) => {
+    if (!e) return;
+    entferneAbend(e);
+    meldeEingetragen(text, () => erfasseAbend(e));
+  };
+
   const undoLastSterne = () => removeSterneEintrag(sterneData.history[sterneData.history.length - 1]);
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -301,6 +310,7 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
         ]}
       />
 
+      <Ansichtswechsel wert={activeSection}>
       {/* Alcohol Section */}
       {activeSection === 'alcohol' && (
         <>
@@ -352,7 +362,7 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
                 ['Höchstwert', dez(spitze, 2) + ' ‰'],
               ].map(([label, wert]) => (
                 <div key={label} className="text-center">
-                  <div className="stat-display text-[15px] num-tabular text-text-primary truncate">{wert}</div>
+                  <div className="stat-display text-[0.9375rem] num-tabular text-text-primary truncate">{wert}</div>
                   <div className="text-caption2 text-text-tertiary">{label}</div>
                 </div>
               ))}
@@ -414,17 +424,20 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
                   {[...schnapsShotsData.history].reverse().map((entry) => {
                     const s = SEITEN.find((x) => x.key === entry.person);
                     return (
-                      <div key={entry._ereignis?.id || entry.timestamp}
-                           className={`flex items-center justify-between px-3 py-2 rounded-lg ${s.panel}`}>
+                      <Wischzeile key={entry._ereignis?.id || entry.timestamp} className="rounded-lg"
+                                  links={{ text: 'Löschen', icon: 'trash', tun: () => loescheEintrag(entry, `Schnaps von ${managers[s.team].name} gelöscht`) }}>
+                      <div className={`flex items-center justify-between px-3 py-2 rounded-lg ${s.panel}`}>
                         <span className="flex items-center gap-2 min-w-0">
                           <TeamLogo team={s.team} size="xs" />
                           <span className={`font-medium text-footnote truncate ${s.text}`}>{managers[s.team].name}</span>
                         </span>
                         <span className="text-caption1 text-text-tertiary num-tabular">{uhrzeit(entry.timestamp)}</span>
                       </div>
+                      </Wischzeile>
                     );
                   })}
                 </div>
+                <Wischhinweis>Nach links wischen löscht einen Eintrag.</Wischhinweis>
                 <button
                   onClick={() => {
                     if (window.confirm(`Alle ${total} Schnäpse im Zähler löschen? Das lässt sich nicht zurücknehmen.`)) resetSchnapsShotsData();
@@ -472,9 +485,11 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
                     const s = SEITEN.find((x) => x.key === entry.person);
                     const wer = managers[s.team].name;
                     const g = dezKurz(entry.gained ?? gutschriftFuer(entry.stars));
+                    const loesche = () => loescheEintrag(entry, `${g} ★ von ${wer} gelöscht`);
                     return (
-                      <div key={entry._ereignis?.id || entry.timestamp}
-                           className={`flex items-center gap-2 px-3 py-2 rounded-lg ${s.panel}`}>
+                      <Wischzeile key={entry._ereignis?.id || entry.timestamp} className="rounded-lg"
+                                  links={{ text: 'Löschen', icon: 'trash', tun: loesche }}>
+                      <div className={`flex items-center gap-2 px-3 py-2 rounded-lg ${s.panel}`}>
                         <TeamLogo team={s.team} size="xs" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline gap-2">
@@ -488,13 +503,14 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
                         </div>
                         <span className="text-caption1 text-text-tertiary num-tabular">{uhrzeit(entry.timestamp)}</span>
                         <button
-                          onClick={() => { if (window.confirm(`Eintrag löschen? ${wer} verliert ${g} ★.`)) removeSterneEintrag(entry); }}
+                          onClick={loesche}
                           aria-label={`Eintrag von ${wer} löschen`}
                           className="btn-compact w-8 h-8 rounded-full bg-bg-elevated text-system-red flex items-center justify-center flex-shrink-0"
                         >
                           <Icon name="trash" size={14} strokeWidth={2.2} />
                         </button>
                       </div>
+                      </Wischzeile>
                     );
                   })}
                 </div>
@@ -511,6 +527,7 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
       })()}
 
       {activeSection === 'blackjack' && <Blackjack managers={managers} protokollStand={protokollStand} />}
+      </Ansichtswechsel>
     </div>
   );
 }

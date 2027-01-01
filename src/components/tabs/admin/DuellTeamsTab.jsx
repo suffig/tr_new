@@ -42,7 +42,7 @@ export default function DuellTeamsTab() {
           {treffer.slice(0, HOECHSTENS).map((t) => (
             <div key={t.name}>
               <button type="button" onClick={() => setOffen(offen === t.name ? null : t.name)} aria-expanded={offen === t.name}
-                      className="w-full min-h-[56px] px-4 py-2 flex items-center gap-3 text-left">
+                      className="w-full min-h-[3.5rem] px-4 py-2 flex items-center gap-3 text-left">
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium text-text-primary break-words">{t.name}</span>
                   <Sterne rating={t.rating} national={t.national} />
@@ -52,7 +52,7 @@ export default function DuellTeamsTab() {
               {offen === t.name && (
                 <div className="px-4 pb-3 space-y-2">
                   <SterneWahl wert={t.rating} ohne={t.national} onWahl={(r) => speichereSterne(t.name, r)} />
-                  <button type="button" onClick={() => entfernen(t.name)} className="btn-compact w-full min-h-[40px] text-sm font-semibold text-system-red">
+                  <button type="button" onClick={() => entfernen(t.name)} className="btn-compact w-full min-h-[2.5rem] text-sm font-semibold text-system-red">
                     Team entfernen
                   </button>
                 </div>

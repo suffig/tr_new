@@ -15,6 +15,7 @@ export function usePullToRefresh(scrollRef, onRefresh, { threshold = 80, enabled
   const pullRef = useRef(0);
   const refreshingRef = useRef(false);
   const startY = useRef(0);
+  const startX = useRef(0);
   const active = useRef(false);
   const onRefreshRef = useRef(onRefresh);
   onRefreshRef.current = onRefresh;
@@ -32,6 +33,7 @@ export function usePullToRefresh(scrollRef, onRefresh, { threshold = 80, enabled
       // Only arm a pull when already scrolled to the very top.
       if (el.scrollTop > 0) { active.current = false; return; }
       startY.current = e.touches[0].clientY;
+      startX.current = e.touches[0].clientX;
       active.current = true;
     };
 
@@ -39,7 +41,8 @@ export function usePullToRefresh(scrollRef, onRefresh, { threshold = 80, enabled
       if (!active.current || refreshingRef.current) return;
       const dy = e.touches[0].clientY - startY.current;
       // Cancel if the user scrolled down in the meantime or pulls upward.
-      if (dy <= 0 || el.scrollTop > 0) { active.current = false; setPullBoth(0); return; }
+      // Waagerecht ist ein Wischen ueber eine Zeile, kein Ziehen.
+      if (dy <= 0 || el.scrollTop > 0 || Math.abs(e.touches[0].clientX - startX.current) > Math.max(dy, 8)) { active.current = false; setPullBoth(0); return; }
       // iOS-like resistance curve.
       const d = Math.min(dy * 0.5, threshold * 1.6);
       // Suppress the native rubber-band only once a pull is clearly intended.

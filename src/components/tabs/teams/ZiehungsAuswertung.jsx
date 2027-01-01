@@ -29,7 +29,7 @@ function Karte({ icon, farbe, titel, hinweis, children }) {
           <Icon name={icon} size={17} strokeWidth={2.2} className={farbe} />
           <span className="truncate">{titel}</span>
         </h3>
-        {hinweis && <span className="text-[11px] text-text-tertiary whitespace-nowrap">{hinweis}</span>}
+        {hinweis && <span className="text-[0.6875rem] text-text-tertiary whitespace-nowrap">{hinweis}</span>}
       </div>
       {children}
     </div>
@@ -76,7 +76,7 @@ function GluecksIndex({ people, pulls, catalog }) {
                   />
                 )}
               </div>
-              <div className="mt-1 text-[11px] text-text-tertiary">
+              <div className="mt-1 text-[0.6875rem] text-text-tertiary">
                 {abw == null ? 'Keine Wertungen' : abw > 0
                   ? <>+{fmt(abw)}★ über dem Katalog-Schnitt</>
                   : abw < 0
@@ -88,7 +88,7 @@ function GluecksIndex({ people, pulls, catalog }) {
           );
         })}
       </div>
-      <p className="mt-3 pt-3 border-t border-border-light text-[11px] text-text-tertiary">
+      <p className="mt-3 pt-3 border-t border-border-light text-[0.6875rem] text-text-tertiary">
         Verglichen wird mit dem Durchschnitt aller ziehbaren Teams — nicht mit
         der Mitte der Skala. Im Katalog liegen deutlich mehr Teams im Mittelfeld
         als an den Rändern.
@@ -132,7 +132,7 @@ function DuellAuswertung({ people, catalog }) {
       hinweis={`${bilanz.gesamt} ${bilanz.gesamt === 1 ? 'Duell' : 'Duelle'}`}>
       <div className="flex items-center gap-2">
         <span className="w-8 text-right text-lg font-bold text-system-blue num-tabular">{a}</span>
-        <div className="flex-1 h-4 rounded-full overflow-hidden bg-bg-tertiary flex text-[9px] font-bold text-white">
+        <div className="flex-1 h-4 rounded-full overflow-hidden bg-bg-tertiary flex text-[0.5625rem] font-bold text-white">
           <div className="bg-system-blue h-full flex items-center justify-center" style={{ width: `${(a / summe) * 100}%` }}>
             {a > 0 ? Math.round((a / summe) * 100) + '%' : ''}
           </div>
@@ -142,7 +142,7 @@ function DuellAuswertung({ people, catalog }) {
         </div>
         <span className="w-8 text-lg font-bold text-system-red num-tabular">{p}</span>
       </div>
-      <div className="mt-1 flex items-center justify-between text-[11px] text-text-tertiary">
+      <div className="mt-1 flex items-center justify-between text-[0.6875rem] text-text-tertiary">
         <span>{people[0]?.name}</span>
         <span>
           {bilanz.unentschiedenInBilanz
@@ -158,16 +158,16 @@ function DuellAuswertung({ people, catalog }) {
           <div className="stat-display text-lg text-system-orange">
             {bilanz.underdogQuote == null ? '—' : `${Math.round(bilanz.underdogQuote * 100)}%`}
           </div>
-          <div className="text-[11px] text-text-tertiary">Underdog-Quote</div>
+          <div className="text-[0.6875rem] text-text-tertiary">Underdog-Quote</div>
         </div>
         <div className="bg-bg-tertiary rounded-xl p-3 text-center">
           <div className="stat-display text-lg text-text-primary">
             {bilanz.schnittDifferenz == null ? '—' : `${bilanz.schnittDifferenz > 0 ? '+' : ''}${fmt(bilanz.schnittDifferenz, 1)}★`}
           </div>
-          <div className="text-[11px] text-text-tertiary">⌀ Vorsprung des Siegers</div>
+          <div className="text-[0.6875rem] text-text-tertiary">⌀ Vorsprung des Siegers</div>
         </div>
       </div>
-      <p className="mt-2 text-[11px] text-text-tertiary">
+      <p className="mt-2 text-[0.6875rem] text-text-tertiary">
         {bilanz.vergleichbar > 0
           ? <>In {bilanz.underdogSiege} von {bilanz.vergleichbar} Duellen mit unterschiedlicher Teamstärke hat das schwächere Team gewonnen.</>
           : <>Für die Underdog-Quote braucht es Duelle, in denen beide Teams eine Wertung haben und die Stärke sich unterscheidet.</>}
@@ -192,18 +192,18 @@ function WochenRhythmus({ people, pulls }) {
       <div className="flex items-end gap-1 h-24">
         {reihe.map((w) => (
           <div key={w.woche} className="flex-1 flex flex-col items-center gap-1 min-w-0">
-            <span className="text-[10px] text-text-tertiary num-tabular">{w.gesamt || ''}</span>
+            <span className="text-[0.625rem] text-text-tertiary num-tabular">{w.gesamt || ''}</span>
             {/* Gestapelt: beide Personen in einer Woche uebereinander. */}
             <div className="w-full flex flex-col justify-end rounded-t-md overflow-hidden bg-bg-tertiary"
               style={{ height: `${Math.max(4, (w.gesamt / max) * 100)}%` }}>
               <div className="bg-system-blue" style={{ height: `${w.gesamt ? ((w[people[0].id] || 0) / w.gesamt) * 100 : 0}%` }} />
               <div className="bg-system-red" style={{ height: `${w.gesamt ? ((w[people[1].id] || 0) / w.gesamt) * 100 : 0}%` }} />
             </div>
-            <span className="text-[9px] text-text-tertiary truncate max-w-full">{w.label}</span>
+            <span className="text-[0.5625rem] text-text-tertiary truncate max-w-full">{w.label}</span>
           </div>
         ))}
       </div>
-      <div className="mt-2 flex items-center gap-3 text-[11px] text-text-tertiary">
+      <div className="mt-2 flex items-center gap-3 text-[0.6875rem] text-text-tertiary">
         <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-system-blue" />{people[0].name}</span>
         <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-system-red" />{people[1].name}</span>
         <span className="ml-auto">Woche ab Montag</span>
@@ -257,7 +257,7 @@ function SaisonVergleich({ people }) {
           </div>
         ))}
       </div>
-      <p className="mt-2 text-[11px] text-text-tertiary">
+      <p className="mt-2 text-[0.6875rem] text-text-tertiary">
         Die Sammlung oben zeigt nur die laufende Saison — hier stehen alle.
       </p>
     </Karte>

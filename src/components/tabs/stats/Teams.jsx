@@ -118,13 +118,13 @@ export default function Teams({ filteredMatches, totalMatches, aekWins, realWins
 
         <div className="mt-3 pt-3 border-t border-border-light grid grid-cols-2 gap-3">
           <div>
-            <div className="stat-display text-[17px] num-tabular text-text-primary">{beideTreffen}</div>
+            <div className="stat-display text-[1.0625rem] num-tabular text-text-primary">{beideTreffen}</div>
             <div className="text-caption2 text-text-tertiary">
               Beide treffen · {dez((beideTreffen / spiele.length) * 100, 0)} % der Spiele
             </div>
           </div>
           <div>
-            <div className="stat-display text-[17px] num-tabular text-text-primary">
+            <div className="stat-display text-[1.0625rem] num-tabular text-text-primary">
               {advancedStats.highestScoringMatch}
             </div>
             <div className="text-caption2 text-text-tertiary">Tore im torreichsten Spiel</div>

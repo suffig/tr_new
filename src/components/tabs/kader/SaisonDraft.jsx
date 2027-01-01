@@ -351,7 +351,7 @@ function DraftLaeuft({ session, picks, onAendern, onAbgeschlossen }) {
                   <span className={`text-caption1 font-semibold truncate ${team === 'AEK' ? 'text-system-blue' : 'text-system-red'}`}>
                     {PERSON[team]}
                   </span>
-                  {fertig && <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded-full bg-bg-tertiary text-text-tertiary">fertig</span>}
+                  {fertig && <span className="ml-auto text-[0.625rem] px-1.5 py-0.5 rounded-full bg-bg-tertiary text-text-tertiary">fertig</span>}
                 </div>
                 <div className="stat-display text-lg num-tabular text-text-primary">{mio(rest[team])}</div>
                 <div className="h-1.5 rounded-full bg-bg-tertiary overflow-hidden mt-1.5">
@@ -472,7 +472,7 @@ function DraftLaeuft({ session, picks, onAendern, onAbgeschlossen }) {
                 : 'bg-bg-tertiary text-text-tertiary opacity-50'}`}>
               {fertig ? `${PERSON[team]} steigt wieder ein` : `${PERSON[team]} aussteigen`}
               {!darf && !fertig && (
-                <span className="block text-[10px] font-normal">
+                <span className="block text-[0.625rem] font-normal">
                   noch {MINDEST_PICKS - zaehler[team]}
                 </span>
               )}

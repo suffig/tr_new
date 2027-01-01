@@ -28,7 +28,7 @@ export default function LiveKarte() {
   return (
     <div className="flex-shrink-0 border-b border-border-light bg-bg-secondary" data-live>
       <button type="button" onClick={() => setAuf((a) => !a)} aria-expanded={auf}
-              className="w-full min-h-[44px] px-4 py-2 flex items-center gap-3 text-left">
+              className="w-full min-h-[2.75rem] px-4 py-2 flex items-center gap-3 text-left">
         <span className="w-2 h-2 rounded-full bg-system-red status-ping status-ping-rot flex-shrink-0" aria-hidden="true" />
         <span role="status" className="flex items-center gap-2 min-w-0 flex-1 text-footnote">
           <span className="sr-only">Live: </span>

@@ -18,7 +18,7 @@ import Icon from './icons/Icon';
 export default function HorizontalNavigation({ views, selectedView, onViewChange, kompakt = false, className = '' }) {
   return (
     <div className={`mb-4 animate-mobile-slide-in ${className}`}>
-      <div className={`flex flex-wrap gap-1 p-1 rounded-2xl ${kompakt ? 'border border-border-light' : 'bg-bg-tertiary'}`}>
+      <div className={`leiste flex flex-wrap gap-1 p-1 rounded-2xl ${kompakt ? 'border border-border-light' : 'bg-bg-tertiary'}`}>
         {views.map((view) => {
           const isActive = selectedView === view.id;
           return (
@@ -27,8 +27,8 @@ export default function HorizontalNavigation({ views, selectedView, onViewChange
               onClick={() => onViewChange(view.id)}
               className={`flex flex-auto items-center justify-center rounded-xl transition-all duration-200 ${
                 kompakt
-                  ? 'btn-compact gap-1.5 px-1.5 py-2 min-h-[40px]'
-                  : 'flex-col gap-1 px-1 py-2 min-h-[48px]'
+                  ? 'btn-compact gap-1.5 px-1.5 py-2 min-h-[2.5rem]'
+                  : 'flex-col gap-1 px-1 py-2 min-h-[3rem]'
               } ${
                 isActive
                   ? `${kompakt ? 'bg-bg-tertiary' : 'bg-bg-secondary'} text-text-primary shadow-sm`
@@ -39,13 +39,13 @@ export default function HorizontalNavigation({ views, selectedView, onViewChange
               aria-pressed={isActive}
             >
               {!kompakt && (
-                <span className="flex items-center justify-center h-[18px]">
+                <span className="flex items-center justify-center h-[1.125rem]">
                   {view.logoComponent || (view.iconName
                     ? <Icon name={view.iconName} size={18} strokeWidth={2.1} />
                     : <span className="text-base leading-none">{view.icon}</span>)}
                 </span>
               )}
-              <span className={`${kompakt ? 'text-caption1' : 'text-[11px]'} font-semibold whitespace-nowrap`}>
+              <span className={`leiste-text ${kompakt ? 'text-caption1' : 'text-[0.6875rem]'} font-semibold whitespace-nowrap`}>
                 {view.label}
               </span>
               {view.abzeichen}

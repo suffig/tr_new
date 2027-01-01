@@ -13,7 +13,7 @@ export function HighlightKarte({ logo, titel, akzent, wert, was, zeilen = [] }) 
         {logo}
         <span className={`text-caption1 font-semibold truncate ${akzent}`}>{titel}</span>
       </div>
-      <div className="stat-display text-[26px] num-tabular text-text-primary leading-none">{wert}</div>
+      <div className="stat-display text-[1.625rem] num-tabular text-text-primary leading-none">{wert}</div>
       <div className="text-caption1 text-text-secondary mt-1">{was}</div>
       {zeilen.filter(Boolean).map((t, i) => (
         <div key={i} className="text-caption2 text-text-tertiary mt-0.5 truncate">{t}</div>
@@ -33,7 +33,7 @@ export function HighlightKarte({ logo, titel, akzent, wert, was, zeilen = [] }) 
 export function Kennzahl({ wert, label, zusatz, gross = false }) {
   return (
     <div className="panel-gray rounded-xl p-3 text-center">
-      <div className={`stat-display num-tabular text-text-primary truncate ${gross ? 'text-[22px]' : 'text-[17px]'}`}>
+      <div className={`stat-display num-tabular text-text-primary truncate ${gross ? 'text-[1.375rem]' : 'text-[1.0625rem]'}`}>
         {wert}
       </div>
       <div className="text-caption2 text-text-tertiary mt-0.5">{label}</div>

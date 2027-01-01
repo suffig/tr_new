@@ -673,7 +673,7 @@ export default function AddMatchTab({ startModus = null, entwurf = null, onBeend
           <div key={`${team}-${scorer.player}-${index}`} className="flex items-center justify-between gap-2 bg-bg-tertiary rounded-lg p-2">
             <div className="min-w-0">
               <div className="text-sm font-medium text-text-primary truncate">{scorer.player}</div>
-              <div className="text-[11px] text-text-muted">{scorer.count} Tor{scorer.count !== 1 ? 'e' : ''}</div>
+              <div className="text-[0.6875rem] text-text-muted">{scorer.count} Tor{scorer.count !== 1 ? 'e' : ''}</div>
             </div>
             {renderStepper(
               scorer.count,
@@ -720,7 +720,7 @@ export default function AddMatchTab({ startModus = null, entwurf = null, onBeend
         <div className="flex items-center justify-between gap-2 rounded-lg p-2 bg-system-orange/10">
           <div className="min-w-0">
             <div className="text-sm font-medium text-text-primary">Eigentore</div>
-            <div className="text-[11px] text-text-muted">Zählen für {getTeamDisplay(opponent)}</div>
+            <div className="text-[0.6875rem] text-text-muted">Zählen für {getTeamDisplay(opponent)}</div>
           </div>
           {renderStepper(
             formData[ownField],
@@ -739,7 +739,7 @@ export default function AddMatchTab({ startModus = null, entwurf = null, onBeend
   // im Paar um und sehen auf jedem Geraet anders aus.
   const renderCardCounter = (farbe, text, field) => (
     <div>
-      <label className="flex items-center gap-1.5 text-[11px] text-text-muted mb-1">
+      <label className="flex items-center gap-1.5 text-[0.6875rem] text-text-muted mb-1">
         <span className={`inline-block w-2.5 h-3.5 rounded-[2px] ${farbe}`} aria-hidden="true" />
         {text}
       </label>

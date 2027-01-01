@@ -145,7 +145,7 @@ export default function Transferliste() {
                   const saldo = bilanz[t].bekommen - bilanz[t].gezahlt;
                   return (
                     <div key={t}>
-                      <div className={`stat-display text-[17px] num-tabular ${
+                      <div className={`stat-display text-[1.0625rem] num-tabular ${
                         saldo > 0 ? 'text-system-green' : saldo < 0 ? 'text-system-red' : 'text-text-secondary'}`}>
                         {saldo > 0 ? '+' : ''}{euro(saldo)}
                       </div>

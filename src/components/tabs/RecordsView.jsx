@@ -89,7 +89,7 @@ function Record({ icon, iconClass, label, value, sub }) {
         {label}
       </div>
       <div className="text-title3 font-bold text-text-primary leading-tight">{value}</div>
-      {sub && <div className="text-[11px] text-text-tertiary mt-0.5">{sub}</div>}
+      {sub && <div className="text-[0.6875rem] text-text-tertiary mt-0.5">{sub}</div>}
     </div>
   );
 }
@@ -172,10 +172,10 @@ export default function RecordsView({ matches, players, aekName, realName }) {
         <div className="modern-card p-4">
           <div className="text-footnote font-medium text-text-muted mb-2">Saison-Vergleich</div>
           <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-3 gap-y-1.5 text-sm">
-            <span className="text-[10px] uppercase tracking-wide text-text-tertiary">Saison</span>
-            <span className="text-[10px] uppercase tracking-wide text-text-tertiary text-right">Spiele</span>
-            <span className="text-[10px] uppercase tracking-wide text-text-tertiary text-right">Tore</span>
-            <span className="text-[10px] uppercase tracking-wide text-text-tertiary text-right">Ø</span>
+            <span className="text-[0.625rem] uppercase tracking-wide text-text-tertiary">Saison</span>
+            <span className="text-[0.625rem] uppercase tracking-wide text-text-tertiary text-right">Spiele</span>
+            <span className="text-[0.625rem] uppercase tracking-wide text-text-tertiary text-right">Tore</span>
+            <span className="text-[0.625rem] uppercase tracking-wide text-text-tertiary text-right">Ø</span>
             {r.seasons.map((s) => (
               <FragmentRow key={s.version} s={s} />
             ))}

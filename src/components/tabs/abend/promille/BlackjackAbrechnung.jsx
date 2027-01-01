@@ -71,7 +71,7 @@ export default function BlackjackAbrechnung({ d, name, onClose }) {
       <div className="space-y-2 mt-5">
         {ganze > 0 && darfEintragen && (
           <>
-            <button type="button" onClick={mitRechnung} disabled={laeuft} className="btn-primary w-full min-h-[48px]">
+            <button type="button" onClick={mitRechnung} disabled={laeuft} className="btn-primary w-full min-h-[3rem]">
               {laeuft ? 'Wird gebucht …' : `${ganze} € als offene Rechnung`}
             </button>
             <p className="text-caption1 text-text-tertiary text-center pb-1">
@@ -80,13 +80,13 @@ export default function BlackjackAbrechnung({ d, name, onClose }) {
             </p>
           </>
         )}
-        <button type="button" onClick={nurAbrechnen} disabled={laeuft} className="btn-secondary w-full min-h-[48px]">
+        <button type="button" onClick={nurAbrechnen} disabled={laeuft} className="btn-secondary w-full min-h-[3rem]">
           {ganze > 0 && darfEintragen ? 'Ohne Rechnung abschließen' : 'Abschließen'}
         </button>
         {ganze > 0 && !darfEintragen && (
           <p className="text-caption1 text-text-tertiary text-center">In die Finanzen übernehmen kann es nur {name.philip}.</p>
         )}
-        <button type="button" onClick={verwerfen} disabled={laeuft} className="w-full min-h-[44px] text-footnote font-medium text-system-red">
+        <button type="button" onClick={verwerfen} disabled={laeuft} className="w-full min-h-[2.75rem] text-footnote font-medium text-system-red">
           Spiele löschen
         </button>
       </div>

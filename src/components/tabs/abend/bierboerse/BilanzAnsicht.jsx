@@ -112,7 +112,7 @@ export function BilanzAnsicht({ boersen, verkostungen, katalog }) {
             ['Ø je Glas', b.glaeser ? euro(b.ausgaben / b.glaeser) : '—'],
           ].map(([label, wert]) => (
             <div key={label} className="text-center">
-              <div className="stat-display text-[15px] num-tabular text-text-primary truncate">{wert}</div>
+              <div className="stat-display text-[0.9375rem] num-tabular text-text-primary truncate">{wert}</div>
               <div className="text-caption2 text-text-tertiary">{label}</div>
             </div>
           ))}
@@ -161,19 +161,19 @@ export function BilanzAnsicht({ boersen, verkostungen, katalog }) {
 
           <div className="grid grid-cols-3 gap-2 mb-3">
             <div className="text-center">
-              <div className="stat-display text-[15px] num-tabular text-text-primary">
+              <div className="stat-display text-[0.9375rem] num-tabular text-text-primary">
                 {kommaEins(duell.einigkeit, 0)} %
               </div>
               <div className="text-caption2 text-text-tertiary">einig</div>
             </div>
             <div className="text-center">
-              <div className="stat-display text-[15px] num-tabular text-text-primary">
+              <div className="stat-display text-[0.9375rem] num-tabular text-text-primary">
                 {note(duell.abstandSchnitt)}
               </div>
               <div className="text-caption2 text-text-tertiary">Ø Abstand</div>
             </div>
             <div className="text-center">
-              <div className="stat-display text-[15px] num-tabular text-text-primary">{duell.anzahl}</div>
+              <div className="stat-display text-[0.9375rem] num-tabular text-text-primary">{duell.anzahl}</div>
               <div className="text-caption2 text-text-tertiary">verglichen</div>
             </div>
           </div>

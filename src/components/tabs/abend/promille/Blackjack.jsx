@@ -85,9 +85,9 @@ export default function Blackjack({ managers, protokollStand }) {
               {BETRAEGE.map(([titel, b]) => (
                 <button key={titel} type="button" onClick={() => trage(t.key, b)}
                         aria-label={`${titel} für ${name[t.key]}, ${euro(b)}`}
-                        className={`w-full min-h-[46px] px-3 max-[359px]:px-2 rounded-xl flex items-center justify-between gap-1 active:scale-95 transition-transform ${t.knopf}`}>
-                  <span className="text-footnote max-[359px]:text-[11px] font-semibold truncate">{titel}</span>
-                  <span className="text-footnote max-[359px]:text-[11px] font-bold num-tabular whitespace-nowrap">+{kurz(b)}</span>
+                        className={`w-full min-h-[2.875rem] px-3 max-[359px]:px-2 rounded-xl flex flex-wrap items-center justify-between content-center gap-x-1 py-1 active:scale-95 transition-transform ${t.knopf}`}>
+                  <span className="text-footnote max-[359px]:text-[0.6875rem] font-semibold whitespace-nowrap">{titel}</span>
+                  <span className="text-footnote max-[359px]:text-[0.6875rem] font-bold num-tabular whitespace-nowrap">+{kurz(b)}</span>
                 </button>
               ))}
             </div>
@@ -96,7 +96,7 @@ export default function Blackjack({ managers, protokollStand }) {
         <button type="button" onClick={() => trage(null, 0)} className="btn-secondary w-full mt-2">Unentschieden</button>
 
         <details className="mt-2 group">
-          <summary className="flex items-center justify-between min-h-[44px] px-1 cursor-pointer list-none text-footnote font-medium text-text-secondary">
+          <summary className="flex items-center justify-between min-h-[2.75rem] px-1 cursor-pointer list-none text-footnote font-medium text-text-secondary">
             Anderer Betrag
             <Icon name="chevronDown" size={15} strokeWidth={2.4} className="transition-transform group-open:rotate-180" />
           </summary>
@@ -113,7 +113,7 @@ export default function Blackjack({ managers, protokollStand }) {
           <div className="grid grid-cols-2 gap-2.5 mt-2">
             {TRINKER.map((t) => (
               <button key={t.key} type="button" disabled={!gueltig} onClick={() => { trage(t.key, eigener); setBetrag(''); }}
-                      className={`min-h-[46px] rounded-xl text-footnote font-semibold disabled:opacity-40 ${t.knopf}`}>
+                      className={`min-h-[2.875rem] rounded-xl text-footnote font-semibold disabled:opacity-40 ${t.knopf}`}>
                 Für {name[t.key]}
               </button>
             ))}

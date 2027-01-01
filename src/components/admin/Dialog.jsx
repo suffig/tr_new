@@ -45,7 +45,7 @@ export function TeamWahl({ wert, onWahl, ehemalige = false, disabled }) {
       <div className="flex gap-2">
         {['AEK', 'Real', ...(ehemalige ? ['Ehemalige'] : [])].map((t) => (
           <button key={t} type="button" onClick={() => onWahl(t)} disabled={disabled} aria-pressed={wert === t}
-                  className={`flex-1 min-w-0 min-h-[48px] rounded-xl border font-semibold inline-flex items-center justify-center ${
+                  className={`flex-1 min-w-0 min-h-[3rem] rounded-xl border font-semibold inline-flex items-center justify-center ${
                     ehemalige ? 'px-1 gap-1.5 text-footnote' : 'px-2 gap-2 text-sm'} ${
                     wert !== t ? 'bg-bg-tertiary border-transparent text-text-secondary'
                       : t === 'AEK' ? 'bg-system-blue/12 border-system-blue text-system-blue'
@@ -62,7 +62,7 @@ export function TeamWahl({ wert, onWahl, ehemalige = false, disabled }) {
 
 export function Speichern({ laeuft, disabled, children = 'Speichern' }) {
   return (
-    <button type="submit" disabled={disabled || laeuft} className="btn-primary w-full min-h-[48px] disabled:opacity-50 disabled:cursor-not-allowed">
+    <button type="submit" disabled={disabled || laeuft} className="btn-primary w-full min-h-[3rem] disabled:opacity-50 disabled:cursor-not-allowed">
       {laeuft ? 'Speichern …' : children}
     </button>
   );

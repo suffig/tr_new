@@ -29,11 +29,11 @@ export default function Zaehler({
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
                 <span className="font-bold text-system-green text-sm">Spiel läuft</span>
-                <span className="text-[11px] font-mono bg-system-green/15 text-system-green px-1.5 py-0.5 rounded-lg font-bold tabular-nums">
+                <span className="text-[0.6875rem] font-mono bg-system-green/15 text-system-green px-1.5 py-0.5 rounded-lg font-bold tabular-nums">
                   {fmtElapsed(elapsed)}
                 </span>
               </div>
-              <div className="text-[10px] text-system-green mt-0.5">
+              <div className="text-[0.625rem] text-system-green mt-0.5">
                 Start: {new Date(data.currentGame.startedAt).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} · {data.currentGame.events.length} Ereignisse
               </div>
             </div>
@@ -64,19 +64,19 @@ export default function Zaehler({
                   const next  = nextShotIn(p.id);
                   return (
                     <div key={p.id} className="flex items-start gap-2">
-                      <div className="flex flex-col items-center gap-0.5 min-w-[68px]">
+                      <div className="flex flex-col items-center gap-0.5 min-w-[4.25rem]">
                         <div className="flex items-center gap-1">
                           <div className={`w-2 h-2 rounded-full ${c.dot}`} />
                           <span className={`text-xs font-bold ${c.text} truncate`}>{p.name}</span>
                         </div>
-                        <span className="text-[10px] text-text-tertiary">{total}× · {shots} <Icon name="glass" size={10} strokeWidth={2.2} /></span>
+                        <span className="text-[0.625rem] text-text-tertiary">{total}× · {shots} <Icon name="glass" size={10} strokeWidth={2.2} /></span>
                       </div>
                       <div className="flex flex-wrap gap-1 flex-1">
                         {assigned.map(a => {
                           const tColor = tc(a.teamColor || 'blue');
                           const m = data.currentGame.mentions[a.playerId] || 0;
                           return (
-                            <span key={a.playerId} className={`text-[11px] px-1.5 py-0.5 rounded-full border font-medium ${tColor.badge}`}>
+                            <span key={a.playerId} className={`text-[0.6875rem] px-1.5 py-0.5 rounded-full border font-medium ${tColor.badge}`}>
                               {a.playerName}{m > 0 ? ` (${m})` : ''}
                             </span>
                           );
@@ -84,7 +84,7 @@ export default function Zaehler({
                         {!assigned.length && <span className="text-xs text-text-tertiary italic">—</span>}
                       </div>
                       {total > 0 && (
-                        <div className={`text-[10px] text-center min-w-[32px] ${next === 1 ? 'text-system-red font-black' : 'text-text-tertiary'}`}>
+                        <div className={`text-[0.625rem] text-center min-w-[2rem] ${next === 1 ? 'text-system-red font-black' : 'text-text-tertiary'}`}>
                           {next === data.settings.mentionsPerShot ? '' : `${next}×`}
                         </div>
                       )}
@@ -129,7 +129,7 @@ export default function Zaehler({
                     <div className="flex items-center gap-3">
                       <div className="text-center">
                         <div className="text-xl font-black text-text-secondary leading-none">{total}</div>
-                        <div className="text-[10px] text-text-tertiary leading-none mt-0.5">Nenn.</div>
+                        <div className="text-[0.625rem] text-text-tertiary leading-none mt-0.5">Nenn.</div>
                       </div>
                       <div className="text-center">
                         <div className="text-xl font-black text-system-orange leading-none">{shots}</div>
@@ -138,7 +138,7 @@ export default function Zaehler({
                       {/* Next shot indicator */}
                       <div className={`text-center w-10 ${nearShot ? 'opacity-100' : 'opacity-40'}`}>
                         <div className={`text-xl font-black leading-none ${nearShot ? 'text-system-red animate-pulse' : 'text-text-tertiary'}`}>{next}</div>
-                        <div className="text-[10px] text-text-tertiary leading-none mt-0.5 inline-flex items-center gap-0.5">bis <Icon name="glass" size={11} strokeWidth={2.2} /></div>
+                        <div className="text-[0.625rem] text-text-tertiary leading-none mt-0.5 inline-flex items-center gap-0.5">bis <Icon name="glass" size={11} strokeWidth={2.2} /></div>
                       </div>
                     </div>
                   </div>
@@ -165,7 +165,7 @@ export default function Zaehler({
                               </span>
                             </div>
                             <div className="flex items-center gap-2 pl-3.5">
-                              <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${tColor.badge} font-medium`}>{a.teamName}</span>
+                              <span className={`text-[0.625rem] px-1.5 py-0.5 rounded-full border ${tColor.badge} font-medium`}>{a.teamName}</span>
                               {ments > 0 && <span className="text-xs text-text-tertiary">{ments}× genannt</span>}
                             </div>
                           </div>
@@ -220,8 +220,8 @@ export default function Zaehler({
                       <div className={`w-1.5 h-1.5 rounded-full ${c.dot} flex-shrink-0`} />
                       <span className={`font-semibold ${c.text}`}>{ev.participantName}</span>
                       <span className="text-text-tertiary">→</span>
-                      <span className={`font-medium px-1 py-0.5 rounded border text-[10px] ${tColor.badge}`}>{ev.playerName}</span>
-                      <span className="text-text-tertiary ml-auto text-[10px]">Σ{ev.mentionCountTotal}</span>
+                      <span className={`font-medium px-1 py-0.5 rounded border text-[0.625rem] ${tColor.badge}`}>{ev.playerName}</span>
+                      <span className="text-text-tertiary ml-auto text-[0.625rem]">Σ{ev.mentionCountTotal}</span>
                       {ev.shotTriggered && <span className="text-system-orange font-black">SHOT!</span>}
                     </div>
                   );

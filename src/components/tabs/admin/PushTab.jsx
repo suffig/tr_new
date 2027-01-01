@@ -73,7 +73,7 @@ export default function PushTab() {
         </Kopierschritt>
       </Schritt>
       {!serverBereit && (
-        <button type="button" onClick={pruefe} disabled={laeuft} className="btn-primary w-full min-h-[48px] disabled:opacity-50">
+        <button type="button" onClick={pruefe} disabled={laeuft} className="btn-primary w-full min-h-[3rem] disabled:opacity-50">
           {laeuft ? 'Wird geprüft …' : 'Noch einmal prüfen'}
         </button>
       )}
@@ -83,13 +83,13 @@ export default function PushTab() {
             Dieser Browser kann keine Meldungen empfangen. Auf dem iPhone muss die App auf dem Home-Bildschirm liegen: in Safari auf Teilen, dann „Zum Home-Bildschirm“, und von dort öffnen.
           </p>
         ) : (
-          <button type="button" onClick={einschalten} disabled={!serverBereit || laeuft} className="btn-primary w-full min-h-[48px] disabled:opacity-50">
+          <button type="button" onClick={einschalten} disabled={!serverBereit || laeuft} className="btn-primary w-full min-h-[3rem] disabled:opacity-50">
             {serverBereit ? 'Einschalten' : 'Erst nach Schritt 1 und 2'}
           </button>
         )}
       </Schritt>
       {serverBereit && abo && (
-        <button type="button" onClick={testen} disabled={laeuft} className="btn-primary w-full min-h-[48px] disabled:opacity-50">
+        <button type="button" onClick={testen} disabled={laeuft} className="btn-primary w-full min-h-[3rem] disabled:opacity-50">
           Testmeldung an mich
         </button>
       )}

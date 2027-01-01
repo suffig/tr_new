@@ -1,3 +1,4 @@
+import Ansichtswechsel from '../Ansichtswechsel';
 import { useMemo, useState } from 'react';
 import Kraefteverhaeltnis from '../Kraefteverhaeltnis';
 import { dez } from '../../utils/zahlen';
@@ -195,6 +196,7 @@ export default function DuelTab() {
     <div className="p-4 pb-24 space-y-4">
       <Ansichtszeile gruppen={gruppen} view={view} onView={setView} />
 
+      <Ansichtswechsel wert={view} className="space-y-4">
       {view === 'rekorde' ? (
         <RecordsView matches={matches} players={players} aekName={aekName} realName={realName} />
       ) : view === 'torschuetzen' ? (
@@ -238,20 +240,20 @@ export default function DuelTab() {
           <div className="flex-1 flex flex-col items-center text-center">
             <TeamLogo team="aek" size="md" />
             <div className="mt-2 text-footnote font-semibold text-system-blue truncate max-w-full">{aekName}</div>
-            <div className="mt-1 text-[54px] leading-none font-black tracking-tight tabular-nums text-system-blue">{gesamt.aekW}</div>
+            <div className="mt-1 text-[3.375rem] leading-none font-black tracking-tight tabular-nums text-system-blue">{gesamt.aekW}</div>
             <div className="text-caption2 text-text-tertiary">Siege</div>
           </div>
 
           <div className="flex flex-col items-center justify-center px-2">
             <div className="text-title3 font-bold text-text-tertiary">{gesamt.draws}</div>
             <div className="text-caption2 text-text-tertiary">Remis</div>
-            <div className="mt-2 text-[10px] text-text-muted">{gesamt.total} Spiele</div>
+            <div className="mt-2 text-[0.625rem] text-text-muted">{gesamt.total} Spiele</div>
           </div>
 
           <div className="flex-1 flex flex-col items-center text-center">
             <TeamLogo team="real" size="md" />
             <div className="mt-2 text-footnote font-semibold text-system-red truncate max-w-full">{realName}</div>
-            <div className="mt-1 text-[54px] leading-none font-black tracking-tight tabular-nums text-system-red">{gesamt.realW}</div>
+            <div className="mt-1 text-[3.375rem] leading-none font-black tracking-tight tabular-nums text-system-red">{gesamt.realW}</div>
             <div className="text-caption2 text-text-tertiary">Siege</div>
           </div>
         </div>
@@ -280,14 +282,14 @@ export default function DuelTab() {
             <span
               key={i}
               title={r === 'AEK' ? aekName : r === 'Real' ? realName : 'Remis'}
-              className={`w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-bold text-white ${
+              className={`w-6 h-6 rounded-md flex items-center justify-center text-[0.625rem] font-bold text-white ${
                 r === 'AEK' ? 'bg-system-blue' : r === 'Real' ? 'bg-system-red' : 'bg-text-tertiary/50'
               }`}
             >
               {r === 'D' ? '–' : r === 'AEK' ? 'A' : 'P'}
             </span>
           ))}
-          <span className="text-[10px] text-text-tertiary self-center ml-1">neueste zuerst</span>
+          <span className="text-[0.625rem] text-text-tertiary self-center ml-1">neueste zuerst</span>
         </div>
       </Karte>
 
@@ -337,7 +339,7 @@ export default function DuelTab() {
               <span className={`text-title3 font-bold ${d.streak.who === 'AEK' ? 'text-system-blue' : 'text-system-red'}`}>
                 {d.streak.len}×
               </span>
-              <div className="text-[11px] text-text-tertiary mt-0.5">
+              <div className="text-[0.6875rem] text-text-tertiary mt-0.5">
                 in Folge · {d.streak.who === 'AEK' ? aekName : realName}
               </div>
             </>
@@ -352,7 +354,7 @@ export default function DuelTab() {
               <span className={`text-title3 font-bold ${d.biggest.winner === 'AEK' ? 'text-system-blue' : 'text-system-red'}`}>
                 {d.biggest.score}
               </span>
-              <div className="text-[11px] text-text-tertiary mt-0.5">
+              <div className="text-[0.6875rem] text-text-tertiary mt-0.5">
                 {d.biggest.winner === 'AEK' ? aekName : realName} · {fmtDate(d.biggest.date)}
               </div>
             </>
@@ -394,7 +396,7 @@ export default function DuelTab() {
               const tot = b.games || 1;
               return (
                 <div key={b.pos}>
-                  <div className="flex items-center justify-between text-[11px] mb-0.5">
+                  <div className="flex items-center justify-between text-[0.6875rem] mb-0.5">
                     <span className="text-text-secondary font-medium">{b.label}</span>
                     <span className="tabular-nums">
                       <span className="text-system-blue font-semibold">{b.aekW}</span>
@@ -561,6 +563,7 @@ export default function DuelTab() {
           )}
         </>
       )}
+      </Ansichtswechsel>
     </div>
   );
 }

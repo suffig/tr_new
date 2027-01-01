@@ -1,4 +1,5 @@
 ﻿import HallOfFame from './duell/HallOfFame';
+import Ansichtswechsel from '../Ansichtswechsel';
 import SaisonVergleich from './duell/SaisonVergleich';
 import { useState, useEffect, useMemo } from 'react';
 import { useSupabaseQuery } from '../../hooks/useSupabase';
@@ -334,10 +335,9 @@ export default function StatsTab({ onNavigate, showHints = false }) { // eslint-
         )}
       </div>
 
-      {/* Enhanced Content with Animation */}
-      <div className="form-container animate-mobile-slide-in">
+      <Ansichtswechsel wert={selectedView} className="form-container">
         {renderCurrentView()}
-      </div>
+      </Ansichtswechsel>
     </div>
   );
 }

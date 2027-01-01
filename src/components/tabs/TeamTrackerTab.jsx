@@ -223,9 +223,8 @@ export default function TeamTrackerTab() {
       // Detect newly unlocked milestones and celebrate them
       const before = computeMilestones(pulls, catalog, current.id);
       const after = computeMilestones([...pulls, { person: current.id, team: team.name }], catalog, current.id);
-      for (const k of Object.keys(after)) {
-        if (after[k] && !before[k]) toast.success(`${current.name}: ${MILESTONE_LABELS[k]}`, { duration: 4000 });
-      }
+      const neu = Object.keys(after).filter((k) => after[k] && !before[k]).map((k) => MILESTONE_LABELS[k]);
+      if (neu.length) toast.success(`${current.name}: ${neu.join(', ')}`);
     }
     // Bewusst AUSSERHALB des State-Updaters: addPull/removeLatestPull schreiben
     // in localStorage und in die Datenbank. React ruft Updater im StrictMode
@@ -304,7 +303,7 @@ export default function TeamTrackerTab() {
           <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
             <Sterne rating={t.rating} national={t.national} />
             {t.national && (
-              <span className="flex-shrink-0 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-system-blue/12 text-system-blue">National</span>
+              <span className="flex-shrink-0 text-[0.5625rem] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-system-blue/12 text-system-blue">National</span>
             )}
           </div>
         </div>
@@ -360,7 +359,7 @@ export default function TeamTrackerTab() {
           selectedView={person} onViewChange={setPerson}
         />
         <Auswahlpille name="Zeitraum" optionen={TIME_WINDOWS} wert={windowId} onWahl={setWindowId}
-                      className="flex-auto !h-[50px]" />
+                      className="flex-auto !h-[3.125rem]" />
       </div>
 
       {isStats ? (
@@ -385,17 +384,17 @@ export default function TeamTrackerTab() {
             <div className="grid grid-cols-3 gap-2">
               <div className="bg-bg-tertiary rounded-xl p-3 text-center">
                 <div className={`text-lg font-bold ${accent.text}`}>{curStats.totalPulls}</div>
-                <div className="text-[11px] text-text-tertiary">Bekommen</div>
+                <div className="text-[0.6875rem] text-text-tertiary">Bekommen</div>
               </div>
               <div className="bg-bg-tertiary rounded-xl p-3 text-center">
                 <div className="text-lg font-bold text-text-primary">{curStats.unique}</div>
-                <div className="text-[11px] text-text-tertiary">Teams</div>
+                <div className="text-[0.6875rem] text-text-tertiary">Teams</div>
               </div>
               <div className="bg-bg-tertiary rounded-xl p-3 text-center">
                 <div className="text-lg font-bold text-system-yellow inline-flex items-center gap-1">
                   <Icon name="starFilled" size={14} strokeWidth={0} />{curStats.avgRating ? fmtRating(curStats.avgRating) : '—'}
                 </div>
-                <div className="text-[11px] text-text-tertiary">⌀ Rating</div>
+                <div className="text-[0.6875rem] text-text-tertiary">⌀ Rating</div>
               </div>
             </div>
             {curStats.last && (
@@ -417,7 +416,7 @@ export default function TeamTrackerTab() {
                   <h3 className="karten-titel inline-flex items-center gap-2">
                     <Icon name="starFilled" size={15} strokeWidth={0} className="text-system-yellow" />Sterne-Verteilung
                   </h3>
-                  <span className="text-[11px] text-text-tertiary">
+                  <span className="text-[0.6875rem] text-text-tertiary">
                     {TIME_WINDOWS.find((w) => w.id === windowId)?.label}{ratingFilter !== 'all' ? ' · gefiltert' : ''}
                   </span>
                 </div>
@@ -427,25 +426,25 @@ export default function TeamTrackerTab() {
                     const dim = ratingFilter !== 'all' && ratingFilter !== r ? 'opacity-40' : '';
                     return (
                       <div key={r} className={`flex items-center gap-2 ${dim}`}>
-                        <span className="w-12 inline-flex items-center gap-1 text-[11px] font-semibold text-text-secondary tabular-nums">
+                        <span className="w-12 inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-text-secondary tabular-nums">
                           <Icon name="starFilled" size={11} strokeWidth={0} className="text-system-yellow" />{fmtRating(r)}
                         </span>
                         <div className="flex-1 h-2.5 rounded-full bg-bg-tertiary overflow-hidden">
                           <div className={`h-full ${accent.bar}`} style={{ width: `${(val / maxVal) * 100}%` }} />
                         </div>
-                        <span className="w-16 text-right text-[11px] text-text-tertiary tabular-nums">{val} · {Math.round((val / denom) * 100)}%</span>
+                        <span className="w-16 text-right text-[0.6875rem] text-text-tertiary tabular-nums">{val} · {Math.round((val / denom) * 100)}%</span>
                       </div>
                     );
                   })}
                   {curStats.nationals > 0 && (
                     <div className={`flex items-center gap-2 ${ratingFilter !== 'all' && ratingFilter !== 'none' ? 'opacity-40' : ''}`}>
-                      <span className="w-12 inline-flex items-center gap-1 text-[11px] font-semibold text-text-secondary">
+                      <span className="w-12 inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-text-secondary">
                         <Icon name="trophy" size={11} strokeWidth={2} className="text-text-tertiary" />Nat.
                       </span>
                       <div className="flex-1 h-2.5 rounded-full bg-bg-tertiary overflow-hidden">
                         <div className="h-full bg-text-tertiary" style={{ width: `${(curStats.nationals / maxVal) * 100}%` }} />
                       </div>
-                      <span className="w-16 text-right text-[11px] text-text-tertiary tabular-nums">{curStats.nationals}</span>
+                      <span className="w-16 text-right text-[0.6875rem] text-text-tertiary tabular-nums">{curStats.nationals}</span>
                     </div>
                   )}
                 </div>
@@ -563,7 +562,7 @@ export default function TeamTrackerTab() {
                         : <span className="flex items-center gap-0.5 flex-shrink-0"><Icon name="starFilled" size={15} strokeWidth={0} className="text-system-yellow" /></span>}
                       <span className="flex-1 min-w-0">
                         <span className="font-semibold text-text-primary text-sm">{label}</span>
-                        <span className="block text-[11px] text-text-tertiary">{owned > 0 ? `${owned} bekommen · ` : ''}{list.length} Teams</span>
+                        <span className="block text-[0.6875rem] text-text-tertiary">{owned > 0 ? `${owned} bekommen · ` : ''}{list.length} Teams</span>
                       </span>
                       <span className={`text-text-tertiary transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`}><Icon name="chevronRight" size={18} strokeWidth={2.2} /></span>
                     </button>

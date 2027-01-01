@@ -292,7 +292,7 @@ export default function SpielerVerlauf({ spieler: uebergeben, player, onSchliess
                     <span className="text-caption1 text-text-secondary truncate min-w-0 flex-1">
                       {z.team ? getTeamDisplay(z.team, z.version) : '—'}
                     </span>
-                    <span className="stat-display text-[15px] num-tabular text-text-primary w-8 text-right flex-shrink-0">
+                    <span className="stat-display text-[0.9375rem] num-tabular text-text-primary w-8 text-right flex-shrink-0">
                       {wert(z)}
                     </span>
                   </div>

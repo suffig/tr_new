@@ -49,7 +49,7 @@ export default function BlackjackVerlauf({ name, protokollStand }) {
         })}
       </div>
       {neueste.length > 5 && !alle && (
-        <button type="button" onClick={() => setAlle(true)} className="w-full min-h-[44px] text-footnote font-medium text-system-blue">
+        <button type="button" onClick={() => setAlle(true)} className="w-full min-h-[2.75rem] text-footnote font-medium text-system-blue">
           Alle {neueste.length} zeigen
         </button>
       )}

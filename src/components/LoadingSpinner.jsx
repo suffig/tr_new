@@ -7,7 +7,7 @@ export default function LoadingSpinner({ message = 'Lädt...', size = 'md', clas
   };
 
   return (
-    <div className={`flex items-center justify-center py-8 ${className}`} role="status" aria-live="polite">
+    <div className={`spaet flex items-center justify-center py-8 ${className}`} role="status" aria-live="polite">
       <div className="flex flex-col items-center gap-4">
         <div className={`loader-dots ${sizeClasses[size]}`} aria-label="Lädt">
           <span></span>

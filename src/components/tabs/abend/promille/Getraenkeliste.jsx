@@ -6,6 +6,7 @@ import { glasText } from '../../../../utils/glas';
 import { getraenke, glasVon } from '../../../../utils/promille';
 import Icon from '../../../icons/Icon';
 import { meldeEingetragen } from '../../../rueckgaengig';
+import Wischzeile, { Wischhinweis } from '../../../Wischzeile';
 import { TRINKER } from './gemeinsam';
 
 const WAS = { bier: 'Bier', shot20: 'Shot', shot40: 'Shot', schnaps: 'Schnaps' };
@@ -53,7 +54,9 @@ export default function Getraenkeliste({ ereignisse, managers }) {
           const t = TRINKER.find((x) => x.key === e.person) || TRINKER[0];
           const wer = managers[t.team].name;
           return (
-            <div key={e.id} className="flex items-center gap-2 py-1.5">
+            <Wischzeile key={e.id} links={{ text: 'Löschen', icon: 'trash', tun: () => loesche(e) }}
+                        rechts={offen === e.id ? null : { text: 'Uhrzeit', icon: 'clock', tun: () => setOffen(e.id) }}>
+            <div className="flex items-center gap-2 py-1.5">
               <span className="min-w-0 flex-1">
                 <span className={`block text-footnote font-semibold truncate ${t.farbe}`}>{wer}</span>
                 <span className="block text-caption2 text-text-tertiary truncate">
@@ -79,9 +82,11 @@ export default function Getraenkeliste({ ereignisse, managers }) {
                 </>
               )}
             </div>
+            </Wischzeile>
           );
         })}
       </div>
+      <Wischhinweis>Nach links wischen löscht, nach rechts ändert die Uhrzeit.</Wischhinweis>
     </details>
   );
 }

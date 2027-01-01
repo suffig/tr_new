@@ -78,7 +78,7 @@ export default function BuchungFormular({ onClose }) {
       markSelfInsert('transactions', buchung.id);
       sendePush('transaction', buchung);
       if (gekappt > 0) {
-        toast(`Das Konto reichte nicht: ${gekappt.toLocaleString('de-DE')} € sind nicht gedeckt.`, { duration: 7000 });
+        toast.error(`Das Konto reichte nicht: ${gekappt.toLocaleString('de-DE')} € sind nicht gedeckt.`, { duration: 7000 });
       }
       // Kauf und Verkauf sind Wechsel — hier wird der Verlauf mitgeschrieben.
       //

@@ -171,20 +171,20 @@ export function StatsView({ people, statsFor, pulls, catalog, sinceTs = 0, windo
       <div className="modern-card">
         <div className="flex items-center justify-between mb-3">
           <h3 className="karten-titel inline-flex items-center gap-2"><Icon name="scale" size={17} strokeWidth={2.2} className="text-system-purple" />Wer bekommt die besseren Teams?</h3>
-          <span className="text-[11px] text-text-tertiary whitespace-nowrap">{windowLabel} · {combinedPulls}</span>
+          <span className="text-[0.6875rem] text-text-tertiary whitespace-nowrap">{windowLabel} · {combinedPulls}</span>
         </div>
 
         <div className="flex items-center justify-between text-center">
           <div className="flex-1">
             <div className="text-2xl font-bold text-system-blue tabular-nums inline-flex items-center gap-1"><Icon name="starFilled" size={15} strokeWidth={0} className="text-system-yellow" />{avgA ? fmtRating(avgA) : '—'}</div>
-            <div className="text-[11px] text-text-tertiary">{all[0].name} · ⌀</div>
+            <div className="text-[0.6875rem] text-text-tertiary">{all[0].name} · ⌀</div>
           </div>
           <div className="px-2 text-xs font-semibold text-text-tertiary">
             {qualityLeader ? <span className="inline-flex items-center gap-1 text-system-orange"><Icon name="zap" size={12} strokeWidth={2.4} />{qualityLeader.name}</span> : 'Gleichstand'}
           </div>
           <div className="flex-1">
             <div className="text-2xl font-bold text-system-red tabular-nums inline-flex items-center gap-1"><Icon name="starFilled" size={15} strokeWidth={0} className="text-system-yellow" />{avgP ? fmtRating(avgP) : '—'}</div>
-            <div className="text-[11px] text-text-tertiary">{all[1].name} · ⌀</div>
+            <div className="text-[0.6875rem] text-text-tertiary">{all[1].name} · ⌀</div>
           </div>
         </div>
 
@@ -195,14 +195,14 @@ export function StatsView({ people, statsFor, pulls, catalog, sinceTs = 0, windo
                   hier zaehlt allein, wer je Spiel das staerkere Team gezogen
                   hat — nicht, wer gewonnen hat. */}
               <span className="text-xs font-medium text-text-secondary">Bessere Ziehung je Spiel</span>
-              <span className="text-[11px] text-text-tertiary">
+              <span className="text-[0.6875rem] text-text-tertiary">
                 {duel.n} Spiele{duel.dr ? ' · ' + duel.dr + '× gleich' : ''}
                 {duel.streakLen > 1 ? ' · Serie: ' + personName(duel.streakWho) + ' ' + duel.streakLen + '×' : ''}
               </span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-8 text-right text-sm font-bold text-system-blue tabular-nums">{duel.aw}</span>
-              <div className="flex-1 h-4 rounded-full overflow-hidden bg-bg-tertiary flex text-[9px] font-bold text-white">
+              <div className="flex-1 h-4 rounded-full overflow-hidden bg-bg-tertiary flex text-[0.5625rem] font-bold text-white">
                 <div className="bg-system-blue h-full flex items-center justify-center" style={{ width: `${(duel.aw / duel.n) * 100}%` }}>{duel.aw > 0 ? Math.round((duel.aw / duel.n) * 100) + '%' : ''}</div>
                 <div className="bg-text-tertiary/40 h-full" style={{ width: `${(duel.dr / duel.n) * 100}%` }} />
                 <div className="bg-system-red h-full flex items-center justify-center" style={{ width: `${(duel.pw / duel.n) * 100}%` }}>{duel.pw > 0 ? Math.round((duel.pw / duel.n) * 100) + '%' : ''}</div>
@@ -219,8 +219,8 @@ export function StatsView({ people, statsFor, pulls, catalog, sinceTs = 0, windo
             return (
               <div key={p.id} className="bg-bg-tertiary rounded-xl p-2.5">
                 <div className={`text-xs font-semibold ${a.text} mb-1 inline-flex items-center gap-1.5`}><span className={`w-2 h-2 rounded-full ${a.bar}`} />{p.name}</div>
-                <div className="flex justify-between text-[11px] text-text-tertiary"><span className="text-text-secondary">Top-Teams ≥4,5★</span><span className="font-semibold text-text-primary tabular-nums">{topTeams(s)}</span></div>
-                <div className="flex justify-between text-[11px] text-text-tertiary mt-0.5"><span className="text-text-secondary">Sternwert</span><span className="font-semibold text-text-primary tabular-nums">{starSum.toFixed(1).replace('.', ',')}</span></div>
+                <div className="flex justify-between text-[0.6875rem] text-text-tertiary"><span className="text-text-secondary">Top-Teams ≥4,5★</span><span className="font-semibold text-text-primary tabular-nums">{topTeams(s)}</span></div>
+                <div className="flex justify-between text-[0.6875rem] text-text-tertiary mt-0.5"><span className="text-text-secondary">Sternwert</span><span className="font-semibold text-text-primary tabular-nums">{starSum.toFixed(1).replace('.', ',')}</span></div>
               </div>
             );
           })}
@@ -248,19 +248,19 @@ export function StatsView({ people, statsFor, pulls, catalog, sinceTs = 0, windo
 
             <div className="grid grid-cols-2 gap-2 mb-3">
               <div className="bg-bg-tertiary rounded-xl p-2.5">
-                <div className="text-[11px] text-text-tertiary mb-0.5">⌀ Rating</div>
+                <div className="text-[0.6875rem] text-text-tertiary mb-0.5">⌀ Rating</div>
                 <div className="font-bold text-system-yellow inline-flex items-center gap-1"><Icon name="starFilled" size={13} strokeWidth={0} />{s.avgRating ? fmtRating(s.avgRating) : '—'}</div>
               </div>
               <div className="bg-bg-tertiary rounded-xl p-2.5">
-                <div className="text-[11px] text-text-tertiary mb-0.5">Bestes Team</div>
+                <div className="text-[0.6875rem] text-text-tertiary mb-0.5">Bestes Team</div>
                 <div className="font-semibold text-text-primary text-sm truncate">{s.best ? s.best.name : '—'}</div>
               </div>
               <div className="bg-bg-tertiary rounded-xl p-2.5">
-                <div className="text-[11px] text-text-tertiary mb-0.5">5★-Quote</div>
+                <div className="text-[0.6875rem] text-text-tertiary mb-0.5">5★-Quote</div>
                 <div className="font-bold text-text-primary tabular-nums">{fiveQuota}%</div>
               </div>
               <div className="bg-bg-tertiary rounded-xl p-2.5">
-                <div className="text-[11px] text-text-tertiary mb-0.5">Nationalteams</div>
+                <div className="text-[0.6875rem] text-text-tertiary mb-0.5">Nationalteams</div>
                 <div className="font-bold text-text-primary tabular-nums">{s.nationals}</div>
               </div>
             </div>
@@ -272,19 +272,19 @@ export function StatsView({ people, statsFor, pulls, catalog, sinceTs = 0, windo
                 const pct = Math.round((val / denom) * 100);
                 return (
                   <div key={r} className="flex items-center gap-2">
-                    <span className="w-11 inline-flex items-center gap-1 text-[11px] font-semibold text-text-secondary tabular-nums"><Icon name="starFilled" size={10} strokeWidth={0} className="text-system-yellow" />{fmtRating(r)}</span>
+                    <span className="w-11 inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-text-secondary tabular-nums"><Icon name="starFilled" size={10} strokeWidth={0} className="text-system-yellow" />{fmtRating(r)}</span>
                     <div className="flex-1 h-4 rounded-full bg-bg-tertiary overflow-hidden">
-                      <div className={`h-full ${a.bar} flex items-center justify-end pr-1.5 text-[9px] font-bold text-white`} style={{ width: `${Math.max(10, (val / maxDistVal) * 100)}%` }}>{val}</div>
+                      <div className={`h-full ${a.bar} flex items-center justify-end pr-1.5 text-[0.5625rem] font-bold text-white`} style={{ width: `${Math.max(10, (val / maxDistVal) * 100)}%` }}>{val}</div>
                     </div>
-                    <span className="w-9 text-right text-[11px] text-text-tertiary tabular-nums">{pct}%</span>
+                    <span className="w-9 text-right text-[0.6875rem] text-text-tertiary tabular-nums">{pct}%</span>
                   </div>
                 );
               })}
               {s.nationals > 0 && (
                 <div className="flex items-center gap-2">
-                  <span className="w-11 inline-flex items-center gap-1 text-[11px] font-semibold text-text-secondary"><Icon name="trophy" size={10} strokeWidth={2} className="text-text-tertiary" />Nat.</span>
+                  <span className="w-11 inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-text-secondary"><Icon name="trophy" size={10} strokeWidth={2} className="text-text-tertiary" />Nat.</span>
                   <div className="flex-1 h-4 rounded-full bg-bg-tertiary overflow-hidden">
-                    <div className="h-full bg-text-tertiary flex items-center justify-end pr-1.5 text-[9px] font-bold text-white" style={{ width: `${Math.max(10, (s.nationals / maxDistVal) * 100)}%` }}>{s.nationals}</div>
+                    <div className="h-full bg-text-tertiary flex items-center justify-end pr-1.5 text-[0.5625rem] font-bold text-white" style={{ width: `${Math.max(10, (s.nationals / maxDistVal) * 100)}%` }}>{s.nationals}</div>
                   </div>
                   <span className="w-9" />
                 </div>
@@ -292,7 +292,7 @@ export function StatsView({ people, statsFor, pulls, catalog, sinceTs = 0, windo
             </div>
 
             {/* Compact facts */}
-            <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
+            <div className="mt-3 flex flex-wrap gap-1.5 text-[0.6875rem]">
               {s.mostTeam && s.mostCount > 1 && <span className="px-2 py-1 rounded-lg bg-bg-tertiary"><span className="text-text-tertiary">Häufigste:</span> <span className="font-semibold text-text-primary">{s.mostTeam}</span> {s.mostCount}×</span>}
               {s.worst && <span className="px-2 py-1 rounded-lg bg-bg-tertiary"><span className="text-text-tertiary">Schwächstes:</span> <span className="font-semibold text-text-primary">{s.worst.name}</span></span>}
               {s.last && <span className="px-2 py-1 rounded-lg bg-bg-tertiary"><span className="text-text-tertiary">Zuletzt:</span> <span className="font-semibold text-text-primary">{s.last.team}</span> · {relTime(s.last.ts)}</span>}
@@ -310,15 +310,15 @@ export function StatsView({ people, statsFor, pulls, catalog, sinceTs = 0, windo
               const tiers = RATING_TIERS.filter((r) => tierTotals[r] && owned[r]);
               return (
                 <div className="pt-1">
-                  <div className="flex justify-between text-[11px] text-text-tertiary mb-1"><span className="text-text-secondary">Sammlung gesamt</span><span className="tabular-nums">{done}/{catalogTotal} · {pct}%</span></div>
+                  <div className="flex justify-between text-[0.6875rem] text-text-tertiary mb-1"><span className="text-text-secondary">Sammlung gesamt</span><span className="tabular-nums">{done}/{catalogTotal} · {pct}%</span></div>
                   <div className="h-2 rounded-full bg-bg-tertiary overflow-hidden mb-3"><div className={`h-full ${a.bar}`} style={{ width: `${Math.max(2, pct)}%` }} /></div>
                   {tiers.length > 0 && (
                     <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
                       {tiers.map((r) => (
                         <div key={r} className="flex items-center gap-1.5">
-                          <span className="w-10 inline-flex items-center gap-0.5 text-[11px] font-semibold text-text-secondary tabular-nums"><Icon name="starFilled" size={10} strokeWidth={0} className="text-system-yellow" />{fmtRating(r)}</span>
+                          <span className="w-10 inline-flex items-center gap-0.5 text-[0.6875rem] font-semibold text-text-secondary tabular-nums"><Icon name="starFilled" size={10} strokeWidth={0} className="text-system-yellow" />{fmtRating(r)}</span>
                           <div className="flex-1 h-1.5 rounded-full bg-bg-tertiary overflow-hidden"><div className={`h-full ${a.bar}`} style={{ width: `${(owned[r] / tierTotals[r]) * 100}%` }} /></div>
-                          <span className="text-[10px] text-text-tertiary tabular-nums w-9 text-right">{owned[r]}/{tierTotals[r]}</span>
+                          <span className="text-[0.625rem] text-text-tertiary tabular-nums w-9 text-right">{owned[r]}/{tierTotals[r]}</span>
                         </div>
                       ))}
                     </div>
@@ -341,9 +341,9 @@ export function StatsView({ people, statsFor, pulls, catalog, sinceTs = 0, windo
         <div className="modern-card">
           <div className="flex items-start justify-between gap-2 mb-1">
             <h3 className="karten-titel inline-flex items-center gap-2"><Icon name="starFilled" size={15} strokeWidth={0} className="text-system-yellow" />Sterne-Ø pro Spieltag</h3>
-            {bestMatchday && bestMatchday.val > 0 && <span className="text-[10px] text-text-tertiary whitespace-nowrap">Bester: {bestMatchday.day.label} ({fmtRating(bestMatchday.val)}★)</span>}
+            {bestMatchday && bestMatchday.val > 0 && <span className="text-[0.625rem] text-text-tertiary whitespace-nowrap">Bester: {bestMatchday.day.label} ({fmtRating(bestMatchday.val)}★)</span>}
           </div>
-          <p className="text-[11px] text-text-tertiary mb-3">⌀ Team-Rating je Person und Spieltag</p>
+          <p className="text-[0.6875rem] text-text-tertiary mb-3">⌀ Team-Rating je Person und Spieltag</p>
           <div className="flex items-end justify-between gap-2 h-32">
             {matchdays.map((d, i) => (
               <div key={i} className="flex-1 flex flex-col items-center gap-1 min-w-0">
@@ -352,17 +352,17 @@ export function StatsView({ people, statsFor, pulls, catalog, sinceTs = 0, windo
                     const v = d.avg[p.id] || 0;
                     return (
                       <div key={p.id} className="relative flex-1 max-w-[16px] h-full flex flex-col justify-end items-center">
-                        {v > 0 && <span className="text-[8px] font-bold text-text-secondary tabular-nums mb-0.5 leading-none">{fmtRating(v)}</span>}
+                        {v > 0 && <span className="text-[0.5rem] font-bold text-text-secondary tabular-nums mb-0.5 leading-none">{fmtRating(v)}</span>}
                         <div className={`w-full rounded-t ${ACCENT[p.accent].bar}`} style={{ height: `${(v / 5) * 82}%` }} />
                       </div>
                     );
                   })}
                 </div>
-                <span className="text-[10px] text-text-tertiary whitespace-nowrap">{d.label}</span>
+                <span className="text-[0.625rem] text-text-tertiary whitespace-nowrap">{d.label}</span>
               </div>
             ))}
           </div>
-          <div className="flex items-center justify-center gap-4 mt-2 text-[11px] text-text-tertiary">
+          <div className="flex items-center justify-center gap-4 mt-2 text-[0.6875rem] text-text-tertiary">
             <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-system-blue" />Alexander</span>
             <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-system-red" />Philip</span>
             <span className="text-text-quaternary">· Skala 0–5★</span>
@@ -401,13 +401,13 @@ export function StatsView({ people, statsFor, pulls, catalog, sinceTs = 0, windo
                         <span className={`text-sm font-semibold ${x.done ? '' : 'text-text-primary'}`}>{x.label}</span>
                         {x.done && <Icon name="check" size={13} strokeWidth={3} />}
                       </div>
-                      <p className={`text-[11px] leading-snug ${x.done ? 'opacity-80' : 'text-text-tertiary'}`}>{x.desc}</p>
-                      {x.id === 'repeat5' && x.extra && <p className="text-[10px] text-text-tertiary mt-0.5">Bestes: {x.extra} ({x.value}×)</p>}
+                      <p className={`text-[0.6875rem] leading-snug ${x.done ? 'opacity-80' : 'text-text-tertiary'}`}>{x.desc}</p>
+                      {x.id === 'repeat5' && x.extra && <p className="text-[0.625rem] text-text-tertiary mt-0.5">Bestes: {x.extra} ({x.value}×)</p>}
                       <div className="mt-1.5 flex items-center gap-2">
                         <div className="flex-1 h-1.5 rounded-full bg-bg-secondary overflow-hidden">
                           <div className={`h-full ${x.done ? acc.bar : 'bg-text-tertiary/50'}`} style={{ width: `${Math.max(3, pct)}%` }} />
                         </div>
-                        <span className="text-[10px] tabular-nums text-text-tertiary flex-shrink-0">{Math.min(x.value, x.target)}/{x.target}</span>
+                        <span className="text-[0.625rem] tabular-nums text-text-tertiary flex-shrink-0">{Math.min(x.value, x.target)}/{x.target}</span>
                       </div>
                     </div>
                   </div>

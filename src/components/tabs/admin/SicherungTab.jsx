@@ -52,7 +52,7 @@ export default function SicherungTab() {
           Packt alles aus der Datenbank in eine Datei: Spiele, Spieler, Geld, Sperren, Duelle und Abende aus allen Saisons.
         </p>
         {!datei ? (
-          <button type="button" onClick={erstellen} disabled={laeuft} className="btn-primary w-full min-h-[48px] disabled:opacity-50">
+          <button type="button" onClick={erstellen} disabled={laeuft} className="btn-primary w-full min-h-[3rem] disabled:opacity-50">
             {laeuft ? 'Wird erstellt …' : 'Sicherung erstellen'}
           </button>
         ) : (
@@ -61,7 +61,7 @@ export default function SicherungTab() {
               <Icon name="check" size={18} strokeWidth={2.4} className="text-system-green flex-shrink-0" />
               <span>Fertig: {datei.zeilen.toLocaleString('de-DE')} Einträge, davon {datei.spiele.toLocaleString('de-DE')} Spiele.</span>
             </p>
-            <button type="button" onClick={sichern} className="btn-primary w-full min-h-[48px]">Datei sichern</button>
+            <button type="button" onClick={sichern} className="btn-primary w-full min-h-[3rem]">Datei sichern</button>
           </>
         )}
       </div>

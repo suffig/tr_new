@@ -76,7 +76,7 @@ export default function SaisonBild({ matches, players, sds, nummern, aekName, re
         <div className="flex flex-wrap gap-2" role="group" aria-label="Welche Saison">
           {[...saisons, 'alle'].map((v) => (
             <button key={v} type="button" onClick={() => setWahl(v)} aria-pressed={version === v}
-                    className={`min-h-[40px] px-4 rounded-full text-footnote font-semibold ${
+                    className={`min-h-[2.5rem] px-4 rounded-full text-footnote font-semibold ${
                       version === v ? 'bg-text-primary text-bg-primary' : 'bg-bg-tertiary text-text-secondary'}`}>
               {v === 'alle' ? 'Alle Saisons' : v}
             </button>

@@ -20,14 +20,14 @@ export async function holeZurueck(ids) {
 export function meldeGeloescht(text, ids) {
   const da = ids.filter((id) => id != null);
   if (!da.length) { toast.success(text); return; }
-  toast((t) => mitKnopf(text, () => { toast.dismiss(t.id); holeZurueck(da); }), { duration: 9000 });
+  toast(mitKnopf(text, () => { toast.dismiss('geloescht'); holeZurueck(da); }), { id: 'geloescht', duration: 9000 });
 }
 
 function mitKnopf(text, zurueck) {
   return (
     <span className="flex items-center gap-3">
       <span>{text}</span>
-      <button type="button" className="min-h-[36px] px-3 rounded-lg bg-bg-tertiary font-semibold text-system-blue flex-shrink-0"
+      <button type="button" className="btn-compact min-h-[2.25rem] px-3 rounded-lg bg-bg-tertiary font-semibold text-system-blue flex-shrink-0"
               onClick={zurueck}>
         Rückgängig
       </button>

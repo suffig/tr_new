@@ -31,13 +31,21 @@ import AddToHomeHint from './components/AddToHomeHint';
 import LegacyHinweis from './components/LegacyHinweis';
 
 // Lazy load tab components for better performance
-const StartTab = lazy(() => import('./components/tabs/StartTab'));
-const SpielbetriebTab = lazy(() => import('./components/tabs/SpielbetriebTab'));
-const AbendTab = lazy(() => import('./components/tabs/AbendTab'));
-const DuelTab = lazy(() => import('./components/tabs/DuelTab'));
-const FinanzenTab = lazy(() => import('./components/tabs/FinanzenTab'));
-const StatsTab = lazy(() => import('./components/tabs/StatsTab'));
-const AdminTab = lazy(() => import('./components/tabs/AdminTab'));
+const ladeStartTab = () => import('./components/tabs/StartTab');
+const ladeSpielbetriebTab = () => import('./components/tabs/SpielbetriebTab');
+const ladeAbendTab = () => import('./components/tabs/AbendTab');
+const ladeDuelTab = () => import('./components/tabs/DuelTab');
+const ladeFinanzenTab = () => import('./components/tabs/FinanzenTab');
+const ladeStatsTab = () => import('./components/tabs/StatsTab');
+const ladeAdminTab = () => import('./components/tabs/AdminTab');
+const StartTab = lazy(ladeStartTab);
+const SpielbetriebTab = lazy(ladeSpielbetriebTab);
+const AbendTab = lazy(ladeAbendTab);
+const DuelTab = lazy(ladeDuelTab);
+const FinanzenTab = lazy(ladeFinanzenTab);
+const StatsTab = lazy(ladeStatsTab);
+const AdminTab = lazy(ladeAdminTab);
+const SEITEN = [ladeStartTab, ladeSpielbetriebTab, ladeAbendTab, ladeDuelTab, ladeFinanzenTab, ladeStatsTab];
 
 /**
  * Wo die App startet. Feste Startansicht schlaegt den zuletzt benutzten Tab —
@@ -68,6 +76,13 @@ function App() {
   const [showGlobalSearch, setShowGlobalSearch] = useState(false);
 
   const mainRef = useRef(null);
+
+  // Die übrigen Bereiche vorab holen, dann blitzt beim ersten Öffnen nichts auf.
+  useEffect(() => {
+    if (!user) return undefined;
+    const t = setTimeout(() => { SEITEN.forEach((lade) => lade().catch(() => {})); }, 2500);
+    return () => clearTimeout(t);
+  }, [user]);
 
   // Pull-to-refresh on the app's main scroll container: broadcast a refresh that
   // every Supabase query listens for, then hold the spinner briefly for feedback.
@@ -198,7 +213,7 @@ function App() {
     let valid = false;
 
     const isExcluded = (target) =>
-      target.closest('input, textarea, select, button, [role="dialog"], .modal, [class*="overflow-x"]') !== null;
+      target.closest('input, textarea, select, button, [role="dialog"], .modal, [data-wischen], [class*="overflow-x"]') !== null;
 
     const onTouchStart = (e) => {
       valid = !isExcluded(e.target);

@@ -47,7 +47,7 @@ export default function Trinkerkarten({
                 ['Schnaps', schnaps[t.key]],
               ].map(([label, wert]) => (
                 <div key={label} className="panel-gray rounded-xl py-2 text-center min-w-0">
-                  <div className="stat-display text-[17px] num-tabular text-text-primary leading-none">{wert}</div>
+                  <div className="stat-display text-[1.0625rem] num-tabular text-text-primary leading-none">{wert}</div>
                   <div className="text-caption2 text-text-tertiary mt-0.5">{label}</div>
                 </div>
               ))}

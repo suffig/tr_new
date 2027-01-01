@@ -53,7 +53,7 @@ export default function Wartende() {
 
   if (!liste.length || !darfEintragen) return null;
   const erstes = liste[0];
-  const knopf = 'flex-shrink-0 min-h-[36px] px-3 rounded-lg bg-bg-elevated text-caption1 font-semibold disabled:opacity-60';
+  const knopf = 'flex-shrink-0 min-h-[2.25rem] px-3 rounded-lg bg-bg-elevated text-caption1 font-semibold disabled:opacity-60';
 
   return (
     <div role="status" className="flex-shrink-0 flex items-center gap-2 px-4 py-2 bg-system-blue/15 border-b border-system-blue/30">

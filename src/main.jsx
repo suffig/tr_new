@@ -5,6 +5,9 @@ import { AuthProvider } from './contexts/AuthContext.jsx'
 import './styles/globals.css'
 import './styles/ea-sports-cards.css'
 import './styles/modern-design.css'
+import { starteAnsicht } from './utils/ansicht.js'
+
+starteAnsicht()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

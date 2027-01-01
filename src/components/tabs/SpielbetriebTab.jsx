@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Ansichtswechsel from '../Ansichtswechsel';
 import HorizontalNavigation from '../HorizontalNavigation';
 import MatchesTab from './MatchesTab';
 import KaderTab from './KaderTab';
@@ -50,12 +51,14 @@ export default function SpielbetriebTab({ viewRequest, ...props }) {
       <div className="px-4 pt-4">
         <HorizontalNavigation views={VIEWS} selectedView={view} onViewChange={setView} className="!mb-0" />
       </div>
+      <Ansichtswechsel wert={view}>
       {view === 'spiele' && <MatchesTab {...props} />}
       {view === 'kader' && <KaderTab {...props} />}
       {view === 'sperren' && <BansTab {...props} />}
       {view === 'werte' && <div className="p-4 pb-24 mobile-safe-bottom"><MarktwertVerlauf /></div>}
       {view === 'transfers' && <div className="p-4 pb-24 mobile-safe-bottom"><Transferliste /></div>}
       {view === 'draft' && <div className="p-4 pb-24 mobile-safe-bottom"><Saisonwechsel /></div>}
+      </Ansichtswechsel>
     </div>
   );
 }
