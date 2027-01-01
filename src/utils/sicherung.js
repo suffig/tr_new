@@ -1,6 +1,6 @@
 import { supabase, supabaseDb, tabelleFehlt } from './supabase';
 
-const TABELLEN = [
+export const TABELLEN = [
   'matches', 'people', 'players', 'finances', 'transactions', 'bans', 'spieler_des_spiels', 'spieler_wechsel',
   'manager', 'fifa_versions', 'draft_sessions', 'draft_picks', 'team_pull_events', 'fc26_team_catalog',
   'abende', 'abend_ereignisse', 'bierboersen', 'bier_verkostungen', 'bier_katalog', 'bier_kategorien',
@@ -56,6 +56,21 @@ export function liesSicherung(text) {
 const auswahl = (sicherung, gruppen) => Object.fromEntries(
   GRUPPEN.filter((g) => gruppen.includes(g.id)).flatMap((g) => g.tabellen)
     .filter((t) => sicherung.tabellen[t]).map((t) => [t, sicherung.tabellen[t]]));
+
+/** Die woechentlichen Sicherungen aus der Datenbank (db/38), neueste zuerst. `null`: noch nicht eingerichtet. */
+export async function ladeStaende() {
+  const { data, error } = await supabase.from('sicherungen').select('id, erstellt, zeilen').order('id', { ascending: false });
+  if (tabelleFehlt(error)) return null;
+  if (error) throw error;
+  return data;
+}
+
+/** Eine davon, in derselben Form wie eine Sicherungsdatei. */
+export async function ladeStand(id) {
+  const { data, error } = await supabase.from('sicherungen').select('erstellt, daten').eq('id', id).single();
+  if (error) throw error;
+  return { app: '90Proof', erstellt: data.erstellt, tabellen: data.daten };
+}
 
 /** Nur zaehlen, was sich aendern wuerde. Die Datenbank rechnet, siehe db/37. */
 export async function pruefeEinspielen(sicherung, gruppen) {

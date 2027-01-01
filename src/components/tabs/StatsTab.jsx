@@ -1,11 +1,11 @@
-﻿import Icon from '../icons/Icon';
-import HallOfFame from './duell/HallOfFame';
+﻿import HallOfFame from './duell/HallOfFame';
 import SaisonVergleich from './duell/SaisonVergleich';
 import { useState, useEffect, useMemo } from 'react';
 import { useSupabaseQuery } from '../../hooks/useSupabase';
 import { useAktuelleSaison } from '../../hooks/useAktuelleSaison';
 import LoadingSpinner from '../LoadingSpinner';
-import HorizontalNavigation from '../HorizontalNavigation';
+import Ansichtszeile from '../Ansichtszeile';
+import Auswahlpille from '../Auswahlpille';
 import { ladeWechsel } from '../../utils/spielerWechsel';
 import MatchDayOverview from '../MatchDayOverview';
 import Aufklappbar from './stats/Aufklappbar';
@@ -39,6 +39,14 @@ const STATS_VIEW_MAP = {
   matchdays: 'trends',          // Spieltage sind auch ein Verlauf
   insights: 'insights',
 };
+
+const ZEITRAEUME = [
+  { id: 'all', label: 'Alle Spiele' },
+  { id: '1week', label: '1 Woche' },
+  { id: '1month', label: '1 Monat' },
+  { id: '3months', label: '3 Monate' },
+  { id: '6months', label: '6 Monate' },
+];
 
 export default function StatsTab({ onNavigate, showHints = false }) { // eslint-disable-line no-unused-vars
   const [selectedView, setSelectedView] = useState(() => {
@@ -205,12 +213,6 @@ export default function StatsTab({ onNavigate, showHints = false }) { // eslint-
       { id: 'saisonvergleich', label: 'Saisons' },
     ] },
   ];
-  // Die aktive Gruppe wird aus der Ansicht ABGELEITET, nicht getrennt
-  // gespeichert — sonst koennten beide auseinanderlaufen, etwa nach einem
-  // Sprung von aussen direkt auf eine Ansicht.
-  const aktiveGruppe = gruppen.find((g) => g.views.some((v) => v.id === selectedView)) || gruppen[0];
-  const views = gruppen.map((g) => ({ id: g.views[0].id, label: g.label, iconName: g.iconName }));
-
   if (loading) {
     return <LoadingSpinner message="Lade Statistiken..." />;
   }
@@ -304,118 +306,25 @@ export default function StatsTab({ onNavigate, showHints = false }) { // eslint-
   return (
     <div className="p-4 pb-24 mobile-safe-bottom">
 
-      {/* Umfang + Zeitraum. Beide dezent, beide in EINER Zeile — sie
-          beantworten dieselbe Frage: „worüber rechnen wir hier eigentlich?"
+      <div className="mb-4 space-y-2">
+        <Ansichtszeile gruppen={gruppen} view={selectedView} onView={setSelectedView} />
 
-          IN EINER ZEILE HEISST: AUCH AUF 320px.
-          Gemessen auf 320px brauchte dieser Block 96px, weil „Alle Saisons"
-          und „Alle Spiele" zusammen zu breit waren und flex-wrap ihn umbrach.
-          Mit den beiden Navigationsleisten standen damit 255 von 720
-          Bildschirmpunkten Bedienung, bevor die erste Zahl kam.
-
-          Deshalb kurze Beschriftungen: „Alle" statt „Alle Saisons",
-          „1 Woche" statt „Letzte Woche". Der Zusammenhang steht daneben (die
-          Saison-Kennung links) bzw. im Kalendersymbol davor, und unter dem
-          Umschalter erklärt ein Satz, was „Alle" einschließt. */}
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="inline-flex bg-bg-tertiary rounded-xl p-0.5">
-          {[
-            { id: 'saison', label: aktuelleSaison },
-            { id: 'alle', label: 'Alle' },
-          ].map((o) => (
-            <button
-              key={o.id}
-              onClick={() => setUmfang(o.id)}
-              // `btn-compact h-11` statt `h-8`: eine globale Regel in
-              // mobile-enhancements.css setzt `button { min-height: 48px }`.
-              // Mit h-8 (32px) waren die Knoepfe trotzdem 48 hoch und der
-              // Umschalter damit 52 — neben einem 36px hohen Nachbarn.
-              // btn-compact ist der im Projekt vorgesehene Ausstieg aus dieser
-              // Regel, h-11 (44px) setzt die Hoehe dann selbst. Mit p-0.5 am
-              // Rahmen ergibt das 48 und damit dieselbe Hoehe wie die
-              // Zeitraum-Pille daneben.
-              className={`btn-compact px-3 h-11 rounded-[0.6rem] text-footnote font-semibold transition-all
-                ${umfang === o.id
-                  ? 'bg-bg-elevated text-text-primary shadow-ios-sm'
-                  : 'text-text-secondary hover:text-text-primary'}`}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
-        {/* DIE PILLE IST SO HOCH WIE IHR INHALT, NICHT 36px.
-            Hier stand `h-9` (36px). mobile-enhancements.css setzt unter 640px
-            aber `input, select, textarea { min-height: 48px }` — gemessen auf
-            375px war das Auswahlfeld 48px hoch in einer 36px hohen Huelle und
-            ragte 6px oben UND unten heraus, also ueber die Nachbarschaft.
-            Das war der ueberlappende Saison-Filter.
-
-            Jetzt h-12 (48px) am Rahmen und `btn-compact` am Feld: das ist der
-            im Projekt vorgesehene Ausstieg aus der Mindesthoehe, das Feld wird
-            40px und liegt damit innerhalb seiner Huelle. Beide Bedienteile der
-            Zeile sind so 48px hoch. */}
-        <div className="inline-flex items-center gap-2 bg-bg-tertiary rounded-xl pl-3 pr-2 h-12 text-text-secondary">
-          <Icon name="calendar" size={16} strokeWidth={2.2} />
-          <select
-            value={timePeriod}
-            onChange={(e) => setTimePeriod(e.target.value)}
-            className="btn-compact bg-transparent text-sm font-medium text-text-primary focus:outline-none pr-1"
-          >
-            <option value="all">Alle Spiele</option>
-            <option value="1week">1 Woche</option>
-            <option value="1month">1 Monat</option>
-            <option value="3months">3 Monate</option>
-            <option value="6months">6 Monate</option>
-          </select>
-        </div>
-      </div>
-
-      {umfang === 'alle' && enthalteneSaisons.length > 1 && (
-        <p className="-mt-2 mb-4 text-caption2 text-text-tertiary">
-          Enthält {enthalteneSaisons.join(' · ')}. Altsaisons haben keine
-          einzelnen Spiele — dort zählen nur Tore, Sperren und Auszeichnungen mit.
-        </p>
-      )}
-
-      {/* GRUPPE UND ANSICHT ALS EIN BLOCK, NICHT ALS ZWEI WIDGETS.
-          Vorher waren es zwei getrennt gestaltete Leisten mit 8px Abstand
-          dazwischen — beide mit eigener Fläche, eigener Rundung, eigenem
-          Abstand. Auf dem Telefon las sich das als zwei gleichrangige
-          Navigationen, obwohl die zweite der ersten untergeordnet ist.
-
-          Jetzt ein Rahmen um beide: die Gruppenleiste oben, die Ansichten
-          darunter durch eine Trennlinie abgesetzt. Das zeigt die Hierarchie,
-          die vorher nur aus der Reihenfolge zu erraten war, und spart die
-          doppelten Außenabstände.
-
-          Die Ansichtenleiste bricht um statt zu scrollen, wie überall in der
-          App (siehe HorizontalNavigation): ein abgeschnittener Eintrag sieht
-          nach Anzeigefehler aus, nicht nach „hier kann man wischen". */}
-      <div className="mb-4 rounded-2xl bg-bg-tertiary p-1">
-        <HorizontalNavigation
-          views={views}
-          selectedView={aktiveGruppe.views[0].id}
-          onViewChange={setSelectedView}
-          // Nur den Außenabstand wegnehmen: `className` landet in
-          // HorizontalNavigation auf dem ÄUSSEREN Wrapper (mit mb-4 sm:mb-6),
-          // nicht auf der Pillenfläche darin — die steckt eine Ebene tiefer.
-          // Ihr `bg-bg-tertiary` ist derselbe Ton wie der Rahmen hier, beides
-          // liest sich deshalb als eine Fläche.
-          className="!mb-0"
-        />
-
-        {/* Zweite Reihe nur, wo es innerhalb der Gruppe eine Wahl gibt. */}
-        {aktiveGruppe.views.length > 1 && (
-          <div className="flex flex-wrap gap-1 mt-1 pt-1 border-t border-border-light">
-            {aktiveGruppe.views.map((v) => (
-              <button key={v.id} type="button" onClick={() => setSelectedView(v.id)}
-                      aria-pressed={selectedView === v.id}
-                      className={`flex-1 min-w-[5.5rem] py-1.5 px-2 rounded-lg text-caption2 font-semibold transition-colors ${
-                        selectedView === v.id ? 'bg-bg-secondary text-text-primary shadow-sm' : 'text-text-secondary'}`}>
-                {v.label}
-              </button>
-            ))}
+        {/* Worüber gerechnet wird. Die Historie rechnet immer über alle
+            Saisons, dort hätten beide Menüs keine Wirkung. */}
+        {!gruppen.find((g) => g.id === 'lang').views.some((v) => v.id === selectedView) && (
+          <div className="flex gap-2">
+            <Auswahlpille name="Saison" icon="trophy" className="flex-1" wert={umfang} onWahl={setUmfang}
+                          gesetzt={umfang !== 'saison'}
+                          optionen={[{ id: 'saison', label: aktuelleSaison }, { id: 'alle', label: 'Alle Saisons' }]} />
+            <Auswahlpille name="Zeitraum" icon="calendar" className="flex-1" wert={timePeriod} onWahl={setTimePeriod}
+                          gesetzt={timePeriod !== 'all'} optionen={ZEITRAEUME} />
           </div>
+        )}
+        {umfang === 'alle' && enthalteneSaisons.length > 1 && (
+          <p className="text-caption2 text-text-tertiary">
+            Enthält {enthalteneSaisons.join(' · ')}. Altsaisons haben keine
+            einzelnen Spiele — dort zählen nur Tore, Sperren und Auszeichnungen mit.
+          </p>
         )}
       </div>
 

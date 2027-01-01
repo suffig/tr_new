@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
 import Icon from '../icons/Icon';
+import Auswahlpille from '../Auswahlpille';
+import HorizontalNavigation from '../HorizontalNavigation';
 import TeamAnlegen from './teams/TeamAnlegen';
 import { Sterne } from './teams/Sterne';
 import { fmtSterne as fmtRating, STERNE_STUFEN as RATING_TIERS } from '../../utils/fc26Catalog';
@@ -307,17 +309,6 @@ export default function TeamTrackerTab() {
     );
   };
 
-  const WindowFilter = () => (
-    <div className="flex gap-1 p-1 bg-bg-tertiary rounded-xl mb-4">
-      {TIME_WINDOWS.map((w) => (
-        <button key={w.id} onClick={() => setWindowId(w.id)}
-          className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all ${windowId === w.id ? 'bg-bg-secondary shadow-sm text-text-primary' : 'text-text-tertiary'}`}>
-          {w.label}
-        </button>
-      ))}
-    </div>
-  );
-
   return (
     <div className="p-4 pb-28 mobile-safe-bottom">
 
@@ -352,29 +343,15 @@ export default function TeamTrackerTab() {
         </div>
       )}
 
-      {/* Mode segmented control */}
-      <div className="flex gap-1 p-1 bg-bg-tertiary rounded-2xl mb-4 overflow-x-auto scrollbar-hide">
-        {PEOPLE.map((p) => {
-          const a = ACCENT[p.accent];
-          const active = person === p.id;
-          const total = countsTotal(pulls, p.id, sinceTs);
-          return (
-            <button key={p.id} onClick={() => setPerson(p.id)}
-              className={`flex-1 min-w-[92px] flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all min-h-[44px] ${active ? `bg-bg-secondary shadow-sm ${a.text}` : 'text-text-tertiary hover:text-text-secondary'}`}>
-              <span className={`w-2.5 h-2.5 rounded-full ${a.bar}`} />
-              {p.name}
-              <span className="text-xs font-medium opacity-70">{total}</span>
-            </button>
-          );
-        })}
-        <button onClick={() => setPerson('stats')}
-          className={`flex-1 min-w-[80px] flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-sm font-semibold transition-all min-h-[44px] ${isStats ? 'bg-bg-secondary shadow-sm text-system-purple' : 'text-text-tertiary hover:text-text-secondary'}`}>
-          <Icon name="chart" size={16} strokeWidth={2.1} />
-          Statistik
-        </button>
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <HorizontalNavigation
+          kompakt className="!mb-0 flex-auto"
+          views={[...PEOPLE.map((p) => ({ id: p.id, label: p.name })), { id: 'stats', label: 'Statistik' }]}
+          selectedView={person} onViewChange={setPerson}
+        />
+        <Auswahlpille name="Zeitraum" optionen={TIME_WINDOWS} wert={windowId} onWahl={setWindowId}
+                      className="flex-auto !h-[50px]" />
       </div>
-
-      <WindowFilter />
 
       {isStats ? (
         <StatsView people={PEOPLE} statsFor={statsFor} pulls={pulls} catalog={catalog} sinceTs={sinceTs} windowLabel={TIME_WINDOWS.find((w) => w.id === windowId)?.label} />

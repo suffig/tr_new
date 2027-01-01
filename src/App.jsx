@@ -1,7 +1,7 @@
 import { useState, Suspense, lazy, useEffect, useRef } from 'react';
 import * as React from 'react';
 import { getVisibleTabs, ADMIN_EMAIL, resolveTab } from './constants/navigation.js';
-import toast, { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 import { useAuth } from './hooks/useAuth.js';
 import { useRealtimeNotifications } from './hooks/useRealtimeNotifications.js';
 import { useKeyboardAvoidance } from './hooks/useKeyboardAvoidance.js';
@@ -25,6 +25,7 @@ import ScrollToTop from './components/ScrollToTop';
 import LoadingSpinner, { FullScreenLoader } from './components/LoadingSpinner';
 import GlobalSearch from './components/GlobalSearch';
 import NotificationSystem from './components/NotificationSystem';
+import Meldungen from './components/Meldungen';
 import Schnellerfassung from './components/Schnellerfassung';
 import AddToHomeHint from './components/AddToHomeHint';
 import LegacyHinweis from './components/LegacyHinweis';
@@ -299,32 +300,7 @@ function App() {
     return (
       <ThemeProvider>
         <Login />
-        <Toaster
-          position="top-center"
-          toastOptions={{
-            duration: 4000,
-            style: {
-              background: 'var(--bg-secondary)',
-              color: 'var(--text-primary)',
-              borderRadius: '12px',
-              padding: '16px',
-              fontSize: '0.875rem',
-              border: '1px solid var(--border-light)',
-            },
-            success: {
-              iconTheme: {
-                primary: '#10B981',
-                secondary: 'var(--bg-secondary)',
-              },
-            },
-            error: {
-              iconTheme: {
-                primary: '#EF4444',
-                secondary: 'var(--bg-secondary)',
-              },
-            },
-          }}
-        />
+        <Meldungen />
       </ThemeProvider>
     );
   }
@@ -404,43 +380,7 @@ function App() {
         />
 
         {/* Toast Notifications */}
-        <Toaster
-          position="top-center"
-          toastOptions={{
-            duration: 4000,
-            style: {
-              background: 'var(--bg-elevated)',
-              color: 'var(--text-primary)',
-              borderRadius: '12px',
-              padding: '16px',
-              fontSize: '0.9375rem',
-              boxShadow: 'var(--shadow-lg)',
-              border: '1px solid var(--border-light)',
-              backdropFilter: 'var(--blur-md)',
-            },
-            success: {
-              iconTheme: {
-                primary: 'var(--system-green)',
-                secondary: 'var(--bg-elevated)',
-              },
-            },
-            error: {
-              iconTheme: {
-                primary: 'var(--system-red)',
-                secondary: 'var(--bg-elevated)',
-              },
-            },
-            loading: {
-              iconTheme: {
-                primary: 'var(--text-tertiary)',
-                secondary: 'var(--bg-elevated)',
-              },
-            },
-          }}
-          containerStyle={{
-            zIndex: 9999,
-          }}
-        />
+        <Meldungen ueberLeiste />
 
         {/* Suche ueber alle Bereiche und Saisons — aus dem Kopfbereich oder
             per Strg+K, nicht mehr nur im Admin-Bereich. */}

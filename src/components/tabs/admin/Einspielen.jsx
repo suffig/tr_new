@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import Icon from '../../icons/Icon';
 import Kopierschritt from '../../admin/Kopierschritt';
@@ -51,22 +51,28 @@ function Zeile({ tabelle, e }) {
  * Eine Sicherung zurückholen: Datei, Auswahl, Vorschau, dann erst schreiben.
  * `sichereJetzt` lädt den jetzigen Stand herunter, `gesichert` sagt, ob das
  * schon geschehen ist. Ohne das gäbe es keinen Weg zurück.
+ * `stand` ist eine der wöchentlichen Sicherungen, statt einer Datei.
  */
-export default function Einspielen({ gesichert, sichereJetzt, sichernBereit, sicherungLaeuft }) {
+export default function Einspielen({ stand, gesichert, sichereJetzt, sichernBereit, sicherungLaeuft }) {
   const [datei, setDatei] = useState(null);
   const [gruppen, setGruppen] = useState([]);
   const [vorschau, setVorschau] = useState(null);
   const [laeuft, setLaeuft] = useState(false);
   const [ohneFunktion, setOhneFunktion] = useState(false);
 
+  const uebernimm = (s) => {
+    setVorschau(null);
+    setDatei(s);
+    setGruppen(GRUPPEN.filter((g) => g.tabellen.some((t) => s.tabellen[t])).map((g) => g.id));
+  };
+  useEffect(() => { if (stand) uebernimm(stand); }, [stand]);
+
   const waehle = async (f) => {
     if (!f) return;
     setVorschau(null);
     setDatei(null);
     try {
-      const s = liesSicherung(await f.text());
-      setDatei(s);
-      setGruppen(GRUPPEN.filter((g) => g.tabellen.some((t) => s.tabellen[t])).map((g) => g.id));
+      uebernimm(liesSicherung(await f.text()));
     } catch (e) { toast.error(e.message, { duration: 6000 }); }
   };
   const schalte = (id) => {
@@ -101,7 +107,7 @@ export default function Einspielen({ gesichert, sichereJetzt, sichernBereit, sic
       <div>
         <h2 className="karten-titel">Sicherung einspielen</h2>
         <p className="text-footnote text-text-secondary mt-1">
-          Stellt den Stand aus einer Datei wieder her. Du siehst vorher genau, was sich ändert.
+          Stellt einen früheren Stand wieder her, aus einer Datei oder aus der Liste oben. Du siehst vorher genau, was sich ändert.
         </p>
       </div>
 
@@ -142,7 +148,7 @@ export default function Einspielen({ gesichert, sichereJetzt, sichernBereit, sic
 
       {vorschau && !aenderungen.length && (
         <p className="text-sm text-text-primary inline-flex items-center gap-2">
-          <Icon name="check" size={18} strokeWidth={2.4} className="text-system-green" />Alles steht schon so wie in der Datei.
+          <Icon name="check" size={18} strokeWidth={2.4} className="text-system-green" />Alles steht schon so wie in der Sicherung.
         </p>
       )}
 
@@ -161,7 +167,7 @@ export default function Einspielen({ gesichert, sichereJetzt, sichernBereit, sic
           ) : (
             <button type="button" onClick={einspielen} disabled={laeuft}
                     className="w-full min-h-[48px] rounded-xl bg-system-red text-white font-semibold disabled:opacity-50">
-              {laeuft ? 'Wird eingespielt …' : 'Stand aus der Datei einspielen'}
+              {laeuft ? 'Wird eingespielt …' : 'Diesen Stand einspielen'}
             </button>
           )}
         </>

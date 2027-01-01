@@ -4,7 +4,7 @@ import { dez } from '../../utils/zahlen';
 import Icon from '../icons/Icon';
 import TeamLogo from '../TeamLogo';
 import LoadingSpinner from '../LoadingSpinner';
-import HorizontalNavigation from '../HorizontalNavigation';
+import Ansichtszeile from '../Ansichtszeile';
 import SeasonView from './SeasonView';
 import RecordsView from './RecordsView';
 import SpielerListe from './duell/SpielerListe';
@@ -114,7 +114,6 @@ export default function DuelTab() {
     return { ...dRaw, topScorers: liste, topScorer: liste[0] || null };
   }, [dRaw, career]);
   const [view, setView] = useState('uebersicht');
-  const [mode, setMode] = useState('alltime'); // Übersicht: All-Time vs. Saison
   const achievements = useMemo(
     () => computeAchievements(matches, resolveName, { aek: aekName, real: realName }),
     [matches, resolveName, aekName, realName]
@@ -164,7 +163,8 @@ export default function DuelTab() {
    */
   const gruppen = [
     { id: 'duell', label: 'Duell', iconName: 'zap', views: [
-      { id: 'uebersicht', label: 'Übersicht' },
+      { id: 'uebersicht', label: 'Alle Saisons' },
+      { id: 'saison', label: 'Eine Saison' },
       { id: 'rekorde', label: 'Rekorde' },
       { id: 'rueckblick', label: 'Saison-Bild' },
       { id: 'vereine', label: 'Vereine' },
@@ -181,11 +181,6 @@ export default function DuelTab() {
   // Personen — und im Duell liessen sie die Leiste auf neun Reiter anwachsen.
   // Was hier bleibt, beantwortet genau zwei Fragen: wie steht es zwischen
   // uns, und wer ist wie gut.
-  // Zu welcher Gruppe gehoert die gerade gewaehlte Ansicht? Ueber die
-  // Ansicht bestimmt, nicht ueber einen zweiten Zustand — sonst koennten
-  // Gruppe und Ansicht auseinanderlaufen.
-  const aktiveGruppe = gruppen.find((g) => g.views.some((v) => v.id === view)) || gruppen[0];
-  const views = gruppen.map((g) => ({ id: g.views[0].id, label: g.label, iconName: g.iconName }));
   // Nur das, was tatsaechlich passiert ist — nicht Erreichbares mit
   // Fortschrittsbalken.
   const besondereMomente = achievements.filter((a) => a.unlocked && a.context);
@@ -198,25 +193,7 @@ export default function DuelTab() {
 
   return (
     <div className="p-4 pb-24 space-y-4">
-      <HorizontalNavigation views={views}
-                            selectedView={aktiveGruppe.views[0].id}
-                            onViewChange={setView} />
-
-      {/* Zweite Leiste nur, wo es innerhalb der Gruppe ueberhaupt eine Wahl
-          gibt — bei einer einzigen Ansicht waere sie eine Zeile ohne
-          Funktion. */}
-      {aktiveGruppe.views.length > 1 && (
-        <div className="flex gap-1 p-1 bg-bg-tertiary rounded-xl">
-          {aktiveGruppe.views.map((v) => (
-            <button key={v.id} type="button" onClick={() => setView(v.id)}
-                    aria-pressed={view === v.id}
-                    className={`flex-1 py-1.5 rounded-lg text-caption2 font-semibold transition-colors ${
-                      view === v.id ? 'bg-bg-secondary text-text-primary shadow-sm' : 'text-text-secondary'}`}>
-              {v.label}
-            </button>
-          ))}
-        </div>
-      )}
+      <Ansichtszeile gruppen={gruppen} view={view} onView={setView} />
 
       {view === 'rekorde' ? (
         <RecordsView matches={matches} players={players} aekName={aekName} realName={realName} />
@@ -235,19 +212,8 @@ export default function DuelTab() {
                     aekName={aekName} realName={realName}
                     gesamt={<WrappedView d={d} aekName={aekName} realName={realName} />} />
       ) : (
-        /* Übersicht: All-Time ↔ Saison */
         <>
-          <div className="flex gap-1 p-1 bg-bg-tertiary rounded-xl">
-            {[['alltime', 'All-Time'], ['saison', 'Saison']].map(([m, label]) => (
-              <button key={m} onClick={() => setMode(m)}
-                className={`flex-1 py-1.5 rounded-lg text-footnote font-semibold transition-colors ${
-                  mode === m ? 'bg-bg-secondary text-text-primary shadow-sm' : 'text-text-secondary'
-                }`}>
-                {label}
-              </button>
-            ))}
-          </div>
-          {mode === 'saison' ? (
+          {view === 'saison' ? (
             <SeasonView matches={matches} players={players} aekName={aekName} realName={realName} />
           ) : !gesamt.total ? (
             <div className="text-center py-16">

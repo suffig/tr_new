@@ -51,4 +51,4 @@ jobs:
           cache: npm
       - run: npm ci
       - run: tests/datenbank/aufsetzen.sh
-      - run: npx vitest run tests/datenbank.test.js tests/einspielen.test.js
+      - run: npx vitest run tests/datenbank.test.js tests/einspielen.test.js tests/autosicherung.test.js
