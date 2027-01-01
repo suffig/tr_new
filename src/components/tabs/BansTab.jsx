@@ -3,7 +3,7 @@ import Icon from '../icons/Icon';
 import { useSupabaseQuery } from '../../hooks/useSupabase';
 import LoadingSpinner from '../LoadingSpinner';
 import { BAN_TYPES } from '../../constants/banTypes';
-import HorizontalNavigation from '../HorizontalNavigation';
+import Auswahlpille from '../Auswahlpille';
 import TeamLogo from '../TeamLogo';
 
 /**
@@ -148,27 +148,18 @@ export default function BansTab({ onNavigate, showHints = false }) { // eslint-d
     );
   }
 
-  // Status als Segmente, Kartentyp als Auswahlfeld. Vorher war beides in einer
-  // Leiste: sieben Reiter mit Zahlen in Klammern, die auf dem Handy drei
-  // Reihen fuellten — obwohl "Rote Karte" und "beendet" verschiedene Fragen
-  // sind und sich kombinieren lassen sollten.
-  const views = [
-    { id: 'aktiv', label: `Aktiv (${aktive.length})`, iconName: 'ban' },
-    { id: 'beendet', label: `Beendet (${beendete.length})`, iconName: 'check' },
-    { id: 'alle', label: `Alle (${bans?.length || 0})`, iconName: 'clipboard' },
+  const staende = [
+    { id: 'aktiv', label: `Aktiv (${aktive.length})` },
+    { id: 'beendet', label: `Beendet (${beendete.length})` },
+    { id: 'alle', label: `Alle (${bans?.length || 0})` },
   ];
 
   return (
     <div className="p-4 pb-24 mobile-safe-bottom">
-      <HorizontalNavigation views={views} selectedView={status} onViewChange={setStatus} />
-
-      <div className="flex items-center gap-2 mb-4">
-        <Icon name="filter" size={15} strokeWidth={2.2} className="text-text-tertiary flex-shrink-0" />
-        <select value={typ} onChange={(e) => setTyp(e.target.value)}
-                className="form-input flex-1 text-sm" aria-label="Nach Art filtern">
-          <option value="alle">Alle Arten</option>
-          {BAN_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-        </select>
+      <div className="flex gap-2 mb-4">
+        <Auswahlpille name="Stand" optionen={staende} wert={status} onWahl={setStatus} className="flex-1" />
+        <Auswahlpille name="Art der Sperre" icon="filter" wert={typ} onWahl={setTyp} gesetzt={typ !== 'alle'} className="flex-1"
+                      optionen={[{ id: 'alle', label: 'Alle Arten' }, ...BAN_TYPES.map((t) => ({ id: t.value, label: t.label }))]} />
       </div>
 
       {sichtbar.length === 0 ? (

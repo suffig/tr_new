@@ -13,6 +13,7 @@ import { aendereEntwuerfe } from '../../../utils/entwuerfe';
 import { getTeamDisplay } from '../../../constants/teams';
 import Icon from '../../icons/Icon';
 import TeamLogo from '../../TeamLogo';
+import SchnellKnopf from '../../SchnellKnopf';
 import LiveMatchModal from '../../admin/LiveMatchModal';
 import FormularSprungleiste from '../../admin/FormularSprungleiste';
 
@@ -839,14 +840,13 @@ export default function AddMatchTab({ startModus = null, entwurf = null, onBeend
                       : editingDraftId ? 'Entwurf bearbeiten'
                       : 'Neues Spiel'
                   }</h3>
-                  <button
-                    onClick={closeModal}
-                    aria-label="Schließen (als Entwurf speichern)"
-                    className="text-text-secondary hover:text-text-primary text-2xl font-bold bg-bg-tertiary hover:bg-bg-hover rounded-full w-8 h-8 flex items-center justify-center transition-colors flex-shrink-0"
-                    disabled={loading}
-                  >
-                    ×
-                  </button>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <SchnellKnopf />
+                    <button type="button" onClick={closeModal} disabled={loading} aria-label="Schließen (als Entwurf speichern)"
+                            className="w-10 h-10 rounded-full bg-bg-tertiary text-text-secondary flex items-center justify-center">
+                      <Icon name="x" size={18} strokeWidth={2.2} />
+                    </button>
+                  </div>
                 </div>
                 <FormularSprungleiste containerRef={scrollBereichRef} kopfRef={modalKopfRef} />
               </div>

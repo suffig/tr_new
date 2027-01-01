@@ -6,7 +6,7 @@
  * melden gibt. Solange die Function nicht eingerichtet ist, bleibt alles beim
  * Alten: Meldungen kommen, solange die App offen ist.
  */
-import { supabase, usingFallback } from './supabase';
+import { supabase, tabelleFehlt, usingFallback } from './supabase';
 import { meldungText, meldungTitel } from './meldungen';
 
 const MERKER = 'fusta_push_abo';
@@ -71,4 +71,28 @@ export function sendePush(type, data) {
   supabase.functions.invoke('push', {
     body: { art: 'melden', typ: type, titel: meldungTitel(type, data), text: meldungText(type, data) },
   }).catch(() => {});
+}
+
+/**
+ * Was ist schon eingerichtet? Ein Anruf bei der Function genuegt fuer die
+ * Schritte am Server: ohne sie kommt 404, ohne Tabelle ein Fehler.
+ * @returns {Promise<{tabelle: boolean, funktion: boolean}>}
+ */
+export async function pruefeEinrichtung() {
+  if (usingFallback) return { tabelle: false, funktion: false };
+  const [t, f] = await Promise.all([
+    supabase.from('push_abos').select('id').limit(1),
+    supabase.functions.invoke('push', { body: { art: 'schluessel' } }),
+  ]);
+  if (t.error && !tabelleFehlt(t.error)) throw t.error;
+  return { tabelle: !t.error, funktion: !f.error && !!f.data?.schluessel };
+}
+
+/** Meldung an die eigenen Geraete. @returns {Promise<number>} wie viele erreicht wurden */
+export async function testePush() {
+  const { data, error } = await supabase.functions.invoke('push', {
+    body: { art: 'test', typ: 'test', titel: '90Proof', text: 'Push funktioniert auf diesem Gerät.' },
+  });
+  if (error) throw error;
+  return data?.gesendet || 0;
 }

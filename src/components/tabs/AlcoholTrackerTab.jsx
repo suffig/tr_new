@@ -11,45 +11,27 @@ import {
 import { nurOffene } from '../../utils/abendAbschluss';
 import { useAbendProtokoll } from '../../hooks/useAbendProtokoll';
 import { useState, useEffect, useCallback } from 'react';
-import ZahlFeld from '../ZahlFeld';
 import { zahl, dez, dezKurz } from '../../utils/zahlen';
 
 import TeamLogo from '../TeamLogo';
 
-/** Betrag deutsch: "7,50 €" statt "7.50€". */
-const euro = (n) => `${dez(n, 2)} €`;
-/** Mit Vorzeichen, aber ohne „+0,00 €".*/
-const plusEuro = (n) => `${n > 0 ? '+' : ''}${euro(n)}`;
-
-/**
- * Die beiden Trinker.
- *
- * Die Schluessel sind historisch uneinheitlich: die Verbrauchszaehler laufen
- * unter `alexander`/`philip`, die Stammdaten unter `aek`/`real`. Statt das an
- * jeder Stelle einzeln aufzuloesen, steht die Zuordnung hier einmal.
- */
-const TRINKER = [
-  { key: 'alexander', team: 'aek', farbe: 'text-system-blue', knopf: 'bg-system-blue/15 text-system-blue' },
-  { key: 'philip', team: 'real', farbe: 'text-system-red', knopf: 'bg-system-red/15 text-system-red' },
-];
 import AlcoholProgressionGraph from '../AlcoholProgressionGraph.jsx';
 import { ladeManager } from '../../utils/manager';
 import Kraefteverhaeltnis from '../Kraefteverhaeltnis';
 import HorizontalNavigation from '../HorizontalNavigation';
+import { SEITEN, TRINKER, euro, plusEuro } from './abend/promille/gemeinsam';
+import Spielfortschritt from './abend/promille/Spielfortschritt';
+import Trinkerkarten from './abend/promille/Trinkerkarten';
+import Schnapsziel from './abend/promille/Schnapsziel';
+import Sternestand from './abend/promille/Sternestand';
+import BlackjackGewinn from './abend/promille/BlackjackGewinn';
+import BlackjackRunde from './abend/promille/BlackjackRunde';
+import BlackjackUebersicht from './abend/promille/BlackjackUebersicht';
 
 /** Kleine Zahl neben dem Reiter — bei null gar nichts. */
 const zahlAbzeichen = (n, farbe) => (n > 0
   ? <span className={`text-caption2 num-tabular px-1.5 rounded-full ${farbe}`}>{dezKurz(n)}</span>
   : null);
-
-/**
- * Die zwei Spalten von Schnaps und Sternen. Alexander blau, Philip rot — in
- * diesem Bereich war Philip an zwölf Stellen grün.
- */
-const SEITEN = [
-  { key: 'alex', team: 'aek', text: 'text-system-blue', voll: 'bg-system-blue', zart: 'bg-system-blue/10 border-system-blue/25', panel: 'panel-blue' },
-  { key: 'philip', team: 'real', text: 'text-system-red', voll: 'bg-system-red', zart: 'bg-system-red/10 border-system-red/25', panel: 'panel-red' },
-];
 
 const uhrzeit = (ts) => new Date(ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
@@ -373,42 +355,6 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
     return soberTime;
   };
 
-  // Simple BAC visualization component
-  const BACChart = ({ bac }) => {
-    const bacValue = parseFloat(bac);
-    const maxDisplay = 2.0; // Maximum BAC to display on chart
-    const percentage = Math.min((bacValue / maxDisplay) * 100, 100);
-    
-    const getColorClass = (bac) => {
-      if (bac >= 1.0) return 'bg-system-red';
-      if (bac >= 0.5) return 'bg-system-orange';
-      if (bac >= 0.3) return 'bg-system-yellow';
-      return 'bg-system-green';
-    };
-
-    return (
-      <div className="mt-3">
-        <div className="flex justify-between text-caption2 text-text-tertiary mb-1">
-          <span>0 ‰</span>
-          <span>2 ‰</span>
-        </div>
-        {/* Kein Wert im Balken: er steht darueber schon gross, und bei
-            niedrigem Pegel stand weisse Schrift auf dem leeren, hellen
-            Balken — gemessener Kontrastabstand 49. */}
-        <div className="w-full bg-bg-tertiary rounded-full h-2.5 overflow-hidden">
-          <div
-            className={`h-full rounded-full transition-all duration-500 ${getColorClass(bacValue)}`}
-            style={{ width: `${percentage}%` }}
-          />
-        </div>
-        <div className="flex justify-between text-caption2 text-text-tertiary mt-1">
-          <span>nüchtern</span>
-          <span>betrunken</span>
-        </div>
-      </div>
-    );
-  };
-
   const getTimeSinceDrinking = () => {
     if (!drinkingStartTime) return null;
     
@@ -668,43 +614,6 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
     }
   };
 
-  // Progress bar component for games (requirement 1)
-  const GameProgressBar = ({ currentGames, maxGames = 10 }) => {
-    const progress = Math.min((currentGames / maxGames) * 100, 100);
-    const isComplete = currentGames >= maxGames;
-    
-    return (
-      <div className="w-full">
-        <div className="flex justify-between text-sm font-medium mb-2">
-          <span className="text-system-purple">Spiele-Fortschritt</span>
-          <span className={`${isComplete ? 'text-system-green' : 'text-system-purple'}`}>
-            {currentGames}/{maxGames} Spiele
-          </span>
-        </div>
-        <div className="w-full bg-bg-tertiary rounded-full h-3 relative overflow-hidden">
-          <div 
-            className={`h-full rounded-full transition-all duration-500 ${
-              isComplete ? 'bg-system-green' : 'bg-system-purple'
-            }`}
-            style={{ width: `${progress}%` }}
-          />
-          {isComplete && (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span className="text-white text-xs font-bold">Abgeschlossen</span>
-            </div>
-          )}
-        </div>
-        {isComplete && (
-          <div className="text-center mt-2">
-            <span className="text-xs text-system-green font-medium">
-              10 Spiele erreicht — Zeit für eine neue Runde?
-            </span>
-          </div>
-        )}
-      </div>
-    );
-  };
-
   // Toggle advanced buttons for mobile optimization (requirement 2)
   const toggleAdvancedButtons = (player) => {
     setShowAdvancedButtons(prev => ({
@@ -755,20 +664,6 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
 
   const undoLastSterne = () => removeSterneEintrag(sterneData.history[sterneData.history.length - 1]);
 
-  // Render filled / half / empty stars
-  const renderStars = (value, maxStars = 5) => {
-    const stars = [];
-    for (let i = 1; i <= maxStars; i++) {
-      if (value >= i) {
-        stars.push(<span key={i} className="text-system-yellow">★</span>);
-      } else if (value >= i - 0.5) {
-        stars.push(<span key={i} className="text-system-yellow opacity-60">★</span>);
-      } else {
-        stars.push(<span key={i} className="text-text-tertiary">★</span>);
-      }
-    }
-    return stars;
-  };
   // ─────────────────────────────────────────────────────────────────────────
 
   const addSchnapShotToBoth = () => {
@@ -842,81 +737,10 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
               "Spieler-Vergleich" und die Nuechternzeit ein drittes Mal unter
               "Nuechternzeit-Prognose". Im Vergleich war Philip ausserdem
               gruen statt rot eingefaerbt. */}
-          <div className="space-y-3">
-            {TRINKER.map((t) => {
-              const bak = calculateBloodAlcohol(
-                beerConsumption[t.key], shotConsumption[t.key],
-                { weight: managers[t.team].weight, gender: 'male' }, drinkingStartTime
-              );
-              const nuechtern = drinkingStartTime
-                ? calculateSoberTime(beerConsumption[t.key], shotConsumption[t.key],
-                    { weight: managers[t.team].weight, gender: 'male' }, drinkingStartTime)
-                : null;
-              return (
-                <div key={t.key} className="modern-card">
-                  <div className="flex items-center gap-2 mb-3">
-                    <TeamLogo team={t.team} size="sm" />
-                    <span className={`font-semibold truncate ${t.farbe}`}>{managers[t.team].name}</span>
-                    <span className="ml-auto text-caption2 text-text-tertiary num-tabular flex-shrink-0">
-                      {managers[t.team].weight} kg
-                    </span>
-                  </div>
-
-                  {/* Eintragen */}
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { label: 'Bier', unter: '0,5 l', tun: () => addBeer(t.key) },
-                      { label: 'Shot', unter: '20 %', tun: () => addShot(t.key, 20) },
-                      { label: 'Shot', unter: '40 %', tun: () => addShot(t.key, 40) },
-                    ].map((k, i) => (
-                      <button key={i} onClick={k.tun}
-                              className={`py-2.5 rounded-xl font-semibold text-sm transition-transform active:scale-95 ${t.knopf}`}>
-                        <span className="block leading-tight">+ {k.label}</span>
-                        <span className="block text-caption2 font-normal opacity-80">{k.unter}</span>
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Stand */}
-                  <div className="grid grid-cols-3 gap-2 mt-2">
-                    {[
-                      ['Biere', beerConsumption[t.key]],
-                      ['Shots 20 %', shotConsumption[t.key].shots20],
-                      ['Shots 40 %', shotConsumption[t.key].shots40],
-                    ].map(([label, wert]) => (
-                      <div key={label} className="panel-gray rounded-xl py-2 text-center">
-                        <div className="stat-display text-[17px] num-tabular text-text-primary leading-none">{wert}</div>
-                        <div className="text-caption2 text-text-tertiary mt-0.5">{label}</div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Promille. Vorher lag der Wert auf `bg-system-blue` — der
-                      vollen Farbe statt einer Tint-Stufe — und der Text
-                      darauf war ebenfalls text-system-blue: blau auf blau,
-                      also unlesbar. */}
-                  <div className="mt-3 pt-3 border-t border-border-light">
-                    <div className="flex items-baseline gap-2">
-                      {/* dez(): toFixed liefert "0.00" mit Punkt — die einzige
-                          Stelle der App, an der eine Zahl englisch stand. */}
-                      <span className="stat-display text-2xl num-tabular text-text-primary">{dez(parseFloat(bak), 2)} ‰</span>
-                      <span className="text-caption2 text-text-tertiary">Blutalkohol (Widmark)</span>
-                    </div>
-                    <BACChart bac={bak} />
-                    {nuechtern && nuechtern > new Date() && (
-                      <div className="mt-2 text-caption1 text-text-secondary">
-                        Wieder nüchtern gegen{' '}
-                        <span className="num-tabular text-text-primary font-semibold">
-                          {nuechtern.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}
-                        </span>
-                        {' '}({Math.ceil((nuechtern - new Date()) / 3600000)} h)
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <Trinkerkarten
+            calculateBloodAlcohol={calculateBloodAlcohol} beerConsumption={beerConsumption} shotConsumption={shotConsumption}
+            managers={managers} drinkingStartTime={drinkingStartTime} calculateSoberTime={calculateSoberTime}
+            addBeer={addBeer} addShot={addShot} />
 
           {/* Zusammen — die vier Zahlen, die nur fuer den Abend als Ganzes
               gelten. Alles Personenbezogene steht oben. */}
@@ -971,84 +795,12 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
         // ist die Personenkarte selbst der Knopf.
         return (
           <>
-            <div className="modern-card">
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <div>
-                  <div className="stat-display num-tabular text-[40px] leading-none text-text-primary">
-                    <span key={total} className="zahl-sprung">{total}</span>
-                    <span className="text-title3 text-text-tertiary"> / {target}</span>
-                  </div>
-                  <div className={`text-caption1 mt-1 font-medium ${rest > 0 ? 'text-text-secondary' : 'text-system-green'}`}>
-                    {rest > 0 ? `noch ${rest} bis zum Ziel` : rest === 0 ? 'Ziel erreicht' : `Ziel erreicht, ${-rest} darüber`}
-                  </div>
-                </div>
-                {editingSchnapsTarget ? (
-                  <div className="flex items-center gap-1.5">
-                    <ZahlFeld
-                      ganzzahl
-                      wert={schnapsTargetInput}
-                      onChange={setSchnapsTargetInput}
-                      onKeyDown={e => { if (e.key === 'Enter') applySchnapsTarget(); if (e.key === 'Escape') setEditingSchnapsTarget(false); }}
-                      className="w-16 text-center border border-system-orange/45 rounded-lg px-1 py-0.5 text-sm font-bold text-system-orange bg-bg-elevated focus:outline-none focus:ring-2 focus:ring-system-orange"
-                      autoFocus
-                    />
-                    <button onClick={applySchnapsTarget} aria-label="Ziel übernehmen"
-                            className="btn-compact w-9 h-9 rounded-lg bg-system-orange text-white inline-flex items-center justify-center">
-                      <Icon name="check" size={14} strokeWidth={3} />
-                    </button>
-                    <button onClick={() => setEditingSchnapsTarget(false)} aria-label="Abbrechen"
-                            className="btn-compact w-9 h-9 rounded-lg bg-bg-tertiary text-text-secondary inline-flex items-center justify-center">
-                      <Icon name="x" size={14} strokeWidth={2.4} />
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => { setSchnapsTargetInput(String(target)); setEditingSchnapsTarget(true); }}
-                    className="btn-compact inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-bg-tertiary text-caption1 font-medium text-text-secondary">
-                    Ziel {target}
-                    <Icon name="edit" size={12} strokeWidth={2.2} />
-                  </button>
-                )}
-              </div>
-
-              {/* Wer wie viel, und wie weit noch — in einem Balken. */}
-              <div className="flex h-2.5 rounded-full overflow-hidden bg-bg-tertiary mb-4" aria-hidden="true">
-                {SEITEN.map((s) => (
-                  <div key={s.key} className={`${s.voll} transition-[width] duration-500`}
-                       style={{ width: `${(schnapsShotsData[s.key] / skala) * 100}%` }} />
-                ))}
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                {SEITEN.map((s) => {
-                  const name = managers[s.team].name;
-                  const zahl = schnapsShotsData[s.key];
-                  return (
-                    <div key={s.key} className={`${s.panel} rounded-2xl p-3`}>
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <TeamLogo team={s.team} size="xs" />
-                        <span className={`text-footnote font-semibold truncate ${s.text}`}>{name}</span>
-                      </div>
-                      <div className="flex items-center justify-between my-2">
-                        <span key={zahl} className={`zahl-sprung stat-display num-tabular text-[44px] leading-none ${s.text}`}>{zahl}</span>
-                        <button onClick={() => undoShot(s.key)} disabled={zahl === 0}
-                                aria-label={`Letzten Shot von ${name} zurücknehmen`}
-                                className="btn-compact w-10 h-10 rounded-xl bg-bg-elevated text-text-secondary text-xl font-semibold
-                                           flex items-center justify-center disabled:opacity-30">
-                          −
-                        </button>
-                      </div>
-                      <button onClick={() => addSchnapShot(s.key)} aria-label={`Shot für ${name}`}
-                              className={`w-full h-14 rounded-xl text-white text-title3 font-bold active:scale-95 transition-transform ${s.voll}`}>
-                        +1
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <button onClick={addSchnapShotToBoth} className="btn-secondary w-full mt-2.5">Beide +1</button>
-            </div>
+            <Schnapsziel
+              total={total} target={target} rest={rest} editingSchnapsTarget={editingSchnapsTarget}
+              schnapsTargetInput={schnapsTargetInput} setSchnapsTargetInput={setSchnapsTargetInput}
+              applySchnapsTarget={applySchnapsTarget} setEditingSchnapsTarget={setEditingSchnapsTarget}
+              schnapsShotsData={schnapsShotsData} skala={skala} managers={managers} undoShot={undoShot}
+              addSchnapShot={addSchnapShot} addSchnapShotToBoth={addSchnapShotToBoth} />
 
             {total > 0 && (
               <details className="modern-card group">
@@ -1097,60 +849,9 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
 
         return (
           <>
-            <div className="modern-card">
-              <div className="flex items-center gap-2">
-                <Icon name="starFilled" size={18} strokeWidth={0} className="text-system-yellow" />
-                <span className={`text-callout font-bold ${fuehrt ? fuehrt.text : 'text-text-secondary'}`}>
-                  {fuehrt
-                    ? `${managers[fuehrt.team].name} führt mit ${dezKurz(Math.abs(abstand))}`
-                    : 'Gleichstand'}
-                </span>
-              </div>
-              <Kraefteverhaeltnis
-                label="Sterne gesamt"
-                aek={sterneData.alex} real={sterneData.philip}
-                anzeige={(n) => dezKurz(n)}
-                aekName={managers.aek.name} realName={managers.real.name} />
-
-              {/* Eintragen: Wer, wie stark, fertig — ohne zu scrollen. */}
-              <div className="mt-2 pt-4 border-t border-border-light">
-                <div className="grid grid-cols-2 gap-2 mb-2.5">
-                  {SEITEN.map((s) => (
-                    <button key={s.key}
-                      onClick={() => setSterneInput((p) => ({ ...p, person: s.key }))}
-                      aria-pressed={sterneInput.person === s.key}
-                      className={`py-2.5 rounded-xl font-semibold text-footnote transition-all active:scale-95 border ${
-                        sterneInput.person === s.key ? `${s.voll} text-white border-transparent` : `${s.zart} ${s.text}`}`}>
-                      {managers[s.team].name}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="section-label">Stärke des Teams</span>
-                  <span className="flex gap-0.5 text-base leading-none" aria-hidden="true">{renderStars(sterneInput.stars, 5)}</span>
-                </div>
-                <div className="grid grid-cols-5 gap-1.5 mb-3">
-                  {starOptions.map((s) => (
-                    <button key={s}
-                      onClick={() => setSterneInput((p) => ({ ...p, stars: s }))}
-                      aria-pressed={sterneInput.stars === s}
-                      className={`btn-compact h-11 rounded-lg text-footnote font-bold num-tabular transition-all active:scale-95 ${
-                        sterneInput.stars === s ? 'bg-system-yellow text-black' : 'bg-bg-tertiary text-text-secondary'}`}>
-                      {dezKurz(s)}
-                    </button>
-                  ))}
-                </div>
-
-                <button onClick={addSterne}
-                  className={`w-full py-3.5 rounded-xl font-bold text-callout text-white active:scale-[0.98] transition-transform ${gewaehlt.voll}`}>
-                  +{dezKurz(gutschriftFuer(sterneInput.stars))} für {managers[gewaehlt.team].name}
-                </button>
-                <p className="text-caption2 text-text-tertiary text-center mt-2">
-                  Gutschrift = 6 − Stärke: schwächere Teams bringen mehr.
-                </p>
-              </div>
-            </div>
+            <Sternestand
+              fuehrt={fuehrt} managers={managers} abstand={abstand} sterneData={sterneData} setSterneInput={setSterneInput}
+              sterneInput={sterneInput} starOptions={starOptions} addSterne={addSterne} gewaehlt={gewaehlt} />
 
             {/* Kurve vor der Liste: erst der Verlauf, dann die Einzeleinträge */}
             <SterneVerlauf
@@ -1247,315 +948,25 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
             </div>
             {bjTracking.currentRound.active && (
               <div className="mt-3">
-                <GameProgressBar currentGames={bjTracking.currentRound.games.length} maxGames={10} />
+                <Spielfortschritt currentGames={bjTracking.currentRound.games.length} maxGames={10} />
               </div>
             )}
           </div>
 
           {/* Main Action Buttons */}
-          <div className="modern-card mb-6">
-            <h4 className="karten-titel mb-4 text-system-orange flex items-center gap-2">
-              <Icon name="play" size={17} strokeWidth={2.2} className="inline mr-1.5 -mt-0.5" />Gewinn eintragen
-            </h4>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {/* Alexander Main Buttons */}
-              <div className="space-y-3">
-                <h5 className="font-medium text-system-blue text-center mb-3 inline-flex items-center justify-center gap-2 w-full"><span className="w-2 h-2 rounded-full bg-system-blue" />{managers.aek.name}</h5>
-                
-                {/* Main action buttons - Always visible for mobile */}
-                <div className="grid grid-cols-4 gap-1.5">
-                  <button
-                    onClick={() => addToPlayerAccount('alexander', 5.00)}
-                    className="btn-soft btn-soft-green px-1 py-3 rounded-xl font-bold text-caption1 whitespace-nowrap min-h-[56px]"
-                  >
-                    Win<br/>+5,00 €
-                  </button>
-                  <button
-                    onClick={() => addToPlayerAccount('alexander', 7.50)}
-                    className="btn-soft btn-soft-purple px-1 py-3 rounded-xl font-bold text-caption1 whitespace-nowrap min-h-[56px]"
-                  >
-                    Blackjack<br/>+7,50 €
-                  </button>
-                  <button
-                    onClick={() => addToPlayerAccount('alexander', 2.50)}
-                    className="btn-soft btn-soft-orange px-1 py-3 rounded-xl font-bold text-caption1 whitespace-nowrap min-h-[56px]"
-                  >
-                    BJ-Push<br/>+2,50 €
-                  </button>
-                  <button
-                    onClick={() => addToPlayerAccount('alexander', 10.00)}
-                    className="btn-soft btn-soft-red px-1 py-3 rounded-xl font-bold text-caption1 whitespace-nowrap min-h-[56px]"
-                  >
-                    Double<br/>+10,00 €
-                  </button>
-                </div>
-
-                {/* Collapsible Secondary Buttons - Mobile Optimized */}
-                <div className="text-center">
-                  <button
-                    onClick={() => toggleAdvancedButtons('alexander')}
-                    className="bg-system-blue/15 hover:bg-system-blue/25 text-system-blue px-4 py-2 rounded-lg text-sm font-medium transition-all border border-system-blue/45 hover:border-system-blue/45 min-h-[44px]"
-                  >
-                    {showAdvancedButtons.alexander ? 'Weniger Beträge' : 'Mehr Beträge'}
-                  </button>
-                </div>
-
-                {/* Collapsible Step buttons */}
-                {showAdvancedButtons.alexander && (
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-3 animate-fade-in">
-                    {[2.50, 5.00, 7.50, 10.00, 12.50, 15.00, 17.50, 20.00, 22.50, 25.00, 27.50, 30.00].map(amount => (
-                      <button
-                        key={amount}
-                        onClick={() => addToPlayerAccount('alexander', amount)}
-                        className="bg-system-blue/15 hover:bg-system-blue/25 text-system-blue px-3 py-3 rounded-md text-sm font-medium transition-all border border-system-blue/45 hover:border-system-blue/45 min-h-[44px]"
-                      >
-                        +{euro(amount)}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {/* Custom Amount Input - Always visible */}
-                <div className="mt-3 p-2 bg-system-blue/10 rounded-lg border border-system-blue/25">
-                  <h6 className="text-xs font-medium text-system-blue mb-1 inline-flex items-center gap-1"><Icon name="euro" size={12} strokeWidth={2.4} />Eigener Betrag:</h6>
-                  <div className="flex gap-1">
-                    <ZahlFeld
-                      wert={customAmounts.alexander}
-                      onChange={(w) => handleCustomAmountChange('alexander', w)}
-                      placeholder="0,00"
-                      className="flex-1 px-2 py-2 border border-system-blue/45 rounded-md text-xs text-center focus:outline-none focus:ring-1 focus:ring-system-blue min-h-[36px] max-w-[80px]"
-                    />
-                    <button
-                      onClick={() => addCustomAmount('alexander')}
-                      disabled={!(zahl(customAmounts.alexander) > 0)}
-                      className="bg-system-blue hover:bg-system-blue disabled:bg-border-strong text-white px-2 py-2 rounded-md text-xs font-medium transition-all min-h-[36px] min-w-[36px]"
-                    >
-                      +€
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Philip Main Buttons */}
-              <div className="space-y-3">
-                <h5 className="font-medium text-system-red text-center mb-3 inline-flex items-center justify-center gap-2 w-full"><span className="w-2 h-2 rounded-full bg-system-red" />{managers.real.name}</h5>
-                
-                {/* Main action buttons - Always visible for mobile */}
-                <div className="grid grid-cols-4 gap-1.5">
-                  <button
-                    onClick={() => addToPlayerAccount('philip', 5.00)}
-                    className="btn-soft btn-soft-green px-1 py-3 rounded-xl font-bold text-caption1 whitespace-nowrap min-h-[56px]"
-                  >
-                    Win<br/>+5,00 €
-                  </button>
-                  <button
-                    onClick={() => addToPlayerAccount('philip', 7.50)}
-                    className="btn-soft btn-soft-purple px-1 py-3 rounded-xl font-bold text-caption1 whitespace-nowrap min-h-[56px]"
-                  >
-                    Blackjack<br/>+7,50 €
-                  </button>
-                  <button
-                    onClick={() => addToPlayerAccount('philip', 2.50)}
-                    className="btn-soft btn-soft-orange px-1 py-3 rounded-xl font-bold text-caption1 whitespace-nowrap min-h-[56px]"
-                  >
-                    BJ-Push<br/>+2,50 €
-                  </button>
-                  <button
-                    onClick={() => addToPlayerAccount('philip', 10.00)}
-                    className="btn-soft btn-soft-red px-1 py-3 rounded-xl font-bold text-caption1 whitespace-nowrap min-h-[56px]"
-                  >
-                    Double<br/>+10,00 €
-                  </button>
-                </div>
-
-                {/* Collapsible Secondary Buttons - Mobile Optimized */}
-                <div className="text-center">
-                  <button
-                    onClick={() => toggleAdvancedButtons('philip')}
-                    className="bg-system-red/15 hover:bg-system-red/25 text-system-red px-4 py-2 rounded-lg text-sm font-medium transition-all border border-system-red/45 min-h-[44px]"
-                  >
-                    {showAdvancedButtons.philip ? 'Weniger Beträge' : 'Mehr Beträge'}
-                  </button>
-                </div>
-
-                {/* Collapsible Step buttons */}
-                {showAdvancedButtons.philip && (
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-3 animate-fade-in">
-                    {[2.50, 5.00, 7.50, 10.00, 12.50, 15.00, 17.50, 20.00, 22.50, 25.00, 27.50, 30.00].map(amount => (
-                      <button
-                        key={amount}
-                        onClick={() => addToPlayerAccount('philip', amount)}
-                        className="bg-system-red/15 hover:bg-system-red/25 text-system-red px-3 py-3 rounded-md text-sm font-medium transition-all border border-system-red/45 min-h-[44px]"
-                      >
-                        +{euro(amount)}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {/* Custom Amount Input - Always visible */}
-                <div className="mt-3 p-2 bg-system-red/10 rounded-lg border border-system-red/25">
-                  <h6 className="text-xs font-medium text-system-red mb-1 inline-flex items-center gap-1"><Icon name="euro" size={12} strokeWidth={2.4} />Eigener Betrag:</h6>
-                  <div className="flex gap-1">
-                    <ZahlFeld
-                      wert={customAmounts.philip}
-                      onChange={(w) => handleCustomAmountChange('philip', w)}
-                      placeholder="0,00"
-                      className="flex-1 px-2 py-2 border border-system-red/45 rounded-md text-xs text-center focus:outline-none focus:ring-1 focus:ring-system-red min-h-[36px] max-w-[80px]"
-                    />
-                    <button
-                      onClick={() => addCustomAmount('philip')}
-                      disabled={!(zahl(customAmounts.philip) > 0)}
-                      className="bg-system-red hover:bg-system-red disabled:bg-border-strong text-white px-2 py-2 rounded-md text-xs font-medium transition-all min-h-[36px] min-w-[36px]"
-                    >
-                      +€
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Tie Button - Central */}
-            <div className="mt-6 text-center">
-              <button
-                onClick={addTieGame}
-                className="btn-secondary w-full"
-              >
-                Unentschieden (0 €)
-              </button>
-            </div>
-          </div>
+          <BlackjackGewinn
+            managers={managers} addToPlayerAccount={addToPlayerAccount} toggleAdvancedButtons={toggleAdvancedButtons}
+            showAdvancedButtons={showAdvancedButtons} customAmounts={customAmounts} handleCustomAmountChange={handleCustomAmountChange}
+            addCustomAmount={addCustomAmount} addTieGame={addTieGame} />
 
           {/* Round Management */}
-          <div className="modern-card mb-6 panel-blue">
-            <h4 className="karten-titel mb-4 text-system-indigo flex items-center gap-2">
-              Runden-Verwaltung
-            </h4>
-            
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              {!bjTracking.currentRound.active ? (
-                <div className="text-center">
-                  <button
-                    onClick={startNewRound}
-                    className="btn-brand px-6 py-4 rounded-xl font-bold min-h-[56px]"
-                  >
-                    Neue Runde starten
-                  </button>
-                  <p className="text-caption2 text-text-tertiary mt-2">
-                    Ein Gewinn-Knopf startet die Runde ebenfalls.
-                  </p>
-                </div>
-              ) : (
-                <button
-                  onClick={finishCurrentRound}
-                  className="btn-brand px-6 py-4 rounded-xl font-bold min-h-[56px]"
-                >
-                  Runde abschließen
-                </button>
-              )}
-              
-              <button
-                onClick={endBjSession}
-                className="btn-soft btn-soft-purple px-6 py-4 rounded-xl font-bold min-h-[56px]"
-              >
-                Runde beenden
-              </button>
-              
-              <button
-                onClick={() => { if (window.confirm('Gesamtes Blackjack-Tracking (Einsätze, Ergebnisse, Verlauf) zurücksetzen?')) resetBjTracking(); }}
-                className="btn-soft btn-soft-gray px-6 py-4 rounded-xl font-bold min-h-[56px]"
-              >
-                Alles zurücksetzen
-              </button>
-            </div>
-
-            {bjTracking.currentRound.active && (
-              <div className="mt-4 p-4 bg-bg-elevated rounded-lg border border-system-indigo/25">
-                <div className="text-center">
-                  <div className="text-sm font-medium text-system-indigo mb-2">
-                    Aktuelle Runde {bjTracking.currentRound.roundNumber}
-                  </div>
-                  <div className="text-xs text-system-indigo mb-3">
-                    {bjTracking.currentRound.games.length} Spiele in dieser Runde
-                  </div>
-                  {/* Progress indicator in round info */}
-                  {bjTracking.currentRound.games.length >= 10 && (
-                    <div className="panel-green rounded-lg p-2">
-                      <span className="text-system-green text-xs font-medium">
-                        10 Spiele erreicht — mit „Runde abschließen“ geht es weiter.
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
+          <BlackjackRunde
+            bjTracking={bjTracking} startNewRound={startNewRound} finishCurrentRound={finishCurrentRound}
+            endBjSession={endBjSession} resetBjTracking={resetBjTracking} />
 
           {/* Rounds Display with Tabs */}
           {bjTracking.rounds.length > 0 && (
-            <div className="modern-card mb-6">
-              <h4 className="karten-titel mb-4 flex items-center gap-2">
-                Rundenübersicht
-              </h4>
-              
-              <div className="space-y-4">
-                {bjTracking.rounds.slice().reverse().map((round) => (
-                  <div key={round.id} className="panel-gray rounded-xl p-4">
-                    <div className="flex justify-between items-start mb-3">
-                      <div className="flex items-center gap-2">
-                        <h5 className="font-bold text-text-secondary">
-                          Runde {round.roundNumber}
-                        </h5>
-                        <span className="text-xs bg-bg-tertiary px-2 py-1 rounded-full text-text-secondary">
-                          {round.gamesCount} Spiele
-                        </span>
-                      </div>
-                      <div className="text-xs text-text-tertiary">
-                        {new Date(round.endTime).toLocaleString('de-DE')}
-                      </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-4 mb-3">
-                      <div className="p-3 bg-system-blue/10 rounded-lg border border-system-blue/25">
-                        <div className="text-center">
-                          <div className="font-bold text-system-blue">{managers.aek.name}</div>
-                          <div className="text-xl font-bold text-system-blue">
-                            {plusEuro(round.alexanderTotal)}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="p-3 bg-system-red/10 rounded-lg border border-system-red/25">
-                        <div className="text-center">
-                          <div className="font-bold text-system-red">{managers.real.name}</div>
-                          <div className="text-xl font-bold text-system-red">
-                            {plusEuro(round.philipTotal)}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Games in round */}
-                    <details className="mt-3">
-                      <summary className="cursor-pointer text-sm font-medium text-text-secondary hover:text-text-primary">
-                        Spiele anzeigen ({round.gamesCount})
-                      </summary>
-                      <div className="mt-2 space-y-1 max-h-40 overflow-y-auto">
-                        {round.games.map((game) => (
-                          <div key={game.id} className="text-xs p-2 bg-bg-elevated rounded border border-border-light flex justify-between items-center">
-                            <span className="text-text-secondary">Spiel {game.gameNumber}</span>
-                            <span className="font-medium text-text-primary">{game.description}</span>
-                            <span className="text-text-tertiary">
-                              {new Date(game.timestamp).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </details>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <BlackjackUebersicht bjTracking={bjTracking} managers={managers} />
           )}
 
           {/* Current Round Games Display */}

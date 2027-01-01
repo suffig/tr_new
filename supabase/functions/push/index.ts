@@ -48,9 +48,11 @@ Deno.serve(async (req) => {
     const { art, typ, titel, text } = await req.json();
     const schluessel = await vapid();
     if (art === 'schluessel') return antwort({ schluessel: schluessel.oeffentlich });
-    if (art !== 'melden') return antwort({ fehler: 'Unbekannte Art' }, 400);
+    if (art !== 'melden' && art !== 'test') return antwort({ fehler: 'Unbekannte Art' }, 400);
 
-    const { data: abos, error } = await db.from('push_abos').select('*').neq('user_id', user.id);
+    // Meldungen gehen an den anderen, ein Test an die eigenen Geraete.
+    const alle = db.from('push_abos').select('*');
+    const { data: abos, error } = await (art === 'test' ? alle.eq('user_id', user.id) : alle.neq('user_id', user.id));
     if (error) throw new Error(error.message);
 
     const nachricht = JSON.stringify({

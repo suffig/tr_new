@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import Icon from '../icons/Icon';
 import TeamLogo from '../TeamLogo';
+import SchnellKnopf from '../SchnellKnopf';
 import { getTeamShort } from '../../constants/teams';
 import { hapticLight } from '../../utils/feedback';
 import { beobachteLive, liveStatus, sendeLive } from '../../utils/liveSpiel';
@@ -143,7 +144,12 @@ export default function LiveMatchModal({ players, onClose, onFinish }) {
                 </span>
               )}
             </div>
-            <button onClick={cancel} className="text-text-muted hover:text-text-primary text-2xl leading-none">×</button>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <SchnellKnopf />
+              <button onClick={cancel} aria-label="Live-Spiel verwerfen" className="w-10 h-10 rounded-full bg-bg-tertiary text-text-secondary flex items-center justify-center">
+                <Icon name="x" size={18} strokeWidth={2.2} />
+              </button>
+            </div>
           </div>
 
           <div className="flex items-start gap-3">

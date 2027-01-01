@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useSupabaseQuery } from '../../hooks/useSupabase';
 import LoadingSpinner from '../LoadingSpinner';
-import HorizontalNavigation from '../HorizontalNavigation';
+import Auswahlpille from '../Auswahlpille';
 import TeamLogo from '../TeamLogo';
 import { getTeamDisplay, getTeamShort } from '../../constants/teams';
 import { dez } from '../../utils/zahlen';
@@ -45,7 +45,7 @@ export default function MatchesTab({ onNavigate }) {
   const [dateFilter, setDateFilter] = useState('');
   const [resultFilter, setResultFilter] = useState('all'); // 'all', 'aek-wins', 'real-wins'
   const [goalFilter, setGoalFilter] = useState('all'); // 'all', 'high-scoring', 'low-scoring'
-  const [activeView, setActiveView] = useState('overview');
+
 
   const { data: allMatches, loading, error, refetch } = useSupabaseQuery(
     'matches',
@@ -84,39 +84,10 @@ export default function MatchesTab({ onNavigate }) {
     
     let filtered = allMatches;
     
-    // Apply horizontal navigation view filter first
-    switch (activeView) {
-      case 'aek-wins':
-        filtered = filtered.filter(match => {
-          const aekGoals = match.goalsa || 0;
-          const realGoals = match.goalsb || 0;
-          return aekGoals > realGoals;
-        });
-        break;
-      case 'real-wins':
-        filtered = filtered.filter(match => {
-          const aekGoals = match.goalsa || 0;
-          const realGoals = match.goalsb || 0;
-          return realGoals > aekGoals;
-        });
-        break;
-      case 'recent': {
-        // Show only the last 2 weeks
-        const twoWeeksAgo = new Date();
-        twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
-        filtered = filtered.filter(match => new Date(match.date) >= twoWeeksAgo);
-        break;
-      }
-      case 'overview':
-      default:
-        // No additional filtering for overview
-        break;
-    }
-    
-    // Apply date filter if set (exact date) - only if not in horizontal nav filter mode
-    if (activeView === 'overview' && dateFilter) {
+    // Ein genaues Datum geht dem Zeitraum vor.
+    if (dateFilter) {
       filtered = filtered.filter(match => match.date === dateFilter);
-    } else if (activeView === 'overview' && timeFilter !== 'all') {
+    } else if (timeFilter !== 'all') {
       // Apply time period filter
       const filterDate = getTimeFilterDate();
       if (filterDate) {
@@ -124,8 +95,7 @@ export default function MatchesTab({ onNavigate }) {
       }
     }
     
-    // Apply result filter - only if not using horizontal nav for results
-    if (activeView === 'overview' && resultFilter !== 'all') {
+    if (resultFilter !== 'all') {
       filtered = filtered.filter(match => {
         const aekGoals = match.goalsa || 0;
         const realGoals = match.goalsb || 0;
@@ -141,8 +111,7 @@ export default function MatchesTab({ onNavigate }) {
       });
     }
     
-    // Apply goal filter - only if in overview mode
-    if (activeView === 'overview' && goalFilter !== 'all') {
+    if (goalFilter !== 'all') {
       filtered = filtered.filter(match => {
         const totalGoals = (match.goalsa || 0) + (match.goalsb || 0);
         
@@ -163,45 +132,6 @@ export default function MatchesTab({ onNavigate }) {
   const matches = getFilteredMatches();
   
   const isLoading = loading || playersLoading;
-
-  // Define views for horizontal navigation (removed stats view)
-  const views = [
-    { id: 'overview', label: 'Übersicht', iconName: 'football' },
-    { id: 'recent', label: 'Letzte', iconName: 'calendar' },
-    // Kuerzel statt vollem Namen: neben dem Wappen ist der lange Name
-    // ohnehin doppelt, und "Dynamo Dresden Siege" wurde in der Leiste zu
-    // "Dynamo Dresden Sie…" abgeschnitten.
-    { id: 'aek-wins', label: `${getTeamShort('AEK')} Siege`, logoComponent: <TeamLogo team="aek" size="sm" /> },
-    { id: 'real-wins', label: `${getTeamShort('Real')} Siege`, logoComponent: <TeamLogo team="real" size="sm" /> },
-  ];
-
-  // Sync horizontal navigation with dropdown filters
-  useEffect(() => {
-    switch (activeView) {
-      case 'aek-wins':
-        if (resultFilter !== 'aek-wins') {
-          setResultFilter('aek-wins');
-          setTimeFilter('all'); // Reset time filter when using specific view
-        }
-        break;
-      case 'real-wins':
-        if (resultFilter !== 'real-wins') {
-          setResultFilter('real-wins');
-          setTimeFilter('all'); // Reset time filter when using specific view
-        }
-        break;
-      case 'recent':
-        if (timeFilter !== '4weeks') {
-          setTimeFilter('4weeks');
-          setResultFilter('all'); // Reset result filter for recent view
-        }
-        break;
-      case 'overview':
-      default:
-        // Don't auto-change filters when in overview mode
-        break;
-    }
-  }, [activeView]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Helper function to get player name and value
   const getPlayerInfo = (playerId, playerName) => {
@@ -371,33 +301,31 @@ export default function MatchesTab({ onNavigate }) {
         onMatchWaehlen={springeZuSpiel}
       />
 
-      {/* Horizontal Navigation */}
-      <HorizontalNavigation
-        views={views}
-        selectedView={activeView}
-        onViewChange={setActiveView}
-      />
-
       {/* Discreet filter bar */}
       {(() => {
         const timeLabels = { '1week': 'Letzte Woche', '4weeks': 'Letzte 4 Wochen', '3months': 'Letzte 3 Monate', 'all': 'Alle Spiele' };
-        const resultLabels = { 'all': 'Alle', 'aek-wins': `${getTeamDisplay('AEK')} Siege`, 'real-wins': `${getTeamDisplay('Real')} Siege` };
         const goalLabels = { 'all': 'Alle', 'high-scoring': 'Torreich', 'low-scoring': 'Torarm' };
         const activeChips = [];
         if (timeFilter !== 'all') activeChips.push({ key: 'time', label: timeLabels[timeFilter], clear: () => setTimeFilter('all') });
-        if (resultFilter !== 'all') activeChips.push({ key: 'result', label: resultLabels[resultFilter], clear: () => setResultFilter('all') });
         if (goalFilter !== 'all') activeChips.push({ key: 'goal', label: goalLabels[goalFilter], clear: () => setGoalFilter('all') });
         if (dateFilter) activeChips.push({ key: 'date', label: new Date(dateFilter).toLocaleDateString('de-DE'), clear: () => setDateFilter('') });
         const resetAll = () => { setTimeFilter('all'); setDateFilter(''); setResultFilter('all'); setGoalFilter('all'); };
         return (
           <div className="mb-4">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-sm text-text-muted">
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-text-muted mr-auto whitespace-nowrap">
                 {matches.length === (allMatches?.length || 0) ? `${matches.length} ${matches.length === 1 ? 'Spiel' : 'Spiele'}` : `${matches.length} von ${allMatches?.length || 0}`}
               </span>
+              {/* Kürzel statt vollem Namen: „Dynamo Dresden Siege" passt nicht neben den Filter. */}
+              <Auswahlpille name="Ergebnis" wert={resultFilter} onWahl={setResultFilter} gesetzt={resultFilter !== 'all'}
+                            optionen={[
+                              { id: 'all', label: 'Alle' },
+                              { id: 'aek-wins', label: `${getTeamShort('AEK')} Siege` },
+                              { id: 'real-wins', label: `${getTeamShort('Real')} Siege` },
+                            ]} />
               <button
                 onClick={() => setFilterExpanded(!filterExpanded)}
-                className={`flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-xl transition-colors min-h-[40px] ${
+                className={`flex items-center gap-2 px-3 btn-compact h-11 text-footnote font-semibold rounded-xl transition-colors ${
                   filterExpanded || activeChips.length > 0
                     ? 'bg-system-green/12 text-system-green'
                     : 'bg-bg-tertiary text-text-secondary hover:text-text-primary'
@@ -437,14 +365,6 @@ export default function MatchesTab({ onNavigate }) {
                       <option value="4weeks">Letzte 4 Wochen</option>
                       <option value="3months">Letzte 3 Monate</option>
                       <option value="all">Alle Spiele</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-text-secondary mb-1.5">Ergebnis</label>
-                    <select value={resultFilter} onChange={(e) => setResultFilter(e.target.value)} className="w-full px-3 py-2.5 bg-bg-tertiary border border-border-light rounded-xl text-sm focus:outline-none">
-                      <option value="all">Alle Ergebnisse</option>
-                      <option value="aek-wins">{getTeamDisplay('AEK')} Siege</option>
-                      <option value="real-wins">{getTeamDisplay('Real')} Siege</option>
                     </select>
                   </div>
                   <div>
@@ -770,7 +690,7 @@ export default function MatchesTab({ onNavigate }) {
         </div>
       ) : (() => {
         const hasAny = (allMatches?.length || 0) > 0;
-        const clearFilters = () => { setTimeFilter('all'); setDateFilter(''); setResultFilter('all'); setGoalFilter('all'); setActiveView('overview'); };
+        const clearFilters = () => { setTimeFilter('all'); setDateFilter(''); setResultFilter('all'); setGoalFilter('all'); };
         return (
           <div className="text-center py-12">
             <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-bg-tertiary text-text-tertiary flex items-center justify-center">

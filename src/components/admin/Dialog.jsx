@@ -9,7 +9,7 @@ export default function Dialog({ titel, onClose, gesperrt = false, children }) {
   useModal(() => { if (!gesperrt) onClose(); });
   return createPortal(
     <div className="fixed inset-0 modal-schleier z-[60] flex items-end sm:items-center justify-center sm:p-4"
-         role="dialog" aria-modal="true" aria-label={titel} data-ohne-schnellerfassung>
+         role="dialog" aria-modal="true" aria-label={titel}>
       <div className="bg-bg-primary border border-border-light w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl modal-content overflow-y-auto"
            style={{ maxHeight: 'calc(100dvh - env(safe-area-inset-top, 0px) - 1rem)' }}>
         <div className="flex items-center justify-between px-5 py-3 sticky top-0 bg-bg-primary z-10 border-b border-separator">
