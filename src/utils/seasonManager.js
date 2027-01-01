@@ -368,40 +368,6 @@ export const getSeasonDataSummary = () => {
   return summary;
 };
 
-/**
- * Export season data for backup/sharing
- * @param {string} season - Season to export
- * @returns {Object} Exported data
- */
-export const exportSeasonData = (season) => {
-  try {
-    const dataTypes = ['matches', 'players', 'bans', 'transactions', 'alcoholCalculator'];
-    const exportData = {
-      season,
-      metadata: SEASON_METADATA[season],
-      exportedAt: new Date().toISOString(),
-      data: {}
-    };
-
-    dataTypes.forEach(dataType => {
-      const key = getSeasonStorageKey(dataType, season);
-      const data = localStorage.getItem(key);
-      if (data) {
-        try {
-          exportData.data[dataType] = JSON.parse(data);
-        } catch (parseError) {
-          exportData.data[dataType] = data; // Keep as string if not JSON
-        }
-      }
-    });
-
-    return exportData;
-  } catch (error) {
-    console.error(`Error exporting season data for ${season}:`, error);
-    return null;
-  }
-};
-
 // Initialize season management on module load
 try {
   // Perform migration check on first load

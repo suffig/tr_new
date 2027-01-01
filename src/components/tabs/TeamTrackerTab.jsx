@@ -3,7 +3,10 @@ import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import Icon from '../icons/Icon';
 import ZiehungsAuswertung from './teams/ZiehungsAuswertung';
-import { getCatalog, setRating, addTeam } from '../../utils/fc26Catalog';
+import TeamAnlegen from './teams/TeamAnlegen';
+import { Sterne, SterneWahl, speichereSterne } from './teams/Sterne';
+import { fmtSterne as fmtRating, STERNE_STUFEN as RATING_TIERS } from '../../utils/fc26Catalog';
+import { useKatalog } from '../../hooks/useKatalog';
 import { addSterneEintrag, gutschriftFuer, STERNE_PERSON_KEY } from '../../utils/sterneCounter';
 import useModal from '../../hooks/useModal';
 import {
@@ -29,9 +32,6 @@ function ladeDuellEntwurf() {
     return d && d.teams ? d : null;
   } catch { return null; }
 }
-
-const RATING_TIERS = [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5];
-const fmtRating = (r) => (r == null ? '—' : r.toFixed(1).replace('.', ','));
 
 // Achievement state for a person (all-time) — drives the unlock toast.
 // Mirrors the 12 achievements shown in the stats detail sheet.
@@ -87,37 +87,13 @@ function relTime(ts) {
   return `vor ${days} T.`;
 }
 
-function StarRating({ rating, size = 13 }) {
-  if (rating == null) return <span className="text-[10px] text-text-tertiary font-medium">Nat.-Team</span>;
-  return (
-    <span className="inline-flex items-center gap-1">
-      <span className="inline-flex items-center gap-0.5">
-        {[1, 2, 3, 4, 5].map((i) => {
-          const fill = Math.max(0, Math.min(1, rating - (i - 1)));
-          return (
-            <span key={i} className="relative inline-block" style={{ width: size, height: size }}>
-              <span className="absolute inset-0 text-border-medium"><Icon name="star" size={size} strokeWidth={2} /></span>
-              {fill > 0 && (
-                <span className="absolute inset-0 overflow-hidden text-system-yellow" style={{ width: `${fill * 100}%` }}>
-                  <Icon name="starFilled" size={size} strokeWidth={0} />
-                </span>
-              )}
-            </span>
-          );
-        })}
-      </span>
-      <span className="text-[11px] font-semibold text-text-secondary tabular-nums">{fmtRating(rating)}</span>
-    </span>
-  );
-}
-
 // ── Spielduell ───────────────────────────────────────────────────────────────
 // Beide bekommen ein Team, es wird gegeneinander gespielt, danach der Sieger
 // eingetragen. Die Ziehungen zaehlen wie bisher fuer die Sammlung; zusaetzlich
 // bekommt der SIEGER die Handicap-Gutschrift seines Teams (6 − Sterne, dieselbe
 // Regel wie im Alkohol-Tab). Wer mit einem schwachen Team gewinnt, holt also
 // mehr — mit einem 5-Sterne-Team nur 1,0.
-function SpielduellModal({ catalog, entwurf, onClose, onConfirm, onEntwurfSpeichern, onEntwurfSichern, onEntwurfVerwerfen, onRatingChange }) {
+function SpielduellModal({ catalog, entwurf, onClose, onConfirm, onEntwurfSpeichern, onEntwurfSichern, onEntwurfVerwerfen }) {
   // Escape schliesst, und der Hintergrund scrollt nicht mit — beides fehlte.
   useModal(onClose);
 
@@ -125,6 +101,8 @@ function SpielduellModal({ catalog, entwurf, onClose, onConfirm, onEntwurfSpeich
   const [sieger, setSieger] = useState(() => entwurf?.sieger || null);
   const [waehlt, setWaehlt] = useState(() => (entwurf?.teams?.alexander ? null : 'alexander'));
   const [suche, setSuche] = useState('');
+  // Solange ein neues Team angelegt wird, macht die Suche Platz.
+  const [legtAn, setLegtAn] = useState(false);
   const sucheRef = useRef(null);
 
   // Aktueller Stand in einem Ref — der Aufraeum-Effekt unten sieht sonst nur
@@ -168,25 +146,19 @@ function SpielduellModal({ catalog, entwurf, onClose, onConfirm, onEntwurfSpeich
     setWaehlt(naechstesLeer ? 'philip' : null);
   };
 
-  // Sterne eines gewählten Teams korrigieren. Geht dauerhaft in den Katalog
-  // (und von dort in die Datenbank) — nicht nur in dieses eine Duell. Steht
-  // ein Team ohne Rating da, beginnt die Korrektur bei 3,0.
-  const sterneAendern = (slot, delta) => {
-    const team = teams[slot];
-    if (!team) return;
-    const basis = team.rating == null ? 3 : team.rating;
-    const neu = Math.min(5, Math.max(0.5, Math.round((basis + delta) * 2) / 2));
-    if (neu === team.rating) return;
-    onRatingChange(team.name, neu);
-    // Beide Seiten aktualisieren: dasselbe Team kann in beiden Slots stehen.
-    setTeams((prev) => ({
-      alexander: prev.alexander?.name === team.name ? { ...prev.alexander, rating: neu } : prev.alexander,
-      philip: prev.philip?.name === team.name ? { ...prev.philip, rating: neu } : prev.philip,
-    }));
+  // Wessen Sterne gerade geändert werden. Die Wahl gilt dauerhaft und für
+  // beide Handys, nicht nur für dieses Duell.
+  const [sterneFuer, setSterneFuer] = useState(null);
+  const sterneSetzen = (name, rating) => {
+    setSterneFuer(null);
+    // Beide Seiten: dasselbe Team kann zweimal dastehen.
+    const neu = (t) => (t?.name === name ? { ...t, rating } : t);
+    setTeams((prev) => ({ alexander: neu(prev.alexander), philip: neu(prev.philip) }));
+    speichereSterne(name, rating);
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] modal-schleier flex items-end sm:items-center justify-center sm:p-4">
+    <div role="dialog" aria-modal="true" aria-label="Spielduell" className="fixed inset-0 z-[70] modal-schleier flex items-end sm:items-center justify-center sm:p-4">
       <div className="bg-bg-primary w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto safe-area-bottom">
         <div className="flex items-center justify-between px-5 py-4 sticky top-0 bg-bg-primary/95 backdrop-blur z-10 border-b border-separator">
           <h2 className="text-lg font-bold text-text-primary">Spielduell</h2>
@@ -207,7 +179,7 @@ function SpielduellModal({ catalog, entwurf, onClose, onConfirm, onEntwurfSpeich
               <div key={p.id}
                 className={`w-full rounded-xl px-3 py-2.5 border transition-colors ${offen ? 'border-system-blue/30 bg-system-blue/10' : 'border-border-light bg-bg-secondary'}`}>
                 <button type="button" className="w-full text-left"
-                  onClick={() => { setWaehlt(offen ? null : p.id); setSuche(''); }}>
+                  onClick={() => { setWaehlt(offen ? null : p.id); setSuche(''); setSterneFuer(null); setLegtAn(false); }}>
                   <div className="flex items-center gap-2">
                     <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${a.bar}`} />
                     <span className={`text-caption1 font-semibold flex-shrink-0 ${a.text}`}>{p.name}</span>
@@ -219,23 +191,17 @@ function SpielduellModal({ catalog, entwurf, onClose, onConfirm, onEntwurfSpeich
                   </div>
                 </button>
 
-                {/* Sterne direkt hier korrigieren — landet im Katalog und in der
-                    Datenbank, nicht nur in diesem Duell. */}
                 {t && (
-                  <div className="mt-1.5 flex items-center justify-end gap-1.5">
-                    <StarRating rating={t.rating} />
-                    <button type="button" aria-label={`${t.name}: Sterne verringern`}
-                      disabled={t.rating == null || t.rating <= 0.5}
-                      onClick={() => sterneAendern(p.id, -0.5)}
-                      className="btn-compact w-7 h-7 rounded-lg bg-bg-tertiary text-text-secondary font-semibold disabled:opacity-40">
-                      −
-                    </button>
-                    <button type="button" aria-label={`${t.name}: Sterne erhöhen`}
-                      disabled={t.rating != null && t.rating >= 5}
-                      onClick={() => sterneAendern(p.id, +0.5)}
-                      className="btn-compact w-7 h-7 rounded-lg bg-bg-tertiary text-text-secondary font-semibold disabled:opacity-40">
-                      +
-                    </button>
+                  <button type="button" onClick={() => setSterneFuer(sterneFuer === p.id ? null : p.id)}
+                    aria-expanded={sterneFuer === p.id} aria-label={`${t.name}: Sterne ändern`}
+                    className="mt-1 w-full min-h-[40px] flex items-center justify-end gap-2">
+                    <Sterne rating={t.rating} national={t.national} size={15} />
+                    <span className="text-caption1 font-semibold text-system-blue">{t.rating == null ? 'Sterne vergeben' : 'Ändern'}</span>
+                  </button>
+                )}
+                {t && sterneFuer === p.id && (
+                  <div className="pt-1 pb-1.5">
+                    <SterneWahl wert={t.rating} ohne={t.national} onWahl={(r) => sterneSetzen(t.name, r)} />
                   </div>
                 )}
               </div>
@@ -244,19 +210,26 @@ function SpielduellModal({ catalog, entwurf, onClose, onConfirm, onEntwurfSpeich
 
           {waehlt && (
             <div className="rounded-xl border border-border-light bg-bg-secondary p-2">
-              <input ref={sucheRef} type="text" value={suche} onChange={(e) => setSuche(e.target.value)}
-                placeholder="Team suchen …" autoComplete="off" className="form-input !py-2 text-sm mb-2" />
-              <div className="max-h-56 overflow-y-auto space-y-1">
-                {treffer.map((t) => (
-                  <button key={t.name} type="button" onClick={() => waehle(t)}
-                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-bg-tertiary text-left">
-                    <span className="text-sm text-text-primary truncate min-w-0">{t.name}</span>
-                    <span className="flex-shrink-0"><StarRating rating={t.rating} size={11} /></span>
-                  </button>
-                ))}
-                {treffer.length === 0 && (
-                  <p className="text-footnote text-text-tertiary text-center py-3">Kein Team gefunden.</p>
-                )}
+              {!legtAn && (
+                <>
+                  <input ref={sucheRef} type="text" value={suche} onChange={(e) => setSuche(e.target.value)}
+                    placeholder="Team suchen …" autoComplete="off" className="form-input !py-2 text-sm mb-2" />
+                  <div className="max-h-56 overflow-y-auto space-y-1">
+                    {treffer.map((t) => (
+                      <button key={t.name} type="button" onClick={() => waehle(t)}
+                        className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-bg-tertiary text-left">
+                        <span className="text-sm text-text-primary truncate min-w-0">{t.name}</span>
+                        <span className="flex-shrink-0"><Sterne rating={t.rating} national={t.national} size={11} /></span>
+                      </button>
+                    ))}
+                    {treffer.length === 0 && (
+                      <p className="text-footnote text-text-tertiary text-center py-3">Kein Team gefunden.</p>
+                    )}
+                  </div>
+                </>
+              )}
+              <div className={legtAn ? '' : 'mt-2'}>
+                <TeamAnlegen name={suche} katalog={catalog} onAngelegt={waehle} onOffen={setLegtAn} />
               </div>
             </div>
           )}
@@ -482,58 +455,7 @@ export default function TeamTrackerTab() {
   const accent = ACCENT[current.accent];
   const sinceTs = windowStart(windowId);
 
-  // Aus dem State, damit eine Sterne-Korrektur im Duell sofort ueberall greift.
-  const [catalog, setCatalog] = useState(getCatalog);
-  const teamRatingAendern = async (name, rating) => {
-    // Lokal ist es sofort gesetzt — die Anzeige darf nicht auf die Datenbank
-    // warten. Die Meldung dagegen schon: "gespeichert" zu sagen, waehrend nur
-    // der localStorage beschrieben wurde, waere eine Falschaussage, die man
-    // erst auf dem naechsten Geraet bemerkt.
-    const ergebnis = setRating(name, rating);
-    setCatalog(getCatalog());
-    const { ok } = await ergebnis;
-    if (ok) toast.success(`${name}: ${fmtRating(rating)}★ gespeichert`);
-    else toast.error(`${name}: ${fmtRating(rating)}★ nur auf diesem Gerät — `
-      + 'die Datenbank hat die Änderung nicht angenommen.', { duration: 6000 });
-  };
-  // ANLEGEN DIREKT HIER, NICHT IN DER VERWALTUNG.
-  //
-  // Diese Uebersicht konnte Sterne aendern, aber kein Team hinzufuegen —
-  // dafuer musste man in die Verwaltung, den Katalog-Reiter finden, den Namen
-  // dort noch einmal tippen und zurueckwechseln. Dabei weiss man genau in dem
-  // Moment, dass ein Team fehlt, in dem man danach GESUCHT hat. Der Name steht
-  // dann schon im Suchfeld.
-  const [neuSterne, setNeuSterne] = useState(5);
-  const [neuFrauen, setNeuFrauen] = useState(false);
-  const [neuNational, setNeuNational] = useState(false);
-  const [neuLaeuft, setNeuLaeuft] = useState(false);
-
-  const teamAnlegen = async (name) => {
-    const sauber = (name || '').trim();
-    if (!sauber) return;
-    setNeuLaeuft(true);
-    // Nationalteams haben kein offizielles Rating — dann null statt einer
-    // ausgedachten Zahl. Dieselbe Regel wie im Katalog-Reiter.
-    const { ok, fehler } = await addTeam({
-      name: sauber,
-      rating: neuNational ? null : neuSterne,
-      women: neuFrauen,
-      national: neuNational,
-    });
-    setCatalog(getCatalog());
-    setNeuLaeuft(false);
-    if (ok) {
-      // Suchfeld leeren: das Team ist jetzt da, und der Suchbegriff waere
-      // sonst weiter ein Filter auf genau diesen einen Treffer.
-      setSearch('');
-      setNeuFrauen(false);
-      setNeuNational(false);
-      toast.success(`„${sauber}" angelegt${neuNational ? '' : ` · ${fmtRating(neuSterne)}★`}`);
-    } else if (fehler) {
-      toast.error(`„${sauber}" nur auf diesem Gerät — die Datenbank hat die `
-        + 'Änderung nicht angenommen.', { duration: 6000 });
-    }
-  };
+  const catalog = useKatalog();
 
   const teamByName = useMemo(() => {
     const m = new Map();
@@ -618,12 +540,6 @@ export default function TeamTrackerTab() {
 
   const q = search.trim().toLowerCase();
   const filterActive = !!q || ratingFilter !== 'all' || typeFilter !== 'all';
-  // Der getippte Name, so wie er dasteht — fuer das Anlegen, das ihn
-  // uebernimmt. `q` ist kleingeschrieben und taugt dafuer nicht.
-  const suchName = search.trim();
-  const exakterTreffer = useMemo(
-    () => catalog.some((t) => t.name.toLowerCase() === q),
-    [catalog, q]);
   const matchesFilter = (t) => {
     if (q && !t.name.toLowerCase().includes(q)) return false;
     if (typeFilter === 'clubs' && t.national) return false;
@@ -655,7 +571,7 @@ export default function TeamTrackerTab() {
               den Sternen ist Platz, und die Zeile bleibt ruhiger. */}
           <div className={`text-sm font-medium truncate ${cnt > 0 ? '' : 'text-text-primary'}`}>{t.name}</div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-            <StarRating rating={t.rating} />
+            <Sterne rating={t.rating} national={t.national} />
             {t.national && (
               <span className="flex-shrink-0 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-system-blue/12 text-system-blue">National</span>
             )}
@@ -885,7 +801,6 @@ export default function TeamTrackerTab() {
               onEntwurfSpeichern={entwurfSpeichern}
               onEntwurfSichern={entwurfNurSchreiben}
               onEntwurfVerwerfen={entwurfVerwerfen}
-              onRatingChange={teamRatingAendern}
             />
           )}
 
@@ -924,26 +839,7 @@ export default function TeamTrackerTab() {
                 </div>
               )}
 
-              {/* Gesucht, nicht gefunden — dann hier anlegen.
-                  Nur bei einem getippten Namen: ein reiner Sterne- oder
-                  Typfilter ohne Suchbegriff hat keinen Namen, den man
-                  uebernehmen koennte. Und nur, wenn es noch keinen genauen
-                  Treffer gibt: sonst stuende das Angebot neben dem Team,
-                  das es schon ist. */}
-              {!!suchName && !exakterTreffer && (
-                <TeamAnlegenKarte
-                  name={suchName}
-                  sterne={neuSterne}
-                  onSterne={setNeuSterne}
-                  frauen={neuFrauen}
-                  onFrauen={setNeuFrauen}
-                  national={neuNational}
-                  onNational={setNeuNational}
-                  laeuft={neuLaeuft}
-                  wenigeTreffer={flatFiltered.length === 0}
-                  onAnlegen={() => teamAnlegen(suchName)}
-                />
-              )}
+              {!!q && <TeamAnlegen name={search} katalog={catalog} onAngelegt={() => setSearch('')} />}
             </div>
           ) : (
             <div className="space-y-2">
@@ -973,93 +869,6 @@ export default function TeamTrackerTab() {
           )}
         </>
       )}
-    </div>
-  );
-}
-
-/**
- * „Team X anlegen" — direkt im Suchergebnis der Teamsübersicht.
- *
- * WARUM HIER UND NICHT IN DER VERWALTUNG
- * Die Übersicht konnte Sterne ändern, aber kein Team hinzufügen. Dafür ging
- * es in die Verwaltung, in den Katalog-Reiter, den Namen dort noch einmal
- * tippen und zurückwechseln. Dabei merkt man genau in dem Moment, dass ein
- * Team fehlt, in dem man danach gesucht hat — und der Name steht schon im
- * Suchfeld. Den übernimmt diese Karte.
- *
- * Der Katalog-Reiter in der Verwaltung bleibt: dort gibt es Entfernen und die
- * Liste aller Einträge am Stück. Hier geht es nur um den einen Fall
- * „fehlt mir gerade".
- *
- * DIE STERNE ALS CHIP-REIHE
- * Dieselbe Darstellung wie der Sterne-Filter ein paar Zeilen darüber. Zehn
- * Stufen in halben Schritten lassen sich antippen; ein Schieber oder ein
- * Fünf-Sterne-Feld mit Halb-Treffern wäre auf dem Telefon Zielen statt
- * Tippen.
- */
-function TeamAnlegenKarte({ name, sterne, onSterne, frauen, onFrauen,
-                            national, onNational, laeuft, wenigeTreffer,
-                            onAnlegen }) {
-  return (
-    <div className={`modern-card ${wenigeTreffer ? '' : 'mt-3'}`}>
-      <div className="flex items-start gap-2.5 mb-3">
-        <span className="w-9 h-9 rounded-xl bg-system-blue/12 text-system-blue flex items-center justify-center flex-shrink-0">
-          <Icon name="plus" size={18} strokeWidth={2.4} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="font-semibold text-text-primary text-sm truncate">
-            {'„'}{name}{'" anlegen'}
-          </div>
-          <div className="text-[11px] text-text-tertiary">
-            {wenigeTreffer
-              ? 'Steht nicht im Katalog. Sterne wählen und anlegen.'
-              : 'Nicht der gesuchte Verein dabei? Hier anlegen.'}
-          </div>
-        </div>
-      </div>
-
-      {/* Nationalmannschaften haben kein offizielles Rating. Dann gibt es
-          hier auch nichts zu wählen, statt eine Zahl zu speichern, die
-          niemand vergeben hat. */}
-      {!national && (
-        <div className="mb-3">
-          <div className="section-label mb-1.5">Sterne</div>
-          <div className="flex flex-wrap gap-2">
-            {RATING_TIERS.map((r) => (
-              <button key={r} type="button" onClick={() => onSterne(r)}
-                className={`chip-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium ${
-                  sterne === r ? 'bg-system-blue text-white' : 'bg-bg-tertiary text-text-secondary'}`}>
-                <Icon name="starFilled" size={11} strokeWidth={0}
-                      className={sterne === r ? '' : 'text-system-yellow'} />
-                {fmtRating(r)}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="flex flex-wrap gap-2 mb-3">
-        <button type="button" onClick={() => onFrauen(!frauen)}
-          className={`chip-btn px-3 py-1.5 rounded-lg text-xs font-medium ${
-            frauen ? 'bg-system-purple text-white' : 'bg-bg-tertiary text-text-secondary'}`}>
-          Frauenteam
-        </button>
-        <button type="button" onClick={() => onNational(!national)}
-          className={`chip-btn px-3 py-1.5 rounded-lg text-xs font-medium ${
-            national ? 'bg-system-orange text-white' : 'bg-bg-tertiary text-text-secondary'}`}>
-          Nationalmannschaft
-        </button>
-      </div>
-
-      <button type="button" onClick={onAnlegen} disabled={laeuft}
-              className="btn-primary w-full disabled:opacity-50">
-        {laeuft ? 'Wird angelegt …' : (
-          <span className="inline-flex items-center gap-1.5">
-            <Icon name="plus" size={15} strokeWidth={2.4} />
-            Anlegen{national ? '' : ` · ${fmtRating(sterne)}★`}
-          </span>
-        )}
-      </button>
     </div>
   );
 }

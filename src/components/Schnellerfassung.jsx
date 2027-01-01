@@ -204,7 +204,7 @@ export default function Schnellerfassung() {
   /**
    * Eine Sperre eintragen.
    *
-   * Dieselben Felder, die AddBanTab schreibt — player_id, team, type,
+   * Dieselben Felder, die SperreFormular schreibt — player_id, team, type,
    * totalgames, matchesserved, reason. `team` kommt vom Spieler und nicht aus
    * einer eigenen Auswahl: der Spieler steht in genau einem Kader, eine
    * zweite Angabe wäre eine zweite Wahrheit.

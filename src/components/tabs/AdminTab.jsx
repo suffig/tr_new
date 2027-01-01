@@ -1,245 +1,157 @@
-﻿import Icon from '../icons/Icon';
-import { useState } from 'react';
-import { ADMIN_EMAIL } from '../../constants/navigation';
+import { useEffect, useRef, useState } from 'react';
+import Icon from '../icons/Icon';
+import { getTeamShort } from '../../constants/teams';
+import { useIchBin } from '../../hooks/useIchBin';
+import { aendereEntwuerfe, ladeEntwuerfe } from '../../utils/entwuerfe';
+import { hasStoredLiveMatch } from '../admin/LiveMatchModal';
+import SperreFormular from '../admin/SperreFormular';
+import SpielerFormular from '../admin/SpielerFormular';
+import BuchungFormular from '../admin/BuchungFormular';
 import AddMatchTab from './admin/AddMatchTab';
-import AddBanTab from './admin/AddBanTab';
-import AddPlayerTab from './admin/AddPlayerTab';
-import AddTransactionTab from './admin/AddTransactionTab';
-import DeleteTab from './admin/DeleteTab';
-import SearchTab from './admin/SearchTab';
-import TeamSettingsTab from './admin/TeamSettingsTab';
-import TeamCatalogTab from './admin/TeamCatalogTab';
-import ManagerTab from './admin/ManagerTab';
+import DatenTab from './admin/DatenTab';
+import DuellTeamsTab from './admin/DuellTeamsTab';
+import SaisonenTab from './admin/SaisonenTab';
+import PersonenTab from './admin/PersonenTab';
+import SicherungTab from './admin/SicherungTab';
 
-export default function AdminTab({ onLogout, onNavigate, showHints = false, user }) { // eslint-disable-line no-unused-vars
-  const [activeSubTab, setActiveSubTab] = useState('matches');
-  const [navOpen, setNavOpen] = useState(false);
+const SEITEN = {
+  daten: { titel: 'Einträge', icon: 'search', hinweis: 'Suchen, ändern und löschen' },
+  papierkorb: { titel: 'Papierkorb', icon: 'undo', hinweis: 'Gelöschtes zurückholen' },
+  duell: { titel: 'Duell-Teams', icon: 'star', hinweis: 'Sterne ändern, Teams entfernen' },
+  saisons: { titel: 'Saisons und Vereine', icon: 'calendar', hinweis: 'Namen, Wappen, neue Saison' },
+  personen: { titel: 'Personen', icon: 'user', hinweis: 'Alter und Gewicht für Promille' },
+  sicherung: { titel: 'Datensicherung', icon: 'save', hinweis: 'Alles als Datei' },
+};
 
-  // Security check - only allow access for authorized user
-  if (!user || user.email !== ADMIN_EMAIL) {
-    return (
-      <div className="flex items-center justify-center min-h-[50vh] p-4">
-        <div className="modern-card p-8 text-center max-w-md">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-system-red/12 text-system-red flex items-center justify-center" aria-hidden="true">
-            <Icon name="ban" size={32} strokeWidth={1.8} />
-          </div>
-          <h3 className="karten-titel mb-2">Zugriff verweigert</h3>
-          <p className="text-text-secondary mb-4">
-            Du hast keinen Zugriff auf die Verwaltung.
-          </p>
-          <button 
-            onClick={() => onNavigate('matches')}
-            className="btn-primary"
-            aria-label="Zur Übersicht zurückkehren"
-          >
-            Zur Übersicht
+function Liste({ titel, seiten, onWahl }) {
+  return (
+    <section>
+      <h2 className="section-label">{titel}</h2>
+      <div className="modern-card p-0 overflow-hidden divide-y divide-separator">
+        {seiten.map((id) => (
+          <button key={id} type="button" onClick={() => onWahl(id)}
+                  className="w-full min-h-[60px] px-4 py-2 flex items-center gap-3 text-left active:bg-bg-tertiary/50">
+            <Icon name={SEITEN[id].icon} size={20} strokeWidth={2} className="text-text-secondary flex-shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium text-text-primary">{SEITEN[id].titel}</span>
+              <span className="block text-footnote text-text-tertiary">{SEITEN[id].hinweis}</span>
+            </span>
+            <Icon name="chevronRight" size={16} strokeWidth={2.4} className="text-text-tertiary flex-shrink-0" />
           </button>
-        </div>
+        ))}
       </div>
-    );
-  }
+    </section>
+  );
+}
 
-  // Organized admin tabs in logical groups
-  const subTabs = [
-    // Quick Access
-    { 
-      id: 'search', 
-      label: 'Suche', 
-      icon: 'search',
-      category: 'quick',
-      description: 'Globale Suche durch alle Daten'
-    },
-    
-    // Data Management
-    { 
-      id: 'matches', 
-      label: 'Spiele', 
-      icon: 'football',
-      category: 'data',
-      description: 'Neue Spiele hinzufügen und verwalten'
-    },
-    { 
-      id: 'players', 
-      label: 'Spieler', 
-      icon: 'users',
-      category: 'data',
-      description: 'Spieler hinzufügen und bearbeiten'
-    },
-    { 
-      id: 'transactions', 
-      label: 'Finanzen', 
-      icon: 'euro',
-      category: 'data',
-      description: 'Transaktionen und Finanzen verwalten'
-    },
-    { 
-      id: 'bans', 
-      label: 'Sperren', 
-      icon: 'ban',
-      category: 'data',
-      description: 'Spielersperren hinzufügen und verwalten'
-    },
-    
-    // Configuration
-    { 
-      id: 'settings', 
-      label: 'Teams', 
-      icon: 'settings',
-      category: 'config',
-      description: 'Team-Einstellungen und Konfiguration'
-    },
-    {
-      id: 'fc26teams',
-      label: 'FC26-Teams',
-      icon: 'trophy',
-      category: 'config',
-      description: 'Team-Katalog & Star-Ratings bearbeiten'
-    },
+/**
+ * Verwaltung: eine Übersicht, von der aus alles einen Tipp entfernt ist.
+ * Eintragen öffnet das Formular sofort, der Rest eine eigene Seite.
+ */
+export default function AdminTab({ viewRequest }) {
+  const { bekannt, istAdmin } = useIchBin();
+  const [seite, setSeite] = useState(null);
+  // null | { art: 'formular'|'live'|'bearbeiten'|'spieler'|'buchung'|'sperre', entwurf? }
+  const [eingabe, setEingabe] = useState(null);
+  const [entwuerfe, setEntwuerfe] = useState(ladeEntwuerfe);
+  const oben = useRef(null);
 
-    // System Administration
-    { 
-      id: 'manager', 
-      label: 'System', 
-      icon: 'wrench',
-      category: 'system',
-      description: 'System-Manager für Saisons und Versionen'
-    },
-    { 
-      id: 'delete', 
-      label: 'Daten löschen', 
-      icon: 'trash', 
-      category: 'system',
-      description: 'Daten löschen und bereinigen'
-    },
-  ];
+  // Tipp auf "Spiel eintragen" auf der Startseite: gleich das Formular.
+  useEffect(() => {
+    if (viewRequest?.view === 'spiel') setEingabe({ art: 'formular' });
+  }, [viewRequest]);
 
-  // Group tabs by category for better organization
-  const getCategorizedTabs = () => {
-    const categories = {
-      quick: { name: 'Schnellzugriff', icon: 'zap', color: 'blue' },
-      data: { name: 'Datenmanagement', icon: 'chart', color: 'green' },
-      config: { name: 'Konfiguration', icon: 'settings', color: 'purple' },
-      system: { name: 'System', icon: 'wrench', color: 'red' }
-    };
-
-    return Object.entries(categories).map(([key, meta]) => ({
-      category: key,
-      ...meta,
-      tabs: subTabs.filter(tab => tab.category === key)
-    }));
+  const gehe = (ziel) => {
+    setSeite(ziel);
+    oben.current?.closest('main')?.scrollTo({ top: 0 });
+  };
+  const fertig = () => { setEingabe(null); setEntwuerfe(ladeEntwuerfe()); };
+  const bearbeite = (spiel) => {
+    try { sessionStorage.setItem('fusta_edit_match', JSON.stringify(spiel)); } catch { return; }
+    setEingabe({ art: 'bearbeiten' });
+  };
+  const verwerfe = (d) => {
+    if (window.confirm('Diesen Entwurf verwerfen?')) setEntwuerfe(aendereEntwuerfe((l) => l.filter((x) => x.id !== d.id)));
   };
 
-  const renderSubTabContent = () => {
-    switch (activeSubTab) {
-      case 'search':
-        return <SearchTab onNavigate={onNavigate} />;
-      case 'matches':
-        return <AddMatchTab />;
-      case 'bans':
-        return <AddBanTab />;
-      case 'players':
-        return <AddPlayerTab />;
-      case 'transactions':
-        return <AddTransactionTab />;
-      case 'settings':
-        return <TeamSettingsTab />;
-      case 'fc26teams':
-        return <TeamCatalogTab />;
-      case 'delete':
-        return <DeleteTab />;
-      case 'manager':
-        return <ManagerTab />;
-      default:
-        return <SearchTab onNavigate={onNavigate} />;
-    }
-  };
+  if (!bekannt || !istAdmin) return null;
 
-  const categorizedTabs = getCategorizedTabs();
-  const currentTab = subTabs.find((t) => t.id === activeSubTab) || subTabs[0];
+  const kachel = (art, icon, text) => (
+    <button type="button" onClick={() => setEingabe({ art })}
+            className="modern-card p-3 min-h-[56px] flex items-center gap-2.5 text-left text-sm font-semibold text-text-primary active:bg-bg-tertiary/50">
+      <Icon name={icon} size={20} strokeWidth={2} className="text-text-secondary flex-shrink-0" />{text}
+    </button>
+  );
+  const art = eingabe?.art;
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Nur der Abmelden-Knopf — der Bereichsname steht in der unteren
-          Leiste, eine Ueberschrift daneben waere eine Wiederholung. */}
-      <div className="bg-bg-secondary border-b border-separator">
-        <div className="px-4 py-3 flex justify-end">
-          <button
-            onClick={onLogout}
-            className="flex items-center gap-2 px-4 py-2 btn-soft btn-soft-red rounded-xl"
-            aria-label="Abmelden"
-          >
-            <Icon name="logout" size={16} strokeWidth={2} />
-            <span className="text-sm font-medium">Abmelden</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Collapsible section navigation — collapsed by default so the
-          selected section's content is immediately visible on mobile */}
-      <div className="bg-bg-secondary border-b border-border-light">
-        <div className="p-4">
-          <button
-            onClick={() => setNavOpen((o) => !o)}
-            className="w-full flex items-center gap-3 p-3 rounded-xl bg-bg-tertiary text-left"
-            aria-expanded={navOpen}
-          >
-            <span className="flex-shrink-0 w-10 h-10 rounded-lg bg-system-green/12 text-system-green flex items-center justify-center">
-              <Icon name={currentTab.icon} size={20} strokeWidth={2} />
-            </span>
-            <span className="flex-1 min-w-0">
-              <span className="block text-[11px] uppercase tracking-wide text-text-tertiary">Bereich</span>
-              <span className="block font-semibold text-text-primary truncate">{currentTab.label}</span>
-            </span>
-            <span className={`flex-shrink-0 text-text-tertiary transition-transform duration-200 ${navOpen ? 'rotate-90' : ''}`}>
-              <Icon name="chevronRight" size={20} strokeWidth={2.2} />
-            </span>
-          </button>
-
-          {navOpen && (
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-mobile-slide-in">
-              {categorizedTabs.map((categoryGroup) => (
-                <div key={categoryGroup.category} className="space-y-2">
-                  <div className="section-label flex items-center gap-2">
-                    <Icon name={categoryGroup.icon} size={14} strokeWidth={2.2} className="text-system-green" />
-                    {categoryGroup.name}
-                  </div>
-                  {categoryGroup.tabs.map((tab) => (
-                    <button
-                      key={tab.id}
-                      onClick={() => { setActiveSubTab(tab.id); setNavOpen(false); }}
-                      className={`w-full rounded-xl p-3 text-left transition-all duration-200 border ${
-                        activeSubTab === tab.id
-                          ? 'bg-system-green/10 border-system-green/40 shadow-sm'
-                          : 'bg-bg-secondary hover:bg-bg-tertiary border-border-light'
-                      }`}
-                      title={tab.description}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className={`flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center ${
-                          activeSubTab === tab.id ? 'bg-system-green/15 text-system-green' : 'bg-bg-tertiary text-text-tertiary'
-                        }`}>
-                          <Icon name={tab.icon} size={18} strokeWidth={2} />
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <div className={`font-medium text-sm ${activeSubTab === tab.id ? 'text-marke' : 'text-text-primary'}`}>
-                            {tab.label}
-                          </div>
-                          <div className="text-xs text-text-muted truncate">{tab.description}</div>
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              ))}
+    <div ref={oben}>
+      {seite ? (
+        <>
+          <div className="px-2 pt-2 flex items-center gap-1">
+            <button type="button" onClick={() => gehe(null)} aria-label="Zurück zur Verwaltung"
+                    className="w-11 h-11 flex items-center justify-center text-system-blue">
+              <Icon name="chevronRight" size={22} strokeWidth={2.4} className="rotate-180" />
+            </button>
+            <h1 className="text-lg font-bold text-text-primary">{SEITEN[seite].titel}</h1>
+          </div>
+          {seite === 'daten' && <DatenTab key="daten" onBearbeiten={bearbeite} />}
+          {seite === 'papierkorb' && <DatenTab key="papierkorb" start="papierkorb" onBearbeiten={bearbeite} />}
+          {seite === 'duell' && <DuellTeamsTab />}
+          {seite === 'saisons' && <SaisonenTab />}
+          {seite === 'personen' && <PersonenTab />}
+          {seite === 'sicherung' && <SicherungTab />}
+        </>
+      ) : (
+        <div className="p-4 pb-24 mobile-safe-bottom space-y-6">
+          <section>
+            <h2 className="section-label">Eintragen</h2>
+            <button type="button" onClick={() => setEingabe({ art: 'formular' })}
+                    className="btn-brand w-full min-h-[52px] inline-flex items-center justify-center gap-2 mb-2">
+              <Icon name="plus" size={18} strokeWidth={2.4} />Spiel
+            </button>
+            <div className="grid grid-cols-2 gap-2">
+              {kachel('live', 'play', hasStoredLiveMatch() ? 'Live fortsetzen' : 'Live-Spiel')}
+              {kachel('buchung', 'euro', 'Buchung')}
+              {kachel('sperre', 'ban', 'Sperre')}
+              {kachel('spieler', 'user', 'Spieler')}
             </div>
-          )}
-        </div>
-      </div>
+          </section>
 
-      {/* Sub-tab content */}
-      <div className="flex-1 overflow-y-auto">
-        {renderSubTabContent()}
-      </div>
+          {entwuerfe.length > 0 && (
+            <section>
+              <h2 className="section-label">Angefangene Spiele</h2>
+              <div className="modern-card p-0 overflow-hidden divide-y divide-separator">
+                {entwuerfe.map((d) => (
+                  <div key={d.id} className="flex items-center pr-2">
+                    <button type="button" onClick={() => setEingabe({ art: 'formular', entwurf: d })} className="flex-1 min-w-0 min-h-[60px] px-4 py-2 text-left">
+                      <span className="block text-sm font-medium text-text-primary">
+                        {getTeamShort('AEK')} {d.formData?.goalsa ?? 0}:{d.formData?.goalsb ?? 0} {getTeamShort('Real')}
+                      </span>
+                      <span className="block text-footnote text-text-tertiary">
+                        {d.formData?.date ? `Spiel vom ${new Date(d.formData.date).toLocaleDateString('de-DE')}` : 'Ohne Datum'}, nur auf diesem Gerät
+                      </span>
+                    </button>
+                    <button type="button" onClick={() => verwerfe(d)} aria-label="Entwurf verwerfen" className="w-11 h-11 flex items-center justify-center text-system-red flex-shrink-0">
+                      <Icon name="trash" size={18} strokeWidth={2} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <Liste titel="Ansehen und ändern" seiten={['daten', 'papierkorb', 'duell']} onWahl={gehe} />
+          <Liste titel="Einstellungen" seiten={['saisons', 'personen', 'sicherung']} onWahl={gehe} />
+        </div>
+      )}
+
+      {['formular', 'live', 'bearbeiten'].includes(art) && (
+        <AddMatchTab startModus={art === 'bearbeiten' ? null : art} entwurf={eingabe.entwurf} onBeendet={fertig} />
+      )}
+      {art === 'spieler' && <SpielerFormular onClose={fertig} />}
+      {art === 'buchung' && <BuchungFormular onClose={fertig} />}
+      {art === 'sperre' && <SperreFormular onClose={fertig} />}
     </div>
   );
 }

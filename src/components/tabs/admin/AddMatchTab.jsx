@@ -9,32 +9,14 @@ import { heuteLokal } from '../../../utils/datum';
 import { hapticSuccess, hapticError, celebrate, hapticLight } from '../../../utils/feedback';
 import { meldeNeuesSpiel } from '../../../utils/melden';
 import { alsAuftrag, stelleAn, wartende } from '../../../utils/warteschlange';
+import { aendereEntwuerfe } from '../../../utils/entwuerfe';
 import { getTeamDisplay } from '../../../constants/teams';
 import Icon from '../../icons/Icon';
 import TeamLogo from '../../TeamLogo';
-import LiveMatchModal, { hasStoredLiveMatch } from '../../admin/LiveMatchModal';
+import LiveMatchModal from '../../admin/LiveMatchModal';
 import FormularSprungleiste from '../../admin/FormularSprungleiste';
 
 import useModal from '../../../hooks/useModal';
-const DRAFTS_KEY = 'fusta_match_drafts_v1';
-
-const loadDraftsFromStorage = () => {
-  try {
-    const raw = localStorage.getItem(DRAFTS_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-};
-
-const persistDrafts = (drafts) => {
-  try {
-    localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
-  } catch {
-    // ignore quota / serialization errors
-  }
-};
-
 const makeEmptyForm = () => ({
   teama: 'AEK',
   teamb: 'Real',
@@ -56,16 +38,17 @@ const makeEmptyForm = () => ({
 });
 
 /**
+ * Spiel eintragen, bearbeiten oder live mitschreiben. Nur die Dialoge, keine
+ * eigene Seite: Spieleliste und Verwaltung haengen die Komponente ein und mit
+ * `onBeendet` wieder aus.
+ *
  * @param {object} props
- * @param {boolean} [props.eingebettet] Nur die Dialoge rendern, nicht die
- *   eigene Seite. Dafuer gedacht, dass die Spieleliste das Formular selbst
- *   oeffnen kann, statt nach Verwaltung zu schicken.
- * @param {'formular'|'live'|null} [props.startModus] Beim Einhaengen sofort
- *   oeffnen.
- * @param {() => void} [props.onBeendet] Wird gerufen, wenn der Dialog zu ist —
- *   der Aufrufer haengt die Komponente dann wieder aus.
+ * @param {'formular'|'live'|null} [props.startModus] Was sofort aufgeht. `null`
+ *   beim Bearbeiten: dann liegt das Spiel in sessionStorage.
+ * @param {object|null} [props.entwurf] Entwurf, mit dem das Formular beginnt.
+ * @param {() => void} [props.onBeendet] Der Dialog ist zu.
  */
-export default function AddMatchTab({ eingebettet = false, startModus = null, onBeendet } = {}) {
+export default function AddMatchTab({ startModus = null, entwurf = null, onBeendet } = {}) {
   const { data: players } = useSupabaseQuery('players', '*');
   const { data: finances } = useSupabaseQuery('finances', '*');
   const { data: recentMatches } = useSupabaseQuery('matches', '*', { order: { column: 'date', ascending: false } });
@@ -96,8 +79,7 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
   // closeModal wird erst weiter unten definiert; das ist in Ordnung, weil der
   // Rueckruf erst beim Tastendruck laeuft und useModal ihn in einer Ref haelt.
   useModal(() => { if (!loading) closeModal(); }, showModal);
-  const [drafts, setDrafts] = useState(loadDraftsFromStorage);
-  const [editingDraftId, setEditingDraftId] = useState(null);
+  const [editingDraftId, setEditingDraftId] = useState(entwurf?.id ?? null);
   const [formData, setFormData] = useState({
     // Teams are now fixed - no longer selectable
     teama: 'AEK',
@@ -154,11 +136,6 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
   const handleInputChange = (field, value) => {
     updateFormData({ [field]: value });
   };
-
-  // Persist drafts to localStorage whenever they change
-  useEffect(() => {
-    persistDrafts(drafts);
-  }, [drafts]);
 
   // Torschuetzenliste in echte Schuetzen und Eigentore zerlegen.
   //
@@ -249,27 +226,7 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
     } catch { /* ignore */ }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const openNewMatch = () => {
-    setEditingDraftId(null);
-    setEditingMatchId(null);
-    setFormData(makeEmptyForm());
-    setShowModal(true);
-  };
-
-  // Live-Match-Modus: läuft parallel zum normalen Formular. Auto-Resume, wenn
-  // ein Live-Match gespeichert ist (Reload/Crash verliert nichts).
-  //
-  // EINGEBETTET GILT DAS AUTO-RESUME NICHT.
-  // Gemessen: aus der Spieleliste "Spiel eintragen" geoeffnet lagen ZWEI
-  // Schleier uebereinander — das Formular und obendrauf das Live-Fenster,
-  // weil ein Live-Stand im localStorage lag. Das Fortsetzen ist als Angebot
-  // auf der Verwaltungsseite gedacht ("du hast da noch was laufen"); in einem
-  // Formular, das man gerade gezielt geoeffnet hat, ist es ein Fenster, das
-  // man nicht angefordert hat und erst wegklicken muss.
-  //
-  // Eingebettet zaehlt deshalb nur, wonach gefragt wurde.
-  const [showLive, setShowLive] = useState(
-    eingebettet ? startModus === 'live' : hasStoredLiveMatch());
+  const [showLive, setShowLive] = useState(startModus === 'live');
   const handleLiveFinish = (live) => {
     setShowLive(false);
     setEditingDraftId(null);
@@ -299,24 +256,21 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
     toast('Live-Match übernommen — bitte prüfen, Spieler des Spiels wählen und speichern.', { duration: 6000 });
   };
 
-  // Save current form as a draft (localStorage only — no DB write)
+  // Entwurf sofort in den Speicher, nicht ueber einen Effekt: onBeendet haengt
+  // uns im selben Zug aus, und der Effekt lief dann nie. Der Entwurf war weg,
+  // obwohl "gespeichert" dastand.
+  const sichereEntwurf = () => {
+    const eintrag = { id: editingDraftId || `draft_${Date.now()}`, savedAt: new Date().toISOString(), formData: { ...formData } };
+    aendereEntwuerfe((liste) => [eintrag, ...liste.filter((d) => d.id !== eintrag.id)]);
+    toast.success('Als Entwurf gespeichert. Du findest ihn in der Verwaltung.');
+  };
+
   const saveDraft = () => {
     if (!hasMeaningfulInput()) {
       toast.error('Noch nichts zum Speichern – trage zuerst ein Ergebnis ein.');
       return;
     }
-    const now = new Date().toISOString();
-    if (editingDraftId) {
-      setDrafts(prev => prev.map(d =>
-        d.id === editingDraftId ? { ...d, savedAt: now, formData: { ...formData } } : d
-      ));
-      toast.success('Entwurf aktualisiert');
-    } else {
-      const id = `draft_${Date.now()}`;
-      setDrafts(prev => [{ id, savedAt: now, formData: { ...formData } }, ...prev]);
-      setEditingDraftId(id);
-      toast.success('Als Entwurf gespeichert');
-    }
+    sichereEntwurf();
     setShowModal(false);
     onBeendet?.();
   };
@@ -336,46 +290,22 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
     // Zustand.
     if (startRef.current !== 'formular') return;
     {
-      setEditingDraftId(null);
-      setEditingMatchId(null);
-      setFormData(makeEmptyForm());
+      setFormData({ ...makeEmptyForm(), ...entwurf?.formData });
       setShowModal(true);
     }
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const closeModal = () => {
     // Eine abgebrochene Bearbeitung ist kein Entwurf: aus dem Entwurf geladen
     // wuerde dasselbe Spiel ein zweites Mal eingetragen.
     if (!editingMatchId && hasMeaningfulInput()) {
-      const now = new Date().toISOString();
-      if (editingDraftId) {
-        setDrafts(prev => prev.map(d =>
-          d.id === editingDraftId ? { ...d, savedAt: now, formData: { ...formData } } : d
-        ));
-        toast.success('Als Entwurf gespeichert');
-      } else {
-        const id = `draft_${Date.now()}`;
-        setDrafts(prev => [{ id, savedAt: now, formData: { ...formData } }, ...prev]);
-        toast.success('Als Entwurf gespeichert');
-      }
+      sichereEntwurf();
     }
     if (editingMatchId) toast('Bearbeitung abgebrochen, das Spiel bleibt wie es war.');
     setEditingDraftId(null);
     setEditingMatchId(null);
     setShowModal(false);
     onBeendet?.();
-  };
-
-  const loadDraft = (draft) => {
-    setFormData({ ...makeEmptyForm(), ...draft.formData });
-    setEditingDraftId(draft.id);
-    setShowModal(true);
-  };
-
-  const deleteDraft = (id) => {
-    setDrafts(prev => prev.filter(d => d.id !== id));
-    if (editingDraftId === id) setEditingDraftId(null);
-    toast.success('Entwurf gelöscht');
   };
 
   const handleSubmit = async (e) => {
@@ -419,7 +349,7 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
 
       // Gespeichert oder in der Warteschlange: der Entwurf ist erledigt.
       if (editingDraftId) {
-        setDrafts(prev => prev.filter(d => d.id !== editingDraftId));
+        aendereEntwuerfe((liste) => liste.filter((d) => d.id !== editingDraftId));
         setEditingDraftId(null);
       }
 
@@ -816,105 +746,13 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
   );
 
   return (
-    <div className={eingebettet ? 'contents' : 'p-4 pb-20'}>
-      {/* EINGEBETTET: KEINE EIGENE SEITE.
-          Seitenkopf, Einstiegskarte und die Entwurfsliste gehoeren in den
-          Verwaltungsbereich. Wird das Formular aus der Spieleliste geoeffnet,
-          liegt der Dialog darueber — alles dahinter waere ohnehin verdeckt,
-          und der Seitenkopf "Neues Spiel hinzufuegen" wuerde nach dem
-          Schliessen mitten in der Liste stehen.
-
-          `contents` statt eines Rahmens: das Element verschwindet aus dem
-          Layout, die Dialoge haengen direkt im Elternelement. Mit `p-4 pb-20`
-          saesse unter der Liste sonst ein leerer Block von 80px. */}
-      {!eingebettet && (
-      <div className="mb-6">
-        <h3 className="karten-titel">
-          Neues Spiel hinzufügen
-        </h3>
-      </div>
-      )}
-
-      {!eingebettet && (
-      <div className="modern-card">
-        <div className="text-center py-8">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-system-green/12 text-system-green flex items-center justify-center">
-            <Icon name="football" size={32} strokeWidth={1.8} />
-          </div>
-          <h4 className="karten-titel mb-6">
-            Spiel hinzufügen
-          </h4>
-
-          <div className="flex flex-col items-center gap-2">
-            <button
-              onClick={openNewMatch}
-              className="btn-brand inline-flex items-center gap-2 px-6 py-3 rounded-xl"
-            >
-              <Icon name="football" size={18} strokeWidth={2} />
-              Neues Spiel erfassen
-            </button>
-            <button
-              onClick={() => setShowLive(true)}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-system-red/10 text-system-red font-semibold hover:bg-system-red/15 transition-colors"
-            >
-              <span className="w-2 h-2 rounded-full bg-system-red animate-pulse" />
-              {hasStoredLiveMatch() ? 'Live-Match fortsetzen' : 'Live-Modus starten'}
-            </button>
-          </div>
-        </div>
-      </div>
-      )}
-
+    <div className="contents">
       {showLive && (
         <LiveMatchModal
           players={players}
           onClose={() => { setShowLive(false); onBeendet?.(); }}
           onFinish={handleLiveFinish}
         />
-      )}
-
-      {/* Draft matches — saved locally, not yet on the DB */}
-      {!eingebettet && drafts.length > 0 && (
-        <div className="modern-card mt-4">
-          <h4 className="karten-titel mb-1 inline-flex items-center gap-2">
-            <Icon name="clipboard" size={18} strokeWidth={2.2} className="text-system-orange" />
-            Entwürfe
-            <span className="text-xs font-medium bg-system-orange/15 text-system-orange px-2 py-0.5 rounded-full">{drafts.length}</span>
-          </h4>
-          <p className="text-text-muted text-xs mb-3">
-            Zwischengespeicherte Spiele. Noch nicht in der Datenbank – jederzeit weiter bearbeiten und abschließen.
-          </p>
-          <div className="space-y-2">
-            {drafts.map((draft) => {
-              const d = draft.formData || {};
-              return (
-                <div key={draft.id} className="flex items-center gap-3 p-3 rounded-xl bg-bg-tertiary border border-border-light">
-                  <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-text-primary text-sm">
-                      {getTeamDisplay(d.teama || 'AEK')} {d.goalsa ?? 0} : {d.goalsb ?? 0} {getTeamDisplay(d.teamb || 'Real')}
-                    </div>
-                    <div className="text-xs text-text-muted">
-                      {d.date || '—'} · gespeichert {new Date(draft.savedAt).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => loadDraft(draft)}
-                    className="btn-soft btn-soft-green px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap"
-                  >
-                    Weiter
-                  </button>
-                  <button
-                    onClick={() => deleteDraft(draft.id)}
-                    aria-label="Entwurf löschen"
-                    className="btn-soft btn-soft-red w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
-                  >
-                    <Icon name="trash" size={16} strokeWidth={2} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
       )}
 
       {/* Match Modal — rendered in a portal so `position: fixed` is relative to
@@ -935,7 +773,7 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
           die geschweifte Klammer als Objektliteral, und der Build bricht mit
           einem Fehler auf der Zeile danach ab. */}
       {showModal && createPortal((
-        <div className="fixed inset-0 modal-schleier flex items-center justify-center z-[60] px-2 sm:px-4"
+        <div role="dialog" aria-modal="true" aria-label={editingMatchId ? "Spiel bearbeiten" : "Neues Spiel"} className="fixed inset-0 modal-schleier flex items-center justify-center z-[60] px-2 sm:px-4"
              style={{
                paddingTop: 'max(0.5rem, env(safe-area-inset-top, 0px))',
                paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom, 0px))',

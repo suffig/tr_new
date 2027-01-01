@@ -53,7 +53,7 @@ function startZiel() {
 }
 
 function App() {
-  const { user, loading: authLoading, signOut } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   useRealtimeNotifications(); // cross-device push for new matches & transactions
   useKeyboardAvoidance();     // iOS: scroll focused field above the on-screen keyboard
   // QoL: remember the last tab across reloads (PWA re-opens where you left off)
@@ -256,22 +256,13 @@ function App() {
     };
   }, [activeTab, user]);
 
-  const handleLogout = async () => {
-    try {
-      await signOut();
-    } catch (error) {
-      console.error('Logout error:', error);
-    }
-  };
-
   const handleGlobalSearchNavigate = (tab, action) => {
     handleTabChange(tab, action);
     setShowGlobalSearch(false);
   };
 
   const renderTabContent = () => {
-    const showHints = activeTab === 'admin';
-    const props = { onNavigate: handleTabChange, showHints, user };
+    const props = { onNavigate: handleTabChange, user };
     
     // Security check: redirect unauthorized users away from admin tab
     if (activeTab === 'admin' && (!user || user.email !== ADMIN_EMAIL)) {
@@ -294,7 +285,7 @@ function App() {
       case 'abend':
         return <AbendTab viewRequest={viewRequest} {...props} />;
       case 'admin':
-        return <AdminTab onLogout={handleLogout} {...props} />;
+        return <AdminTab viewRequest={viewRequest} {...props} />;
       default:
         return <SpielbetriebTab viewRequest={viewRequest} {...props} />;
     }

@@ -342,12 +342,6 @@ export default function KaderTab({ onNavigate, showHints = false }) { // eslint-
         );
       })()}
 
-      {/* Kader-Management entfernt: Export/Import gibt es im Admin-Bereich
-          unter System (dort auch fuer Spiele und Transaktionen, nicht nur
-          Spieler), und die "Kader-Analyse" war eine Kurzmeldung mit drei
-          Zahlen, die die Marktwert-Ansicht dauerhaft und ausfuehrlicher
-          zeigt. */}
-
       {/* New Feature Modals */}
       {/* Dieselbe Detailansicht wie im Duell.
           Vorher gab es zwei: PlayerDetailModal (Stammdaten + Wechsel) hier,
