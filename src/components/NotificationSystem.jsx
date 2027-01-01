@@ -136,7 +136,7 @@ export default function NotificationSystem({ onNavigate }) {
       case 'system-update':
         return '🔄 System aktualisiert';
       default:
-        return '📢 FIFA Tracker';
+        return '90Proof';
     }
   };
 
@@ -173,7 +173,7 @@ export default function NotificationSystem({ onNavigate }) {
       case 'system-update':
         return data.message || 'Die Anwendung wurde aktualisiert';
       default:
-        return 'Neue Aktivität im FIFA Tracker';
+        return 'Neue Aktivität';
     }
   };
 
@@ -216,6 +216,7 @@ export default function NotificationSystem({ onNavigate }) {
           filterByPlayer: notification.data?.playerName
         });
         break;
+      case 'transaction':
       case 'financial-milestone':
         // Navigate to finances tab
         onNavigate('finances', { 
@@ -228,6 +229,9 @@ export default function NotificationSystem({ onNavigate }) {
         onNavigate('stats', { 
           highlightAchievement: notification.data?.achievementId
         });
+        break;
+      case 'duell-entschieden':
+        onNavigate('abend');
         break;
       default:
         // Default navigation to matches

@@ -42,23 +42,7 @@ const OPTIONAL = [
     wofuer: 'Hält fest, wer die Seite gewechselt hat. Ohne sie reißt der Verlauf an der Saisongrenze ab — der Draft läuft trotzdem.' },
 ];
 
-/**
- * WARUM HIER DER ROHE CLIENT BENUTZT WIRD UND NICHT supabaseDb.
- *
- * supabaseDb.select() faengt Datenbankfehler ab und liefert stattdessen die
- * Demo-Daten zurueck — ohne Fehler im Ergebnis:
- *
- *     if (result.data && !result.error) return result;
- *     else { console.warn('... using fallback data'); }
- *
- * Fuer den normalen Betrieb ist das richtig: die App soll nicht wegen einer
- * hakeligen Verbindung stehenbleiben. Fuer eine PRUEFUNG ist es toedlich —
- * sie haette jede fehlende Tabelle als "vorhanden" gemeldet. Genau der
- * stille Durchlaeufer, der wie ein Ergebnis aussieht.
- *
- * Deshalb die Abfrage direkt am Client, mit head+count: sie holt keine
- * Zeilen, nur die Auskunft, ob die Tabelle ansprechbar ist.
- */
+/** head+count: holt keine Zeilen, nur die Auskunft, ob die Tabelle ansprechbar ist. */
 async function erreichbar(tabelle) {
   try {
     const { error } = await supabase.from(tabelle).select('*', { count: 'exact', head: true });

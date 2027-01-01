@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import Icon from '../../icons/Icon';
-import { supabaseDb } from '../../../utils/supabase';
+import { supabaseDb, oderWirf } from '../../../utils/supabase';
+import { heuteLokal } from '../../../utils/datum';
 import { getTeamDisplay } from '../../../constants/teams';
 
 import { useIchBin } from '../../../hooks/useIchBin';
@@ -43,17 +44,17 @@ export default function OffeneRechnung({ aekFinances, realFinances, onChange }) 
       // offene Rechnung.
       for (const fin of [aekFinances, realFinances]) {
         if (fin?.id != null && (fin.debt || 0) !== 0) {
-          await supabaseDb.update('finances', { debt: 0 }, fin.id);
+          await oderWirf(supabaseDb.update('finances', { debt: 0 }, fin.id));
         }
       }
       // Als Buchung festhalten, damit im Verlauf steht, wann ausgeglichen wurde.
-      await supabaseDb.insert('transactions', {
+      await oderWirf(supabaseDb.insert('transactions', {
         team: r.schuldner,
         type: 'Echtgeld-Ausgleich (bezahlt)',
         amount: 0,
         info: `${euroGanz(r.betrag)} an ${getTeamDisplay(r.glaeubiger)} gezahlt`,
-        date: new Date().toISOString().slice(0, 10),
-      });
+        date: heuteLokal(),
+      }));
       toast.success('Rechnung als beglichen vermerkt');
       onChange?.();
     } catch (e) {

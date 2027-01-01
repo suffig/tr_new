@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { supabase, switchToFallbackMode, usingFallback } from '../utils/supabase';
+import { useState } from 'react';
+import { supabase, usingFallback } from '../utils/supabase';
 import { ErrorHandler, FormValidator } from '../utils/errorHandling';
 // Bewusst aus src/assets/ und nicht aus public/: nur so haengt Vite einen
 // Inhalts-Hash an den Dateinamen. Unter dem festen Pfad /assets/logo-90proof.png
@@ -14,39 +14,8 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
-  const [isDemoMode, setIsDemoMode] = useState(false);
-
-  // Listen for fallback mode activation
-  useEffect(() => {
-    const handleFallbackActivation = () => {
-      setIsDemoMode(true);
-      // Show helpful message
-      setErrors({ 
-        form: 'Demo-Modus aktiviert — beliebige Anmeldedaten genügen für die Vorschau.' 
-      });
-    };
-
-    window.addEventListener('fifa-fallback-activated', handleFallbackActivation);
-    
-    // Check if already in fallback mode
-    const checkFallbackStatus = () => {
-      try {
-        // Demo mode on local dev, or when the real client already fell back
-        // (e.g. Supabase unreachable). No longer depends on a CDN <script>.
-        if (window.location.hostname === 'localhost' || usingFallback) {
-          setIsDemoMode(true);
-        }
-      } catch (error) {
-        console.warn('Error checking fallback status:', error);
-      }
-    };
-    
-    checkFallbackStatus();
-    
-    return () => {
-      window.removeEventListener('fifa-fallback-activated', handleFallbackActivation);
-    };
-  }, []);
+  const [passwortSichtbar, setPasswortSichtbar] = useState(false);
+  const isDemoMode = usingFallback;
 
   const handleAuth = async (e) => {
     e.preventDefault();
@@ -81,54 +50,25 @@ export default function Login() {
         return;
       }
 
-      // Force fallback only when we already know we're offline/demo. Real
-      // production logins fall through to the try/catch below, which switches
-      // to fallback on an actual 'Failed to fetch'. (No CDN <script> check.)
-      if (isDemoMode || usingFallback || window.location.hostname === 'localhost') {
-        await switchToFallbackMode();
-        setIsDemoMode(true);
-      }
-
-      // Use current supabase client for auth
-      let result;
-      try {
-        result = await supabase.auth.signInWithPassword({
-          email: FormValidator.sanitizeInput(formEmail),
-          password: formPassword
-        });
-      } catch (authError) {
-        console.error('Auth operation failed:', authError);
-        
-        // If auth fails, try switching to fallback mode
-        if (authError.message?.includes('Failed to fetch') || 
-            authError.name === 'AuthRetryableFetchError' ||
-            authError.message?.includes('NetworkError')) {
-          await switchToFallbackMode();
-          setIsDemoMode(true);
-          
-          // Retry with fallback
-          result = await supabase.auth.signInWithPassword({
-            email: FormValidator.sanitizeInput(formEmail),
-            password: formPassword
-          });
-        } else {
-          throw authError;
-        }
-      }
-
+      const result = await supabase.auth.signInWithPassword({
+        email: FormValidator.sanitizeInput(formEmail),
+        password: formPassword
+      });
 
       if (result.error) {
         if (result.error.message?.includes('Invalid login credentials')) {
-          setErrors({ form: 'Ungültige Anmeldedaten. Bitte überprüfen Sie E-Mail und Passwort.' });
+          setErrors({ form: 'E-Mail oder Passwort stimmt nicht.' });
         } else if (result.error.message?.includes('Email not confirmed')) {
-          setErrors({ form: 'Bitte bestätigen Sie Ihre E-Mail-Adresse.' });
+          setErrors({ form: 'Bitte bestätige zuerst deine E-Mail-Adresse.' });
         } else if (result.error.message?.includes('User already registered')) {
-          setErrors({ form: 'Diese E-Mail ist bereits registriert. Bitte melden Sie sich an.' });
+          setErrors({ form: 'Diese E-Mail ist bereits registriert. Bitte melde dich an.' });
+        } else if (result.error.name === 'AuthRetryableFetchError' || result.error.message?.includes('fetch')) {
+          setErrors({ form: 'Keine Verbindung zum Server. Prüfe dein Netz und versuche es noch einmal.' });
         } else {
           setErrors({ form: result.error.message });
         }
       } else {
-        // Success - component will unmount when user state changes
+        // Erfolg: die Ansicht wechselt, sobald AuthContext die Person kennt.
       }
     } catch (error) {
       console.error('Auth error:', error);
@@ -172,7 +112,7 @@ export default function Login() {
                   <span className="text-footnote font-medium">Demo-Modus aktiv</span>
                 </div>
                 <p className="text-caption1 text-text-secondary mt-1">
-                  Verwenden Sie beliebige Anmeldedaten um fortzufahren
+                  Beliebige Anmeldedaten genügen, um fortzufahren.
                 </p>
               </div>
             )}
@@ -211,20 +151,29 @@ export default function Login() {
               <label htmlFor="password" className="block text-footnote font-medium text-text-secondary mb-2">
                 Passwort
               </label>
-              <div className="input-container">
+              <div className="input-container relative">
                 <input
                   id="password"
                   name="password"
-                  type="password"
+                  type={passwortSichtbar ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className={`w-full px-4 py-4 bg-bg-tertiary border border-border-light rounded-ios-lg text-body text-text-primary placeholder-text-tertiary form-input-enhanced ${
+                  className={`w-full px-4 py-4 pr-14 bg-bg-tertiary border border-border-light rounded-ios-lg text-body text-text-primary placeholder-text-tertiary form-input-enhanced ${
                     errors.password ? 'border-system-red focus:border-system-red focus:ring-system-red/20' : ''
                   }`}
                   placeholder="Dein Passwort"
                   autoComplete="current-password"
                   required
                 />
+                <button
+                  type="button"
+                  onClick={() => setPasswortSichtbar((v) => !v)}
+                  aria-label={passwortSichtbar ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                  aria-pressed={passwortSichtbar}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center text-text-tertiary hover:text-text-primary"
+                >
+                  <Icon name={passwortSichtbar ? 'eyeOff' : 'eye'} size={20} strokeWidth={2} />
+                </button>
               </div>
               {errors.password && (
                 <p className="text-caption1 text-system-red mt-2 error-message">{errors.password}</p>
@@ -254,7 +203,7 @@ export default function Login() {
                 {loading && (
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                 )}
-                <span>Anmelden</span>
+                <span>{loading ? 'Wird angemeldet…' : 'Anmelden'}</span>
               </div>
             </button>
           </form>

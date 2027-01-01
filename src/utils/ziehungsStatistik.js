@@ -1,3 +1,5 @@
+import { heuteLokal } from './datum';
+
 // Auswertungen zu den Team-Ziehungen und den Spielduellen.
 //
 // Bewusst reine Rechenfunktionen ohne React: so lassen sie sich einzeln lesen
@@ -97,7 +99,7 @@ export function proWoche(pulls, personen, maxWochen = 12) {
 
   const map = new Map();
   for (const p of gueltig) {
-    const key = wochenStart(p.ts).toISOString().slice(0, 10);
+    const key = heuteLokal(wochenStart(p.ts));
     if (!map.has(key)) map.set(key, Object.fromEntries(personen.map((x) => [x, 0])));
     const e = map.get(key);
     if (e[p.person] != null) e[p.person]++;
@@ -107,7 +109,7 @@ export function proWoche(pulls, personen, maxWochen = 12) {
   const erste = wochenStart(gueltig[0].ts);
   const reihe = [];
   for (let d = new Date(letzte); d >= erste && reihe.length < maxWochen; d.setDate(d.getDate() - 7)) {
-    const key = d.toISOString().slice(0, 10);
+    const key = heuteLokal(d);
     const e = map.get(key) || Object.fromEntries(personen.map((x) => [x, 0]));
     reihe.unshift({
       woche: key,

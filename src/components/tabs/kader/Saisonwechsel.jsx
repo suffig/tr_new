@@ -6,7 +6,8 @@ import TeamLogo from '../../TeamLogo';
 import LoadingSpinner from '../../LoadingSpinner';
 import SaisonDraft from './SaisonDraft';
 import { useSupabaseQuery } from '../../../hooks/useSupabase';
-import { supabaseDb } from '../../../utils/supabase';
+import { supabaseDb, oderWirf } from '../../../utils/supabase';
+import { finanzZeile } from '../../../services/buchung';
 import { getCurrentFifaVersion } from '../../../utils/fifaVersionManager';
 import { getTeamDisplay } from '../../../constants/teams';
 import { WAPPEN, wappenPfad } from '../../../constants/wappenKatalog';
@@ -189,12 +190,9 @@ function Abschluss({ stand, version, onAktualisieren, onWeiter }) {
       // anderen Seite waere sonst gleich die naechste offene Rechnung.
       const konten = ['AEK', 'Real'];
       for (const team of konten) {
-        const { data } = await supabaseDb.select('finances', '*', {
-          eq: { team, fifa_version: version }, skipFifaFilter: true,
-        });
-        const f = (data || [])[0];
+        const f = await finanzZeile(team, version);
         if (f?.id != null && (f.debt || 0) !== 0) {
-          await supabaseDb.update('finances', { debt: 0 }, f.id);
+          await oderWirf(supabaseDb.update('finances', { debt: 0 }, f.id));
         }
       }
       toast.success('Rechnung beglichen.');

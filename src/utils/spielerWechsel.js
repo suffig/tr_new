@@ -19,6 +19,7 @@
  */
 
 import { supabaseDb } from './supabase';
+import { buche } from '../services/buchung';
 import { nameKey } from './playerIdentity';
 
 const TABELLE = 'spieler_wechsel';
@@ -257,13 +258,13 @@ export async function wechselBuchen({ name, von, nach, betragEuro, datum, fifaVe
   const buchungen = [];
   const gekappt = [];
   for (const zeile of zeilen) {
-    const { data, error } = await supabaseDb.insert('transactions', zeile);
-    if (error) return { buchungen, gekappt, fehler: error };
-    buchungen.push(data);
-
-    const { gekappt: k, fehler } = await kontoAendern(zeile.team, zeile.amount);
-    if (fehler) return { buchungen, gekappt, fehler };
-    if (k > 0) gekappt.push({ team: zeile.team, betrag: k });
+    try {
+      const { buchung, gekappt: k } = await buche(zeile);
+      buchungen.push(buchung);
+      if (k > 0) gekappt.push({ team: zeile.team, betrag: k });
+    } catch (fehler) {
+      return { buchungen, gekappt, fehler };
+    }
   }
   return { buchungen, gekappt, fehler: null };
 }
@@ -294,29 +295,6 @@ export function buchungenFuer({ name, von, nach, betragEuro, datum, fifaVersion 
   if (nach === 'AEK' || nach === 'Real') zeilen.push(zeile(nach, 'Spielerkauf', -betrag));
   if (von === 'AEK' || von === 'Real')  zeilen.push(zeile(von, 'Spielerverkauf', betrag));
   return zeilen;
-}
-
-/**
- * Kontostand um `delta` verschieben. Gibt zurück, wie viel davon an der
- * Nulllinie verloren ging.
- */
-async function kontoAendern(team, delta) {
-  const { data, error } = await supabaseDb.select('finances', '*', { eq: { team } });
-  if (error) return { gekappt: 0, fehler: error };
-  const konto = (data && data[0]) || null;
-  const alt = Number(konto?.balance) || 0;
-  const roh = alt + delta;
-  const neu = Math.max(0, roh);
-  const gekappt = neu - roh;          // > 0 heisst: es wurde abgefangen
-
-  if (konto?.id != null) {
-    const { error: e } = await supabaseDb.update('finances', { balance: neu }, konto.id);
-    if (e) return { gekappt, fehler: e };
-  } else {
-    const { error: e } = await supabaseDb.insert('finances', { team, balance: neu, debt: 0 });
-    if (e) return { gekappt, fehler: e };
-  }
-  return { gekappt, fehler: null };
 }
 
 /**

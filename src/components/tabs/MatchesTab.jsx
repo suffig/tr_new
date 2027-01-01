@@ -5,6 +5,7 @@ import LoadingSpinner from '../LoadingSpinner';
 import HorizontalNavigation from '../HorizontalNavigation';
 import TeamLogo from '../TeamLogo';
 import { getTeamDisplay, getTeamShort } from '../../constants/teams';
+import { heuteLokal } from '../../utils/datum';
 import { checkMilestones } from '../../utils/milestoneAlerts';
 import SaisonZeitstrahl from './matches/SaisonZeitstrahl';
 import toast from 'react-hot-toast';
@@ -73,7 +74,7 @@ export default function MatchesTab({ onNavigate }) {
       default:
         return null;
     }
-    return now.toISOString().split('T')[0];
+    return heuteLokal(now);
   };
 
   // Filter matches based on current settings

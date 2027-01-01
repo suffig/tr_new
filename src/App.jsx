@@ -1,4 +1,4 @@
-﻿import { useState, Suspense, lazy, useEffect, useRef } from 'react';
+import { useState, Suspense, lazy, useEffect, useRef } from 'react';
 import * as React from 'react';
 import { getVisibleTabs, ADMIN_EMAIL, resolveTab } from './constants/navigation.js';
 import toast, { Toaster } from 'react-hot-toast';
@@ -8,7 +8,10 @@ import { useKeyboardAvoidance } from './hooks/useKeyboardAvoidance.js';
 import { usePullToRefresh } from './hooks/usePullToRefresh.js';
 import { hydrateFifaVersionsFromDB } from './utils/fifaVersionsSync.js';
 import { onAbendFehler, synchronisiere } from './utils/abende.js';
-import { OfflineIndicator } from './hooks/useOfflineManager.jsx';
+import { usingFallback } from './utils/supabase.js';
+import { heuteLokal } from './utils/datum.js';
+import Verbindungshinweis from './components/Verbindungshinweis';
+import Fehlergrenze from './components/Fehlergrenze';
 import { ThemeProvider } from './contexts/ThemeContext';
 import Login from './components/Login';
 import Header from './components/Header';
@@ -51,7 +54,6 @@ function App() {
   useKeyboardAvoidance();     // iOS: scroll focused field above the on-screen keyboard
   // QoL: remember the last tab across reloads (PWA re-opens where you left off)
   const [activeTab, setActiveTab] = useState(() => startZiel().tab);
-  const [isDemoMode, setIsDemoMode] = useState(false);
   // Gewuenschte Unteransicht eines Sammel-Tabs (aus alten Tab-Namen abgeleitet).
   // Mit Zaehler, weil dieselbe Ansicht zweimal hintereinander angefordert werden
   // kann: wer im Bereich "Spiele" gerade auf Kader steht, zurueck auf Spiele
@@ -122,7 +124,7 @@ function App() {
     try {
       const md = localStorage.getItem('fusta_next_matchday');
       if (!md) return;
-      const today = new Date().toISOString().slice(0, 10);
+      const today = heuteLokal();
       if (md === today && localStorage.getItem('fusta_matchday_notified') !== today) {
         localStorage.setItem('fusta_matchday_notified', today);
         // Kurz verzögert, damit der Toast nicht im Mount-Trubel des App-Starts
@@ -134,19 +136,6 @@ function App() {
         localStorage.removeItem('fusta_next_matchday'); // abgelaufen → aufräumen
       }
     } catch { /* ignore */ }
-  }, [user]);
-
-  // Check if we're in demo mode (event-driven instead of 1s polling)
-  useEffect(() => {
-    const checkDemoMode = () => {
-      const demoMode = user?.user_metadata?.demo_mode ||
-                       localStorage.getItem('supabase.auth.token')?.includes('demo-token');
-      setIsDemoMode(!!demoMode);
-    };
-
-    checkDemoMode();
-    window.addEventListener('fifa-fallback-activated', checkDemoMode);
-    return () => window.removeEventListener('fifa-fallback-activated', checkDemoMode);
   }, [user]);
 
   const handleTabChange = async (rawTab, options = {}) => {
@@ -244,7 +233,7 @@ function App() {
     // (kein Strg+K) und dass man erst in die Verwaltung wechseln musste, um
     // etwas zu finden. Beide Bedingungen sind weg.
     const handleKeyDown = (e) => {
-      if (e.ctrlKey && e.key === 'k') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setShowGlobalSearch(true);
       }
@@ -349,19 +338,14 @@ function App() {
         {/* Header */}
         <Header onNavigate={handleTabChange} />
         
-        {/* Offline Status Indicator - Only show on admin page for authorized users */}
-        {activeTab === 'admin' && user?.email === ADMIN_EMAIL && <OfflineIndicator />}
-        
-        {/* Connection Status Indicator - Only show on admin page for authorized users */}
-        {isDemoMode && activeTab === 'admin' && user?.email === ADMIN_EMAIL && (
-          <div className="bg-system-yellow/20 border-system-yellow/40 text-system-yellow px-4 py-3 text-center" role="alert">
-            <div className="flex items-center justify-center gap-2">
-              <Icon name="warning" size={16} strokeWidth={2.2} />
-              <span className="text-footnote font-medium">Demo-Modus aktiv - Supabase CDN blockiert</span>
-            </div>
-          </div>
+        <Verbindungshinweis />
+
+        {usingFallback && activeTab === 'admin' && (
+          <p className="bg-system-yellow/20 text-text-primary text-footnote px-4 py-2 text-center" role="status">
+            Demo-Modus: nichts hiervon landet in der Datenbank.
+          </p>
         )}
-        
+
         {/* Pull-to-refresh indicator (touch only) */}
         {(pull > 0 || refreshing) && (
           <div className="pointer-events-none fixed left-0 right-0 z-40 flex justify-center"
@@ -398,13 +382,13 @@ function App() {
           {/* In einer Legacy-Saison (FC15) gibt es nur Gesamtzahlen. Ohne diesen
               Hinweis wirken die leeren Bilanz-/Duell-Ansichten wie ein Fehler. */}
           <LegacyHinweis className="mx-4 mt-3" />
-          <Suspense fallback={<LoadingSpinner message="Lade Tab..." />}>
-            <ErrorBoundary>
-              <div key={activeTab} className="tab-transition">
+          <Fehlergrenze key={activeTab}>
+            <Suspense fallback={<LoadingSpinner message="Lade…" />}>
+              <div className="tab-transition">
                 {renderTabContent()}
               </div>
-            </ErrorBoundary>
-          </Suspense>
+            </Suspense>
+          </Fehlergrenze>
         </main>
 
         {/* Scroll-to-top (appears on long pages) */}
@@ -497,52 +481,10 @@ function App() {
         {user && <Schnellerfassung />}
 
         {/* Global Notification System */}
-        <NotificationSystem onNavigate={(tab) => {
-          setActiveTab(tab);
-          // Could add additional navigation logic here if needed
-          // e.g., storing options in state for tab components to use
-        }} />
+        <NotificationSystem onNavigate={handleTabChange} />
       </div>
     </ThemeProvider>
   );
-}
-
-// Error Boundary Component
-function ErrorBoundary({ children }) {
-  const [hasError, setHasError] = React.useState(false);
-
-  React.useEffect(() => {
-    const handleError = (event) => {
-      console.error('Global error caught:', event.error);
-      setHasError(true);
-    };
-
-    window.addEventListener('error', handleError);
-    return () => window.removeEventListener('error', handleError);
-  }, []);
-
-  if (hasError) {
-    return (
-      <div className="flex items-center justify-center min-h-[50vh] p-4">
-        <div className="alert alert-error max-w-md text-center">
-          <div className="mb-4 flex justify-center" aria-hidden="true"><Icon name="warning" size={34} strokeWidth={1.8} /></div>
-          <h3 className="text-lg font-semibold mb-2">Etwas ist schiefgelaufen</h3>
-          <p className="text-sm mb-4">
-            Ein unerwarteter Fehler ist aufgetreten. Bitte laden Sie die Seite neu.
-          </p>
-          <button 
-            onClick={() => window.location.reload()}
-            className="btn-primary"
-            aria-label="Seite neu laden"
-          >
-            Seite neu laden
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  return children;
 }
 
 export default App;

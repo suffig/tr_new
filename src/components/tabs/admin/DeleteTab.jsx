@@ -3,6 +3,7 @@ import Icon from '../../icons/Icon';
 import { useSupabaseQuery, useSupabaseMutation } from '../../../hooks/useSupabase';
 import { TEAMS, getTeamDisplay } from '../../../constants/teams';
 import { deleteMatch } from '../../../services/matchService';
+import { loescheBuchung } from '../../../services/buchung';
 import LoadingSpinner from '../../LoadingSpinner';
 import toast from 'react-hot-toast';
 
@@ -29,7 +30,6 @@ export default function DeleteTab() {
   // Mutations
   const { remove: removePlayer } = useSupabaseMutation('players');
   const { remove: removeBan } = useSupabaseMutation('bans');
-  const { remove: removeTransaction } = useSupabaseMutation('transactions');
 
   const sections = [
     { id: 'players', label: 'Spieler löschen', icon: 'users' },
@@ -78,7 +78,7 @@ export default function DeleteTab() {
       return count + (transactions?.filter(t => t.match_id === match.id).length || 0);
     }, 0);
 
-    let confirmMessage = `Sind Sie sicher, dass Sie ${selectedMatches.size} ausgewählte Spiele löschen möchten?`;
+    let confirmMessage = `${selectedMatches.size} ausgewählte Spiele wirklich löschen?`;
     if (totalTransactions > 0) {
       confirmMessage += `\n\nAchtung: ${totalTransactions} zugehörige Transaktion(en) werden ebenfalls gelöscht.`;
     }
@@ -165,7 +165,7 @@ export default function DeleteTab() {
   const handleDeletePlayer = async (player) => {
     const relatedBans = bans?.filter(ban => ban.player_id === player.id || ban.player_name === player.name) || [];
     
-    let confirmMessage = `Sind Sie sicher, dass Sie ${player.name} (${player.team}) löschen möchten?`;
+    let confirmMessage = `${player.name} (${getTeamDisplay(player.team)}) wirklich löschen?`;
     if (relatedBans.length > 0) {
       confirmMessage += `\n\nAchtung: ${relatedBans.length} zugehörige Sperre(n) werden ebenfalls gelöscht.`;
     }
@@ -195,7 +195,7 @@ export default function DeleteTab() {
     const relatedTransactions = transactions?.filter(t => t.match_id === match.id) || [];
     const matchResult = `${getTeamDisplay('AEK')} ${match.goalsa || 0} - ${match.goalsb || 0} ${getTeamDisplay('Real')}`;
     
-    let confirmMessage = `Sind Sie sicher, dass Sie das Spiel vom ${new Date(match.date).toLocaleDateString('de-DE')} (${matchResult}) löschen möchten?`;
+    let confirmMessage = `Das Spiel vom ${new Date(match.date).toLocaleDateString('de-DE')} (${matchResult}) wirklich löschen?`;
     if (relatedTransactions.length > 0) {
       confirmMessage += `\n\nAchtung: ${relatedTransactions.length} zugehörige Transaktion(en) werden ebenfalls gelöscht.`;
     }
@@ -234,7 +234,7 @@ export default function DeleteTab() {
       } else if (error.message.includes('Invalid match ID')) {
         errorMessage += `Ungültige Spiel-ID: ${match.id}`;
       } else if (error.message.includes('fetch failed') || error.message.includes('network')) {
-        errorMessage += 'Netzwerkfehler. Bitte überprüfen Sie Ihre Internetverbindung.';
+        errorMessage += 'Netzwerkfehler. Prüfe dein Netz.';
       } else {
         errorMessage += error.message;
       }
@@ -250,7 +250,7 @@ export default function DeleteTab() {
       players.find(p => p.id === ban.player_id)?.name : 'Unbekannter Spieler');
     const remaining = Math.max(0, (ban.totalgames || 0) - (ban.matchesserved || 0));
     
-    let confirmMessage = `Sind Sie sicher, dass Sie die Sperre für ${playerName} löschen möchten?`;
+    let confirmMessage = `Die Sperre für ${playerName} wirklich löschen?`;
     confirmMessage += `\nSperrtyp: ${ban.type}`;
     if (remaining > 0) {
       confirmMessage += `\nNoch ${remaining} Spiel(e) verbleibend`;
@@ -280,8 +280,9 @@ export default function DeleteTab() {
     const matchContext = transaction.match_id && matches ? 
       matches.find(m => m.id === transaction.match_id) : null;
     
-    let confirmMessage = `Sind Sie sicher, dass Sie die Transaktion "${transaction.type}" löschen möchten?`;
-    confirmMessage += `\nBetrag: ${transaction.amount > 0 ? '+' : ''}${transaction.amount}M € (${transaction.team})`;
+    let confirmMessage = `Die Buchung „${transaction.type}“ wirklich löschen?`;
+    confirmMessage += `\nBetrag: ${transaction.amount > 0 ? '+' : ''}${Number(transaction.amount).toLocaleString('de-DE')} € (${getTeamDisplay(transaction.team)})`;
+    confirmMessage += '\nDas Konto wird entsprechend zurückgerechnet.';
     if (transaction.date) {
       confirmMessage += `\nDatum: ${new Date(transaction.date).toLocaleDateString('de-DE')}`;
     }
@@ -296,7 +297,7 @@ export default function DeleteTab() {
     
     setLoading(true);
     try {
-      await removeTransaction(transaction.id);
+      await loescheBuchung(transaction);
       window.dispatchEvent(new CustomEvent('fusta-refresh'));
       toast.success('Transaktion erfolgreich gelöscht');
       refetchTransactions();
@@ -567,7 +568,7 @@ export default function DeleteTab() {
                 <h4 className="karten-titel">{transaction.type}</h4>
                 <p className="text-sm text-text-muted">
                   <span className={transaction.amount > 0 ? 'text-system-green' : 'text-system-red'}>
-                    {transaction.amount > 0 ? '+' : ''}{transaction.amount}M €
+                    {transaction.amount > 0 ? '+' : ''}{Number(transaction.amount).toLocaleString('de-DE')} €
                   </span>
                   {transaction.date && (
                     <span className="ml-2">• {new Date(transaction.date).toLocaleDateString('de-DE')}</span>

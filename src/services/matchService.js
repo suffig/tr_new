@@ -7,46 +7,9 @@
 // A previous version passed filter objects directly (e.g. { team: 'AEK' }) —
 // those filters were silently dropped / matched nothing, so edits & deletions
 // reversed finances against wrong data or not at all. Do not regress this.
-import { supabaseDb } from '../utils/supabase';
-
-/** Types that live on `finances.debt` (everything else affects `balance`). */
-const DEBT_TYPES = ['Echtgeld-Ausgleich', 'Echtgeld-Ausgleich (getilgt)'];
-
-/**
- * Fetch a single finance row for a team, preferring the match's FIFA version.
- * Deleting an FC25 match while the app runs FC26 must reverse money in the
- * FC25 finances — never in the currently active version's bucket.
- */
-async function getFinanceRow(team, version) {
-  if (version) {
-    const r = await supabaseDb.select('finances', '*', {
-      eq: { team, fifa_version: version }, skipFifaFilter: true,
-    });
-    if (!r.error && r.data && r.data.length > 0) return r.data[0];
-  }
-  const { data, error } = await supabaseDb.select('finances', '*', { eq: { team } });
-  if (error || !data || data.length === 0) return null;
-  return data[0];
-}
-
-/** Reverse one transaction from the team's finances (clamped at 0). */
-async function reverseTransaction(trans, version) {
-  const fin = await getFinanceRow(trans.team, version);
-  if (!fin) {
-    console.warn(`No finance row for team ${trans.team} — cannot reverse ${trans.type}`);
-    return;
-  }
-  if (DEBT_TYPES.includes(trans.type)) {
-    // 'Echtgeld-Ausgleich' added +amount to the loser's debt;
-    // '(getilgt)' reduced the winner's debt by |amount| (amount is negative).
-    // Reversal for both: debt_new = debt - amount, clamped ≥ 0.
-    const newDebt = Math.max(0, (fin.debt || 0) - trans.amount);
-    await supabaseDb.update('finances', { debt: newDebt }, fin.id);
-  } else {
-    const newBalance = Math.max(0, (fin.balance || 0) - trans.amount);
-    await supabaseDb.update('finances', { balance: newBalance }, fin.id);
-  }
-}
+import { supabaseDb, oderWirf } from '../utils/supabase';
+import { wirkungDerBuchungen } from '../utils/spielBuchung';
+import { verschiebeKonto } from './buchung';
 
 /**
  * Comprehensive match deletion with financial + stats reversal.
@@ -84,7 +47,7 @@ export async function deleteMatch(id) {
   }
   const match = matchRows[0];
   // All reversals target the MATCH's season, not the currently active one.
-  const matchVersion = match.fifa_version || null;
+  const matchVersion = match.fifa_version || 'FC25';
 
   // --- 2. Load this match's transactions ---------------------------------
   const { data: transRows, error: transError } = await supabaseDb.select(
@@ -94,32 +57,27 @@ export async function deleteMatch(id) {
   );
   if (transError) throw transError;
   const matchTransactions = transRows || [];
-  console.log(`deleteMatch(${matchId}): reversing ${matchTransactions.length} transactions`);
 
-  // --- 3. Reverse financial effects --------------------------------------
-  const prizeReversedFor = new Set();
-  for (const trans of matchTransactions) {
-    await reverseTransaction(trans, trans.fifa_version || matchVersion);
-    if (trans.type === 'Preisgeld') prizeReversedFor.add(trans.team);
-  }
-
-  // Fallback ONLY when no Preisgeld transaction was recorded for a team
-  // (e.g. legacy rows). Unconditional double-reversal was a bug.
-  if (!prizeReversedFor.has('AEK') && typeof match.prizeaek === 'number' && match.prizeaek !== 0) {
-    await reverseTransaction({ team: 'AEK', type: 'Preisgeld', amount: match.prizeaek }, matchVersion);
-  }
-  if (!prizeReversedFor.has('Real') && typeof match.prizereal === 'number' && match.prizereal !== 0) {
-    await reverseTransaction({ team: 'Real', type: 'Preisgeld', amount: match.prizereal }, matchVersion);
-  }
+  // --- 3. Was das Spiel an den Konten geaendert hat -----------------------
+  // Ohne Preisgeld-Buchung (Altbestand) zaehlt, was am Spiel selbst steht.
+  const ohneBuchung = [['AEK', match.prizeaek], ['Real', match.prizereal]]
+    .filter(([team, preis]) => preis && !matchTransactions.some((t) => t.team === team && t.type === 'Preisgeld'))
+    .map(([team, preis]) => ({ team, type: 'Preisgeld', amount: preis }));
+  const wirkung = wirkungDerBuchungen([...matchTransactions, ...ohneBuchung]);
 
   // --- 4. Delete the transactions (by their real row ids) -----------------
   for (const trans of matchTransactions) {
     const { error: delError } = await supabaseDb.delete('transactions', trans.id);
     if (delError) throw delError;
   }
-  const { data: remaining } = await supabaseDb.select('transactions', 'id', { eq: { match_id: matchId }, skipFifaFilter: true });
+  const remaining = await oderWirf(supabaseDb.select('transactions', 'id', { eq: { match_id: matchId }, skipFifaFilter: true }));
   if (remaining && remaining.length > 0) {
     throw new Error(`Transaction deletion incomplete: ${remaining.length} rows remain for match ${matchId}`);
+  }
+
+  for (const team of ['AEK', 'Real']) {
+    // verschiebeKonto legt keine Zeile fuer nichts an: bei 0/0 tut es nichts.
+    await verschiebeKonto(team, { balance: -wirkung[team].balance, debt: -wirkung[team].debt }, matchVersion);
   }
 
   // --- 5. Subtract player goals (own goals are never player stats) --------
@@ -160,7 +118,7 @@ export async function deleteMatch(id) {
         continue;
       }
       const newGoals = Math.max(0, (player.goals || 0) - count);
-      await supabaseDb.update('players', { goals: newGoals }, player.id);
+      await oderWirf(supabaseDb.update('players', { goals: newGoals }, player.id));
     }
   };
   await removeGoals(match.goalslista, 'AEK');
@@ -193,7 +151,7 @@ export async function deleteMatch(id) {
         (s) => (s.fifa_version || 'FC25') === (matchVersion || 'FC25')
       );
       if (sds) {
-        await supabaseDb.update('spieler_des_spiels', { count: Math.max(0, (sds.count || 0) - 1) }, sds.id);
+        await oderWirf(supabaseDb.update('spieler_des_spiels', { count: Math.max(0, (sds.count || 0) - 1) }, sds.id));
       } else if (sdsRows && sdsRows.length > 0) {
         console.warn(
           `SdS ${match.manofthematch} (${sdsTeam}) hat keine Zeile in ${matchVersion || 'FC25'} — nicht zurueckgerechnet`
@@ -209,8 +167,6 @@ export async function deleteMatch(id) {
   if (still && still.length > 0) {
     throw new Error(`Match deletion failed: match ${matchId} still exists`);
   }
-
-  console.log(`✅ deleteMatch(${matchId}) complete — transactions, finances, goals, SdS reversed`);
 
   // Keep open views (Finanzen, Duell, Stats) in sync without a tab switch.
   try { window.dispatchEvent(new CustomEvent('fusta-refresh')); } catch { /* no window */ }

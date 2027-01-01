@@ -1,56 +1,71 @@
-import { useState, useEffect, useCallback } from 'react';
-import { supabaseDb } from '../utils/supabase';
-import { ErrorHandler } from '../utils/errorHandling';
+import { useState, useEffect, useCallback, useRef, useId } from 'react';
+import { supabaseDb, tabelleFehlt, usingFallback } from '../utils/supabase';
+import { getCurrentFifaVersion, shouldFilterByFifaVersion } from '../utils/fifaVersionManager';
+import { holeZwischenstand, merkeZwischenstand, meldeAusfall, meldeErfolg } from '../utils/zwischenstand';
 
 export function useSupabaseQuery(table, query = '*', options = {}, dependencies = []) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const abfrage = useId();
+  const optionen = JSON.stringify(options);
+  const abhaengig = JSON.stringify(dependencies);
+
+  // Nur die juengste Antwort zaehlt. Wer schnell zwischen zwei Saisons
+  // wechselt, bekam sonst die Zahlen der langsameren Abfrage zu sehen.
+  const laufNr = useRef(0);
+  const gezeigt = useRef({ schluessel: null, ts: null });
 
   const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const result = await supabaseDb.select(table, query, options);
-      
-      // In demo mode, prioritize data over errors
-      if (result.data && result.data.length > 0) {
-        setData(result.data);
-      } else if (result.error) {
-        throw result.error;
-      } else {
-        setData(result.data || []);
+    const opt = JSON.parse(optionen);
+    const nr = ++laufNr.current;
+    const saison = shouldFilterByFifaVersion(table) && !opt.skipFifaFilter ? getCurrentFifaVersion() : '';
+    const schluessel = [table, query, optionen, abhaengig, saison].join('|');
+
+    // Beim Auffrischen derselben Daten bleibt die Ansicht stehen, statt kurz
+    // durch einen Ladekreis ersetzt zu werden und die Scrollposition zu verlieren.
+    if (gezeigt.current.schluessel !== schluessel) setLoading(true);
+    setError(null);
+
+    const { data: zeilen, error: fehler } = await supabaseDb.select(table, query, opt);
+    if (nr !== laufNr.current) return;
+
+    if (!fehler) {
+      gezeigt.current = { schluessel, ts: Date.now() };
+      setData(zeilen || []);
+      meldeErfolg(abfrage);
+      if (!usingFallback) merkeZwischenstand(schluessel, zeilen || []);
+    } else {
+      console.error(`Laden von ${table}:`, fehler);
+      if (gezeigt.current.schluessel !== schluessel) {
+        const alt = tabelleFehlt(fehler) ? null : await holeZwischenstand(schluessel);
+        if (nr !== laufNr.current) return;
+        gezeigt.current = { schluessel: alt ? schluessel : null, ts: alt?.ts ?? null };
+        setData(alt?.daten ?? []);
       }
-    } catch (err) {
-      setError(err);
-      // Only show error messages for real failures, not demo mode issues
-      if (!err.message?.includes('Failed to fetch')) {
-        ErrorHandler.handleDatabaseError(err, `Laden von ${table}`);
-      }
-    } finally {
-      setLoading(false);
+      // Solange es etwas zu zeigen gibt, ist das kein Fehler der Ansicht — den
+      // alten Stand nennt der Verbindungshinweis.
+      if (gezeigt.current.schluessel !== schluessel) setError(fehler);
+      // Eine Tabelle, die es nicht gibt, ist kein Ausfall: dann fehlt eine
+      // Migration, und "neu laden" hilft nicht.
+      if (!tabelleFehlt(fehler)) meldeAusfall(abfrage, gezeigt.current.ts);
     }
-  }, [table, query, JSON.stringify(options), ...dependencies]);
+    setLoading(false);
+  }, [table, query, optionen, abhaengig, abfrage]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
-  // Global pull-to-refresh: every query re-fetches when the app broadcasts it.
-  //
-  // 'fifaVersionChanged' haengt bewusst mit dran: die Saison steckt NICHT in
-  // den Abhaengigkeiten von fetchData, sondern wird erst in supabaseDb.select
-  // aus dem localStorage gelesen. Ohne dieses Abo bliebe nach einem
-  // Saisonwechsel jede Ansicht auf den alten Daten stehen — genau deshalb hat
-  // der alte Umschalter die Seite komplett neu geladen.
+  useEffect(() => () => { laufNr.current += 1; meldeErfolg(abfrage); }, [abfrage]);
+
+  // Auffrischen auf Zuruf: nach dem Speichern, beim Herunterziehen, sobald das
+  // Netz wieder da ist — und beim Saisonwechsel, denn die Saison steckt nicht
+  // in den Abhaengigkeiten, sondern wird erst in supabaseDb.select gelesen.
   useEffect(() => {
-    const onGlobalRefresh = () => fetchData();
-    window.addEventListener('fusta-refresh', onGlobalRefresh);
-    window.addEventListener('fifaVersionChanged', onGlobalRefresh);
-    return () => {
-      window.removeEventListener('fusta-refresh', onGlobalRefresh);
-      window.removeEventListener('fifaVersionChanged', onGlobalRefresh);
-    };
+    const wann = ['fusta-refresh', 'fifaVersionChanged', 'online'];
+    wann.forEach((e) => window.addEventListener(e, fetchData));
+    return () => wann.forEach((e) => window.removeEventListener(e, fetchData));
   }, [fetchData]);
 
   const refetch = useCallback(() => {

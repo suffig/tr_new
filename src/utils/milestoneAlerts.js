@@ -1,4 +1,5 @@
 import toast from 'react-hot-toast';
+import { heuteLokal } from './datum';
 import { chronoAsc } from './matchChronology';
 
 // Record + monthly-recap alerts, derived purely from matches.
@@ -59,7 +60,7 @@ function runChecks(matches, names) {
 
   // --- Monats-Recap: einmal beim ersten Öffnen im neuen Monat -------------
   try {
-    const nowMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
+    const nowMonth = heuteLokal().slice(0, 7); // YYYY-MM
     const last = localStorage.getItem(RECAP_KEY);
     if (last && last !== nowMonth) {
       const prev = last; // der Monat, in dem zuletzt geöffnet wurde
