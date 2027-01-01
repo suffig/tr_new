@@ -86,3 +86,49 @@ export function celebrate({ pieces = 28 } = {}) {
   document.body.appendChild(layer);
   window.setTimeout(() => layer.remove(), 1700);
 }
+
+/**
+ * Ein grosser Satz in der Bildschirmmitte, kurz und ohne etwas zu sperren:
+ * Tippen geht durch ihn hindurch. Mehrere Anlaesse zugleich stehen untereinander
+ * in einer Einblendung statt uebereinander. Mit „Bewegung reduzieren" blendet er
+ * nur ein und aus.
+ * @param {{titel: string, zusatz?: string}[]} anlaesse
+ */
+export function feiere(anlaesse) {
+  if (typeof document === 'undefined' || !anlaesse.length) return;
+  document.querySelector('[data-feier]')?.remove();
+  const ruhig = reduceMotion();
+
+  const feld = document.createElement('div');
+  feld.dataset.feier = '';
+  feld.setAttribute('role', 'status');
+  feld.className = 'feier';
+  const kasten = document.createElement('div');
+  kasten.className = 'feier-kasten';
+  for (const { titel, zusatz } of anlaesse.slice(0, 3)) {
+    const t = document.createElement('div');
+    t.className = 'feier-titel';
+    t.textContent = titel;
+    kasten.append(t);
+    if (!zusatz) continue;
+    const z = document.createElement('div');
+    z.className = 'feier-zusatz';
+    z.textContent = zusatz;
+    kasten.append(z);
+  }
+  feld.append(kasten);
+  document.body.append(feld);
+
+  const weg = { opacity: 0, transform: 'scale(0.96)' };
+  const da = { opacity: 1, transform: 'scale(1)' };
+  const dauer = 1900 + 500 * (Math.min(anlaesse.length, 3) - 1);
+  const lauf = kasten.animate?.(ruhig
+    ? [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }]
+    : [{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'scale(1.06)', offset: 0.12 },
+      { ...da, offset: 0.2 }, { ...da, offset: 0.85 }, weg],
+  { duration: dauer, easing: 'ease-out', fill: 'forwards' });
+  if (lauf) lauf.onfinish = () => feld.remove();
+  window.setTimeout(() => feld.remove(), dauer + 200);
+  celebrate({ pieces: 44 });
+  hapticSuccess();
+}

@@ -1,37 +1,41 @@
 import { expect, it } from 'vitest';
-import { LEER, beendeRunde, letztesSpiel, neueRunde, nimmZurueck, trageEin } from '../src/utils/blackjack';
+import { ausAltemZaehler, bilanz, laufende, runden, sitzungen, vorn, vorsprung } from '../src/utils/blackjack';
 
-const spiele = (n, d = LEER) => Array.from({ length: n }).reduce((x) => trageEin(x, 'philip', 5, 'P'), d);
+let uhr = 0;
+const ts = () => new Date(Date.UTC(2027, 0, 1, 20, uhr++)).toISOString();
+const spiel = (person, menge) => ({ art: 'bj', person, menge, ts: ts() });
+const strich = () => ({ art: 'bj', person: 'philip', menge: 0, info: { abrechnung: true }, ts: ts() });
 
-it('der erste Eintrag startet die Runde, der zehnte legt sie ab', () => {
-  expect(spiele(9).currentRound.games).toHaveLength(9);
-  const d = spiele(10);
-  expect(d.rounds).toHaveLength(1);
-  expect(d.rounds[0]).toMatchObject({ gamesCount: 10, philipTotal: 50, alexanderTotal: 0 });
-  expect(d.currentRound).toMatchObject({ active: false, roundNumber: 2 });
+it('zählt nur, was nach der letzten Abrechnung kam, egal in welcher Reihenfolge es ankommt', () => {
+  const l = [spiel('philip', 5), strich(), spiel('alexander', 7.5), spiel('philip', 10), { art: 'bier', person: 'philip', menge: 1, ts: ts() }];
+  const d = laufende([...l].reverse());
+  expect(d).toMatchObject({ anzahl: 2, alexander: 7.5, philip: 10 });
+  expect(vorn(d)).toBe('philip');
+  expect(vorsprung(d)).toBe(-2.5);
 });
-it('Zurücknehmen stellt Konto und Zähler wieder her', () => {
-  const d = nimmZurueck(trageEin(spiele(2), 'alexander', 7.5, 'A'));
-  expect(d.alexander.balance).toBe(0);
-  expect(d.philip.balance).toBe(10);
-  expect(d.gameCounter).toBe(2);
+it('nach dem Abrechnen steht alles auf null, der Verlauf bleibt', () => {
+  const l = [spiel('philip', 5), strich(), strich()];
+  expect(laufende(l)).toMatchObject({ anzahl: 0, alexander: 0, philip: 0 });
+  expect(sitzungen(l)).toHaveLength(1);
 });
-it('Zurücknehmen öffnet die abgelegte Runde, auch wenn die nächste leer läuft', () => {
-  for (const d of [spiele(10), neueRunde(spiele(10))]) {
-    const z = nimmZurueck(d);
-    expect(z.rounds).toHaveLength(0);
-    expect(z.currentRound).toMatchObject({ active: true, roundNumber: 1 });
-    expect(z.currentRound.games).toHaveLength(9);
-    expect(z.philip.balance).toBe(45);
-  }
+it('teilt in Runden zu je zehn Spielen', () => {
+  const r = runden(Array.from({ length: 12 }, () => spiel('philip', 5)));
+  expect(r.map((x) => [x.nr, x.anzahl, x.philip])).toEqual([[1, 10, 50], [2, 2, 10]]);
 });
-it('Unentschieden zählt als Spiel, ändert aber kein Konto', () => {
-  const d = trageEin(LEER, null, 0, 'U');
-  expect(d.gameCounter).toBe(1);
-  expect(nimmZurueck(d).gameCounter).toBe(0);
+it('zieht Bilanz über alle Sitzungen', () => {
+  const l = [spiel('philip', 5), strich(), spiel('alexander', 20), strich(), { ...spiel('alexander', 0), info: { unentschieden: true } }];
+  expect(bilanz(sitzungen(l))).toEqual({ alexander: 1, philip: 1, remis: 1, spiele: 3, saldo: 15 });
+  expect(vorn({ alexander: 0, philip: 0 })).toBe(null);
 });
-it('leere Runde und leerer Zähler bleiben ohne Spuren', () => {
-  expect(beendeRunde(neueRunde(LEER)).rounds).toHaveLength(0);
-  expect(letztesSpiel(LEER)).toBe(null);
-  expect(nimmZurueck(LEER)).toBe(LEER);
+it('übernimmt den alten Zähler hinter die letzte Abrechnung', () => {
+  const alt = {
+    rounds: [{ games: [{ player: 'philip', amount: 5, timestamp: '2026-12-01T20:00:00Z' }] }],
+    currentRound: { games: [{ player: null, amount: 0, timestamp: '2026-12-01T20:05:00Z' }] },
+  };
+  const l = [spiel('alexander', 5), strich()];
+  const neu = ausAltemZaehler(alt, l);
+  expect(neu.map((e) => e.info)).toEqual([null, { unentschieden: true }]);
+  expect(laufende([...l, ...neu])).toMatchObject({ anzahl: 2, philip: 5, alexander: 0 });
+  expect(ausAltemZaehler(alt, [])[0].ts).toBe('2026-12-01T20:00:00.000Z');
+  expect(ausAltemZaehler({}, l)).toEqual([]);
 });

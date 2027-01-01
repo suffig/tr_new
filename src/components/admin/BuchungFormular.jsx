@@ -3,7 +3,8 @@ import ZahlFeld from '../ZahlFeld';
 import { zahl } from '../../utils/zahlen';
 import { markSelfInsert } from '../../utils/selfActivity';
 import { sendePush } from '../../utils/push';
-import { buche } from '../../services/buchung';
+import { meldeEingetragen } from '../rueckgaengig';
+import { buche, loescheBuchung } from '../../services/buchung';
 import { heuteLokal } from '../../utils/datum';
 import { getTeamDisplay } from '../../constants/teams';
 import toast from 'react-hot-toast';
@@ -128,7 +129,15 @@ export default function BuchungFormular({ onClose }) {
       
       // Show success message
       window.dispatchEvent(new CustomEvent('fusta-refresh'));
-      toast.success('Buchung gespeichert');
+      // Ein Wechsel haengt nicht an der Geldbuchung: nur die Haelfte
+      // zurueckzunehmen waere schlimmer als gar nichts anzubieten.
+      if (istWechsel && formData.spieler.trim()) toast.success('Buchung gespeichert');
+      else {
+        meldeEingetragen('Buchung gespeichert', async () => {
+          await loescheBuchung(buchung);
+          window.dispatchEvent(new CustomEvent('fusta-refresh'));
+        }, { duration: 9000 });
+      }
     } catch (error) {
       console.error('Transaction submission error:', error);
       toast.error(error.message || 'Fehler beim Hinzufügen der Transaktion');

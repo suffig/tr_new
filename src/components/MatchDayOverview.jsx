@@ -1,6 +1,7 @@
 ﻿import { useState, useMemo } from 'react';
 import { getTeamDisplay } from '../constants/teams';
 import Icon from './icons/Icon';
+import Spieltagskalender from './Spieltagskalender';
 
 export default function MatchDayOverview({ matches }) {
   const [selectedDate, setSelectedDate] = useState(null);
@@ -10,7 +11,7 @@ export default function MatchDayOverview({ matches }) {
     if (!matches) return {};
     
     return matches.reduce((grouped, match) => {
-      const date = match.date;
+      const date = String(match.date).slice(0, 10);
       if (!grouped[date]) {
         grouped[date] = [];
       }
@@ -18,12 +19,6 @@ export default function MatchDayOverview({ matches }) {
       return grouped;
     }, {});
   }, [matches]);
-
-  // Get unique dates sorted by newest first
-  const matchDates = useMemo(() => {
-    return Object.keys(matchesByDate)
-      .sort((a, b) => new Date(b) - new Date(a));
-  }, [matchesByDate]);
 
   // Calculate interesting stats for a specific date
   const calculateMatchDayStats = (dateMatches) => {
@@ -172,7 +167,7 @@ export default function MatchDayOverview({ matches }) {
     };
   };
 
-  const selectedDateStats = selectedDate ? calculateMatchDayStats(matchesByDate[selectedDate]) : null;
+  const selectedDateStats = matchesByDate[selectedDate] ? calculateMatchDayStats(matchesByDate[selectedDate]) : null;
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
@@ -184,88 +179,11 @@ export default function MatchDayOverview({ matches }) {
     });
   };
 
-  const formatShortDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('de-DE', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric'
-    });
-  };
-
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="modern-card">
-        {/* Kopf wie ueberall sonst in der App: SVG-Icon statt Emoji, und ohne
-            den Untertitel "Detaillierte Analyse pro Spieltag mit interessanten
-            Statistiken" — der beschrieb, was die Ueberschrift schon sagt. */}
-        <div className="flex items-center gap-3 mb-4">
-          <span className="w-9 h-9 rounded-xl bg-system-purple/12 text-system-purple flex items-center justify-center flex-shrink-0">
-            <Icon name="calendar" size={18} strokeWidth={2.1} />
-          </span>
-          <h3 className="karten-titel">Spieltag-Übersicht</h3>
-        </div>
-
-        {/* Date Selector */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
-            Spieltag auswählen ({matchDates.length} verfügbar)
-          </label>
-          <select
-            value={selectedDate || ''}
-            onChange={(e) => setSelectedDate(e.target.value || null)}
-            className="form-input w-full max-w-md"
-          >
-            <option value="">-- Spieltag wählen --</option>
-            {matchDates.map(date => (
-              <option key={date} value={date}>
-                {formatDate(date)} ({matchesByDate[date].length} Spiel{matchesByDate[date].length !== 1 ? 'e' : ''})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Quick Overview of All Match Days */}
-        {!selectedDate && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {matchDates.slice(0, 6).map(date => {
-              const dayStats = calculateMatchDayStats(matchesByDate[date]);
-              return (
-                <div
-                  key={date}
-                  onClick={() => setSelectedDate(date)}
-                  className="p-4 bg-bg-secondary rounded-lg border border-border-light hover:border-system-blue cursor-pointer transition-all duration-200 hover:scale-105"
-                >
-                  <div className="text-sm font-medium text-text-primary mb-2">
-                    {formatShortDate(date)}
-                  </div>
-                  <div className="text-xs text-text-secondary mb-2">
-                    {dayStats.totalMatches} Spiel{dayStats.totalMatches !== 1 ? 'e' : ''}
-                  </div>
-                  <div className="space-y-1 text-xs">
-                    <div className="flex justify-between">
-                      <span className="text-text-secondary">Tore:</span>
-                      <span className="font-medium text-text-primary">{dayStats.totalGoals}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-text-secondary">⌀ pro Spiel:</span>
-                      <span className="font-medium text-text-primary">{dayStats.avgGoalsPerMatch}</span>
-                    </div>
-                    {dayStats.topScorer.player && (
-                      <div className="flex justify-between">
-                        <span className="text-text-secondary">Top:</span>
-                        <span className="font-medium text-fifa-green">
-                          {dayStats.topScorer.player.split(' ').slice(-1)[0]} ({dayStats.topScorer.goals})
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <Spieltagskalender nachTag={matchesByDate} gewaehlt={selectedDate} onWahl={setSelectedDate} />
       </div>
 
       {/* Detailed Selected Date Statistics */}

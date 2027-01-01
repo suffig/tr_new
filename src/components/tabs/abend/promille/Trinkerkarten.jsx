@@ -1,11 +1,12 @@
 import { dez } from '../../../../utils/zahlen';
 import { nuechternUm } from '../../../../utils/promille';
+import { menge, staerke } from '../../../../utils/glas';
 import TeamLogo from '../../../TeamLogo';
 import { TRINKER } from './gemeinsam';
 import PromilleKurve from './PromilleKurve';
 
 export default function Trinkerkarten({
-  pegel, jetzt, beerConsumption, shotConsumption, managers, addBeer, addShot,
+  pegel, jetzt, beerConsumption, shotConsumption, schnaps, glas, managers, addBeer, addShot,
 }) {
   return (
     <div className="space-y-3">
@@ -25,9 +26,9 @@ export default function Trinkerkarten({
             {/* Eintragen */}
             <div className="grid grid-cols-3 gap-2">
               {[
-                { label: 'Bier', unter: '0,5 l', tun: () => addBeer(t.key) },
-                { label: 'Shot', unter: '20 %', tun: () => addShot(t.key, 20) },
-                { label: 'Shot', unter: '40 %', tun: () => addShot(t.key, 40) },
+                { label: 'Bier', unter: `${menge(glas.bier.ml)} · ${staerke(glas.bier.prozent)}`, tun: () => addBeer(t.key) },
+                { label: 'Shot', unter: `${menge(glas.schnaps.ml)} · 20 %`, tun: () => addShot(t.key, 20) },
+                { label: 'Shot', unter: `${menge(glas.schnaps.ml)} · 40 %`, tun: () => addShot(t.key, 40) },
               ].map((k, i) => (
                 <button key={i} onClick={k.tun}
                         className={`py-2.5 rounded-xl font-semibold text-sm transition-transform active:scale-95 ${t.knopf}`}>
@@ -38,13 +39,14 @@ export default function Trinkerkarten({
             </div>
 
             {/* Stand */}
-            <div className="grid grid-cols-3 gap-2 mt-2">
+            <div className="grid grid-cols-4 gap-1.5 mt-2">
               {[
                 ['Biere', beerConsumption[t.key]],
-                ['Shots 20 %', shotConsumption[t.key].shots20],
-                ['Shots 40 %', shotConsumption[t.key].shots40],
+                ['Shot 20 %', shotConsumption[t.key].shots20],
+                ['Shot 40 %', shotConsumption[t.key].shots40],
+                ['Schnaps', schnaps[t.key]],
               ].map(([label, wert]) => (
-                <div key={label} className="panel-gray rounded-xl py-2 text-center">
+                <div key={label} className="panel-gray rounded-xl py-2 text-center min-w-0">
                   <div className="stat-display text-[17px] num-tabular text-text-primary leading-none">{wert}</div>
                   <div className="text-caption2 text-text-tertiary mt-0.5">{label}</div>
                 </div>

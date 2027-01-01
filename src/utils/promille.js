@@ -8,13 +8,27 @@
 const ABBAU_JE_STUNDE = 0.15;
 const VERTEILUNG = 0.7;
 const STUNDE = 3600000;
-/** Gramm Alkohol: 0,5 l mit 5 %, 2 cl mit 20 % bzw. 40 %. */
-const GRAMM = { bier: 500 * 0.05 * 0.789, shot20: 20 * 0.2 * 0.789, shot40: 20 * 0.4 * 0.789 };
+const DICHTE = 0.789; // g je ml Alkohol
+
+/** Was angenommen wird, wenn am Eintrag nichts steht (alles vor Januar 2027). */
+export const GLAS_VORGABE = {
+  bier: { ml: 500, prozent: 5 },
+  shot20: { ml: 20, prozent: 20 },
+  shot40: { ml: 20, prozent: 40 },
+  schnaps: { ml: 20, prozent: 40 },
+};
+
+/** Groesse und Staerke eines Eintrags. */
+export const glasVon = (e) => ({
+  ml: e.info?.ml ?? GLAS_VORGABE[e.art].ml,
+  prozent: e.info?.prozent ?? GLAS_VORGABE[e.art].prozent,
+});
+const gramm = (e) => { const g = glasVon(e); return g.ml * (g.prozent / 100) * DICHTE; };
 
 const zeit = (e) => new Date(e.ts).getTime();
 /** Nur was in die Rechnung eingeht, in der Reihenfolge des Trinkens. */
 export const getraenke = (ereignisse) => ereignisse
-  .filter((e) => GRAMM[e.art] && Number.isFinite(zeit(e)))
+  .filter((e) => GLAS_VORGABE[e.art] && Number.isFinite(zeit(e)))
   .sort((a, b) => zeit(a) - zeit(b));
 
 /** Beginn des Trinkens in Millisekunden, oder null. */
@@ -33,7 +47,7 @@ export function promille(ereignisse, person, gewicht, um = Date.now()) {
     const t = zeit(e);
     if (e.person !== person || t > um) continue;
     baueAb(t);
-    stand += GRAMM[e.art] / (VERTEILUNG * gewicht);
+    stand += gramm(e) / (VERTEILUNG * gewicht);
     zuletzt = t;
   }
   baueAb(um);
@@ -49,3 +63,7 @@ export function zeitpunkte(ereignisse, jetzt = Date.now(), anzahl = 24) {
   if (start == null || jetzt - start < 5 * 60000) return [];
   return Array.from({ length: anzahl }, (_, i) => start + ((jetzt - start) * i) / (anzahl - 1));
 }
+
+/** Der hoechste Stand einer Person. Er liegt immer direkt nach einem Getraenk. */
+export const hoechstwert = (ereignisse, person, gewicht) => Math.max(0,
+  ...getraenke(ereignisse).filter((e) => e.person === person).map((e) => promille(ereignisse, person, gewicht, zeit(e))));

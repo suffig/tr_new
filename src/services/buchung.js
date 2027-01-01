@@ -60,3 +60,31 @@ export async function loescheBuchung(t) {
   pruefe(warnungen);
   return ids[wert];
 }
+
+/**
+ * Ein Betrag, den ein Team dem anderen in echtem Geld schuldet, ohne Spiel
+ * dahinter. Was der Glaeubiger selbst noch schuldet, wird zuerst verrechnet,
+ * genau wie beim Echtgeld-Ausgleich nach einem Spiel.
+ * @param {number} p.betrag ganze Euro
+ * @returns {Promise<object[]>} die Buchungen, fuer „Rueckgaengig"
+ */
+export async function bucheSchuld({ schuldner, betrag, info, date }) {
+  const saison = getCurrentFifaVersion();
+  const glaeubiger = schuldner === 'AEK' ? 'Real' : 'AEK';
+  const { wert, ids, warnungen } = await mitStapel(async (s) => {
+    const [fin] = await s.lies('finances', { team: glaeubiger, fifa_version: saison });
+    const verrechnet = Math.min(Number(fin?.debt) || 0, betrag);
+    const zeilen = [
+      [SCHULD_ARTEN[0], schuldner, betrag - verrechnet],
+      [SCHULD_ARTEN[1], glaeubiger, -verrechnet],
+    ].filter((z) => z[2]);
+    const neu = [];
+    for (const [type, team, amount] of zeilen) {
+      neu.push(s.neu('transactions', { date, type, team, amount, info, match_id: null, fifa_version: saison }));
+      await verschiebeKonto(s, team, { debt: amount }, saison);
+    }
+    return neu;
+  });
+  pruefe(warnungen);
+  return wert.map((z) => ({ ...z, id: ids[z.id] }));
+}

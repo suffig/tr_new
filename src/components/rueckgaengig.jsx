@@ -20,13 +20,34 @@ export async function holeZurueck(ids) {
 export function meldeGeloescht(text, ids) {
   const da = ids.filter((id) => id != null);
   if (!da.length) { toast.success(text); return; }
-  toast((t) => (
+  toast((t) => mitKnopf(text, () => { toast.dismiss(t.id); holeZurueck(da); }), { duration: 9000 });
+}
+
+function mitKnopf(text, zurueck) {
+  return (
     <span className="flex items-center gap-3">
       <span>{text}</span>
       <button type="button" className="min-h-[36px] px-3 rounded-lg bg-bg-tertiary font-semibold text-system-blue flex-shrink-0"
-              onClick={() => { toast.dismiss(t.id); holeZurueck(da); }}>
+              onClick={zurueck}>
         Rückgängig
       </button>
     </span>
-  ), { duration: 9000 });
+  );
+}
+
+/**
+ * Nach einem Eintrag: was eingetragen wurde, und ein Knopf, der es
+ * zuruecknimmt. Immer dieselbe Meldung, sonst stapeln sich bei fuenf
+ * schnellen Tippern fuenf davon.
+ */
+export function meldeEingetragen(text, zurueck, { duration = 6000 } = {}) {
+  const nimmZurueck = async () => {
+    try {
+      await zurueck();
+      toast.success('Zurückgenommen', { id: 'eingetragen', duration: 2000 });
+    } catch (e) {
+      toast.error(`Nicht zurückgenommen: ${e?.message || e}`, { id: 'eingetragen', duration: 7000 });
+    }
+  };
+  toast(mitKnopf(text, nimmZurueck), { id: 'eingetragen', duration });
 }

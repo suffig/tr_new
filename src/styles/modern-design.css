@@ -1334,6 +1334,46 @@ textarea.form-input {
   .zahl-sprung { animation: none; }
 }
 
+/* Kurzer Jubel bei Hattrick, Rekord und Schnapsziel (utils/feedback.js). */
+.feier {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  pointer-events: none;
+}
+
+.feier-kasten {
+  max-width: 22rem;
+  padding: 1.25rem 1.75rem;
+  border-radius: 1.5rem;
+  background: linear-gradient(var(--bg-elevated), var(--bg-elevated)), var(--bg-primary);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+
+.feier-titel {
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.feier-zusatz {
+  margin-top: 0.25rem;
+  font-size: 0.9375rem;
+  color: var(--text-secondary);
+}
+
+.feier-zusatz + .feier-titel,
+.feier-titel + .feier-titel {
+  margin-top: 0.875rem;
+}
+
 /* Schalter: feste Masse. Die Mindestgroesse fuer Tippziele (44px) zog ihn
    sonst zu einem unfoermigen Block auf; die Trefferflaeche liefert ::after. */
 button.schalter {

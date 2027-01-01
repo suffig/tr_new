@@ -15,20 +15,20 @@ import { zahl, dez, dezKurz } from '../../utils/zahlen';
 
 import TeamLogo from '../TeamLogo';
 
-import { promille, trinkbeginn } from '../../utils/promille';
-import { LEER, beendeRunde, letztesSpiel, neueRunde, nimmZurueck, trageEin } from '../../utils/blackjack';
+import { glasVon, hoechstwert, promille, trinkbeginn } from '../../utils/promille';
+import { ladeGlas } from '../../utils/glas';
+import { schnapsZiel, trageGetraenkEin } from '../abendEintrag';
+import { meldeEingetragen } from '../rueckgaengig';
 import PromilleVerlauf from './abend/promille/PromilleVerlauf';
 import { ladeManager } from '../../utils/manager';
-import Kraefteverhaeltnis from '../Kraefteverhaeltnis';
 import HorizontalNavigation from '../HorizontalNavigation';
-import { SEITEN, TRINKER, euro, plusEuro } from './abend/promille/gemeinsam';
-import Spielfortschritt from './abend/promille/Spielfortschritt';
+import { SEITEN, TRINKER } from './abend/promille/gemeinsam';
+import Glaswahl from './abend/promille/Glaswahl';
+import Getraenkeliste from './abend/promille/Getraenkeliste';
 import Trinkerkarten from './abend/promille/Trinkerkarten';
 import Schnapsziel from './abend/promille/Schnapsziel';
 import Sternestand from './abend/promille/Sternestand';
-import BlackjackGewinn from './abend/promille/BlackjackGewinn';
-import BlackjackRunde from './abend/promille/BlackjackRunde';
-import BlackjackUebersicht from './abend/promille/BlackjackUebersicht';
+import Blackjack from './abend/promille/Blackjack';
 
 /** Kleine Zahl neben dem Reiter — bei null gar nichts. */
 const zahlAbzeichen = (n, farbe) => (n > 0
@@ -99,23 +99,9 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
     }
   }, []);
 
-  const [bjTracking, setBjTracking] = useState(LEER);
-
-  // Custom amount inputs for each player
-  const [customAmounts, setCustomAmounts] = useState({
-    alexander: '',
-    philip: ''
-  });
-
-  // State for collapsible buttons (mobile optimization)
-  const [showAdvancedButtons, setShowAdvancedButtons] = useState({
-    alexander: false,
-    philip: false
-  });
-
   // Schnaps-Counter state
   const [schnapsShotsData, setSchnapsShotsData] = useState({
-    target: 18,
+    target: schnapsZiel(),
     alex: 0,
     philip: 0,
     history: []
@@ -148,29 +134,12 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
     // Startzeit und Verlauf standen hier eigens; beides steckt in den Eintraegen.
     for (const k of ['drinkingStartTime', 'drinkEvents']) localStorage.removeItem(k);
 
-    // Das Schnaps-ZIEL ist eine Einstellung, kein Ereignis — es bleibt lokal.
-    try {
-      const ziel = JSON.parse(localStorage.getItem('schnapsZiel') || 'null');
-      if (Number.isFinite(ziel)) setSchnapsShotsData((d) => ({ ...d, target: ziel }));
-    } catch { /* ignore */ }
-
     // Sterne-Zaehler laden (gemeinsame Quelle: utils/sterneCounter)
     // Reihenfolge zaehlt: erst den alten localStorage-Bestand als Ereignisse
     // uebernehmen, DANN mit der Datenbank abgleichen. Die Anzeige selbst zieht
     // ueber useAbendProtokoll nach.
     altenSterneStandUebernehmen();
     synchronisiere();
-
-    // Load BJ tracking data from localStorage
-    const savedBjTracking = localStorage.getItem('bjTracking');
-    if (savedBjTracking) {
-      try {
-        const parsedData = JSON.parse(savedBjTracking);
-        setBjTracking({ ...LEER, ...parsedData });
-      } catch (e) {
-        console.error('Error loading BJ tracking data:', e);
-      }
-    }
 
     // Listen for manager settings changes
     const handleManagerChange = () => {
@@ -189,6 +158,13 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
   // Haengt am Protokoll selbst: ein Duell oder die Schnellerfassung bucht,
   // waehrend dieser Bereich offen ist.
   const protokollStand = useAbendProtokoll();
+  // Solange dieser Bereich offen ist, regelmaessig nachsehen, was das andere
+  // Handy eingetragen hat. Meist ist die Live-Verbindung schneller; fehlt sie,
+  // laufen die Zaehler trotzdem hoechstens 15 Sekunden auseinander.
+  useEffect(() => {
+    const takt = setInterval(() => { if (document.visibilityState === 'visible') synchronisiere(); }, 15000);
+    return () => clearInterval(takt);
+  }, []);
   useEffect(() => {
     // Abgeschlossenes zaehlt nicht mit, steht aber weiter im Rueckblick.
     const log = nurOffene(ladeAbendLokal());
@@ -231,18 +207,10 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
     }
   };
 
-  const addBeer = (person) => {
-    erfasseAbend({ person, art: 'bier' });
-  };
-
-  const addBeerToBoth = () => {
-    erfasseAbend({ person: 'alexander', art: 'bier' });
-    erfasseAbend({ person: 'philip', art: 'bier' });
-  };
-
-  const addShot = (person, alcoholPercent) => {
-    erfasseAbend({ person, art: alcoholPercent === 40 ? 'shot40' : 'shot20' });
-  };
+  const addBeer = (person) => trageGetraenkEin([person], 'bier');
+  const addBeerToBoth = () => trageGetraenkEin(['alexander', 'philip'], 'bier');
+  const addShot = (person, alcoholPercent) => trageGetraenkEin([person], alcoholPercent === 40 ? 'shot40' : 'shot20');
+  const [glas, setGlas] = useState(ladeGlas);
 
   const resetConsumption = () => {
     // Zuruecksetzen heisst jetzt: die Ereignisse zuruecknehmen. Frueher wurde
@@ -259,67 +227,12 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
     return minuten < 60 ? `${minuten} ${minuten === 1 ? 'Minute' : 'Minuten'}` : `${dez(minuten / 60, 1)} Stunden`;
   };
 
-  // New BJ-Tracking functions
-  const saveBjTrackingData = (newData) => {
-    setBjTracking(newData);
-    localStorage.setItem('bjTracking', JSON.stringify(newData));
-  };
-
-  const addToPlayerAccount = (player, amount) => saveBjTrackingData(trageEin(bjTracking, player, amount,
-    `${player === 'alexander' ? managers.aek.name : managers.real.name}: +${euro(amount)}`));
-  const addTieGame = () => saveBjTrackingData(trageEin(bjTracking, null, 0, 'Unentschieden (0 €)'));
-  const startNewRound = () => saveBjTrackingData(neueRunde(bjTracking));
-  const finishCurrentRound = () => saveBjTrackingData(beendeRunde(bjTracking));
-  const undoLastGame = () => saveBjTrackingData(nimmZurueck(bjTracking));
-  const resetBjTracking = () => saveBjTrackingData(LEER);
-
-  /** Abrechnen: Ergebnis zeigen und auf Wunsch von vorn beginnen. */
-  const endBjSession = () => {
-    const d = beendeRunde(bjTracking);
-    saveBjTrackingData(d);
-    const a = d.alexander.balance, p = d.philip.balance;
-    const ergebnis = a === p ? 'Unentschieden' : `${a > p ? managers.aek.name : managers.real.name} gewinnt mit ${euro(Math.abs(a - p))} Vorsprung`;
-    if (window.confirm(`${ergebnis}\n\n${managers.aek.name}: ${euro(a)}\n${managers.real.name}: ${euro(p)}\n`
-      + `${d.gameCounter} ${d.gameCounter === 1 ? 'Spiel' : 'Spiele'} in ${d.rounds.length} ${d.rounds.length === 1 ? 'Runde' : 'Runden'}\n\n`
-      + 'Zähler jetzt auf null setzen?')) resetBjTracking();
-  };
-
-  // Handle custom amount input and submission
-  const handleCustomAmountChange = (player, value) => {
-    setCustomAmounts(prev => ({
-      ...prev,
-      [player]: value
-    }));
-  };
-
-  const addCustomAmount = (player) => {
-    const amount = zahl(customAmounts[player]);
-    if (amount && amount > 0) {
-      addToPlayerAccount(player, amount);
-      // Clear the input after adding
-      setCustomAmounts(prev => ({
-        ...prev,
-        [player]: ''
-      }));
-    }
-  };
-
-  // Toggle advanced buttons for mobile optimization (requirement 2)
-  const toggleAdvancedButtons = (player) => {
-    setShowAdvancedButtons(prev => ({
-      ...prev,
-      [player]: !prev[player]
-    }));
-  };
-
   // ─── Schnaps-Counter ──────────────────────────────────────────────────────
   // Wer trinkt, ist ein Ereignis und liegt in der Datenbank. Das ZIEL ist eine
   // Einstellung und bleibt geraetelokal — es beschreibt den Abend, nicht was
   // passiert ist.
-  const addSchnapShot = (person) => {
-    // Das Ziel begrenzt nichts: wer darueber hinaus trinkt, traegt es auch ein.
-    erfasseAbend({ person: person === 'alex' ? 'alexander' : 'philip', art: 'schnaps' });
-  };
+  // Das Ziel begrenzt nichts: wer darueber hinaus trinkt, traegt es auch ein.
+  const addSchnapShot = (person) => trageGetraenkEin([person === 'alex' ? 'alexander' : 'philip'], 'schnaps');
 
   /** Den letzten Shot dieser Person zuruecknehmen. */
   const undoShot = (person) => {
@@ -349,17 +262,15 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
   // Alexander und Philip verschiedene Zahlen sahen.
   const addSterne = () => {
     const { person, stars } = sterneInput;
-    addSterneEintrag({ person, stars });
+    const { gained, ereignis } = addSterneEintrag({ person, stars });
+    meldeEingetragen(`+${dezKurz(gained)} ★ für ${managers[person === 'alex' ? 'aek' : 'real'].name}`, () => { entferneAbend(ereignis); });
   };
 
   const undoLastSterne = () => removeSterneEintrag(sterneData.history[sterneData.history.length - 1]);
 
   // ─────────────────────────────────────────────────────────────────────────
 
-  const addSchnapShotToBoth = () => {
-    erfasseAbend({ person: 'alexander', art: 'schnaps' });
-    erfasseAbend({ person: 'philip', art: 'schnaps' });
-  };
+  const addSchnapShotToBoth = () => trageGetraenkEin(['alexander', 'philip'], 'schnaps');
   // ─────────────────────────────────────────────────────────────────────────
 
   // Kennzahlen des Abends. Standen vorher als vier fest verdrahtete Ausdruecke
@@ -369,7 +280,11 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
     shotConsumption.alexander.shots20 + shotConsumption.alexander.shots40 +
     shotConsumption.philip.shots20 + shotConsumption.philip.shots40;
   const pegel = Object.fromEntries(TRINKER.map((t) => [t.key, promille(offene, t.key, managers[t.team].weight, jetzt)]));
-  const hoechsterBak = Math.max(...Object.values(pegel));
+  const spitze = Math.max(...TRINKER.map((t) => hoechstwert(offene, t.key, managers[t.team].weight)));
+  const gesamtSchnaps = schnapsShotsData.alex + schnapsShotsData.philip;
+  const liter = offene.filter((e) => e.art === 'bier').reduce((l, e) => l + glasVon(e).ml / 1000, 0);
+  const anzahlen = [[gesamtBiere, 'Bier', 'Biere'], [gesamtShots, 'Shot', 'Shots'], [gesamtSchnaps, 'Schnaps', 'Schnäpse']]
+    .filter(([n]) => n > 0).map(([n, eins, viele]) => `${n} ${n === 1 ? eins : viele}`).join(' · ');
 
   return (
     <div className="p-4 pb-24 mobile-safe-bottom">
@@ -401,9 +316,7 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
                 {seit ? 'Seit ' + getTimeSinceDrinking() : 'Noch nichts getrunken'}
               </div>
               <div className="text-caption2 text-text-tertiary">
-                {gesamtBiere + gesamtShots > 0
-                  ? gesamtBiere + (gesamtBiere === 1 ? ' Bier' : ' Biere') + ' · ' + gesamtShots + (gesamtShots === 1 ? ' Shot' : ' Shots')
-                  : 'Der erste Eintrag startet die Uhr'}
+                {anzahlen || 'Der erste Eintrag startet die Uhr'}
               </div>
             </div>
             <button onClick={addBeerToBoth} className="btn-secondary px-3 flex-shrink-0"
@@ -411,7 +324,7 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
               <Icon name="beer" size={16} strokeWidth={2.2} className="mr-1" />+2
             </button>
             <button
-              onClick={() => { if (window.confirm('Alle Getränke (Bier und Shots) des Abends zurücknehmen?')) resetConsumption(); }}
+              onClick={() => { if (window.confirm('Alle Biere und Shots des Abends zurücknehmen? Der Schnaps-Zähler bleibt.')) resetConsumption(); }}
               className="w-10 h-10 rounded-xl bg-bg-tertiary text-text-secondary flex items-center justify-center flex-shrink-0"
               aria-label="Zurücksetzen" title="Zurücksetzen">
               <Icon name="undo" size={16} strokeWidth={2.2} />
@@ -425,7 +338,7 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
               gruen statt rot eingefaerbt. */}
           <Trinkerkarten
             pegel={pegel} jetzt={jetzt} beerConsumption={beerConsumption} shotConsumption={shotConsumption} managers={managers}
-            addBeer={addBeer} addShot={addShot} />
+            schnaps={{ alexander: schnapsShotsData.alex, philip: schnapsShotsData.philip }} glas={glas} addBeer={addBeer} addShot={addShot} />
 
           {/* Zusammen — die vier Zahlen, die nur fuer den Abend als Ganzes
               gelten. Alles Personenbezogene steht oben. */}
@@ -434,9 +347,9 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
             <div className="grid grid-cols-4 gap-2">
               {[
                 ['Biere', gesamtBiere],
-                ['Liter', dez(gesamtBiere * 0.5, 1)],
-                ['Shots', gesamtShots],
-                ['Höchster', dez(hoechsterBak, 2) + ' ‰'],
+                ['Liter Bier', dezKurz(liter, 2)],
+                ['Kurze', gesamtShots + gesamtSchnaps],
+                ['Höchstwert', dez(spitze, 2) + ' ‰'],
               ].map(([label, wert]) => (
                 <div key={label} className="text-center">
                   <div className="stat-display text-[15px] num-tabular text-text-primary truncate">{wert}</div>
@@ -447,10 +360,11 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
           </div>
 
           <PromilleVerlauf ereignisse={offene} managers={managers} jetzt={jetzt} />
+          <Getraenkeliste ereignisse={offene} managers={managers} />
+          <Glaswahl glas={glas} onGlas={setGlas} />
 
           <p className="mt-3 px-1 text-caption1 text-text-tertiary">
             Grobe Schätzung nach Widmark, kein Maß fürs Autofahren.
-            {schnapsShotsData.alex + schnapsShotsData.philip > 0 && ' Der Schnaps-Zähler ist nicht eingerechnet.'}
           </p>
 
           {showHints && (
@@ -458,7 +372,7 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
               <div className="text-footnote font-semibold text-text-muted mb-2">Wie gerechnet wird</div>
               <ul className="text-caption1 text-text-secondary space-y-1">
                 <li>BAK nach der Widmark-Formel, Abbau 0,15 ‰ je Stunde</li>
-                <li>Bier: 0,5 l mit 5 %, Shot: 2 cl mit 20 % oder 40 %</li>
+                <li>Bier, Shots und Schnaps-Zähler, jedes mit seinem Glas; ohne Angabe 0,5 l mit 5 % und 2 cl mit 40 %</li>
                 <li>Balkenfarbe: grün bis 0,3 ‰, gelb bis 0,5 ‰, orange bis 1,0 ‰, darüber rot</li>
                 <li>Gewichte unter Verwaltung</li>
               </ul>
@@ -596,96 +510,7 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
         );
       })()}
 
-      {/* New BJ-Tracking Section */}
-      {activeSection === 'blackjack' && (
-        <>
-          {/* Ueberschrift und Erklaertext entfernt: "BJ-Tracking System" sagt
-              nichts, was die Reiterbeschriftung nicht schon sagt, und darunter
-              stand ein Changelog ("Neues Design: Separate Buttons …") — eine
-              Notiz darueber, was sich in einer frueheren Fassung geaendert
-              hat, bei jedem Aufruf sichtbar. */}
-
-          {/* Game Counter and Account Balances */}
-                    {/* Ruhige Karte statt vollflaechiger Farbe.
-              Hier lag der Text in derselben Farbe wie die Flaeche darunter —
-              gemessener Kontrastabstand 0, die Ueberschrift war unsichtbar.
-              Bei Gelb unter Orange waren es 55, ebenfalls zu wenig. Jetzt
-              traegt das farbige Icon den Akzent, wie ueberall sonst. */}
-          <div className="modern-card mb-6">
-            <h4 className="karten-titel mb-4 text-system-purple inline-flex items-center gap-2">
-              <Icon name="chart" size={17} strokeWidth={2.2} />Übersicht
-            </h4>
-            
-            {/* Drei Zahlen nebeneinander statt drei Kaesten untereinander. */}
-            <div className="grid grid-cols-3 gap-2">
-              <div className="panel-blue rounded-xl p-3 text-center min-w-0">
-                <div className="text-caption1 font-semibold text-system-blue truncate">{managers.aek.name}</div>
-                <div className="stat-display num-tabular text-[17px] text-text-primary mt-1">{plusEuro(bjTracking.alexander.balance)}</div>
-              </div>
-              <div className="panel-gray rounded-xl p-3 text-center min-w-0">
-                <div className="text-caption1 font-semibold text-text-secondary truncate">Spiele</div>
-                <div className="stat-display num-tabular text-[17px] text-text-primary mt-1">{bjTracking.gameCounter}</div>
-              </div>
-              <div className="panel-red rounded-xl p-3 text-center min-w-0">
-                <div className="text-caption1 font-semibold text-system-red truncate">{managers.real.name}</div>
-                <div className="stat-display num-tabular text-[17px] text-text-primary mt-1">{plusEuro(bjTracking.philip.balance)}</div>
-              </div>
-            </div>
-            {bjTracking.currentRound.active && (
-              <div className="mt-3">
-                <Spielfortschritt currentGames={bjTracking.currentRound.games.length} maxGames={10} />
-              </div>
-            )}
-          </div>
-
-          {/* Main Action Buttons */}
-          <BlackjackGewinn
-            managers={managers} addToPlayerAccount={addToPlayerAccount} toggleAdvancedButtons={toggleAdvancedButtons}
-            showAdvancedButtons={showAdvancedButtons} customAmounts={customAmounts} handleCustomAmountChange={handleCustomAmountChange}
-            addCustomAmount={addCustomAmount} addTieGame={addTieGame} />
-
-          {/* Round Management */}
-          <BlackjackRunde
-            bjTracking={bjTracking} startNewRound={startNewRound} finishCurrentRound={finishCurrentRound}
-            endBjSession={endBjSession} resetBjTracking={resetBjTracking}
-            letztes={letztesSpiel(bjTracking)} undoLastGame={undoLastGame} />
-
-          {/* Rounds Display with Tabs */}
-          {bjTracking.rounds.length > 0 && (
-            <BlackjackUebersicht bjTracking={bjTracking} managers={managers} />
-          )}
-
-          {/* Current Round Games Display */}
-          {bjTracking.currentRound.active && bjTracking.currentRound.games.length > 0 && (
-            <div className="modern-card mb-6">
-              <h4 className="karten-titel mb-4 text-system-orange flex items-center gap-2">
-                Aktuelle Runde {bjTracking.currentRound.roundNumber} — Spiele
-              </h4>
-              
-              <div className="space-y-2 max-h-60 overflow-y-auto">
-                {bjTracking.currentRound.games.map((game) => (
-                  <div key={game.id} className="p-3 bg-bg-elevated rounded-lg border border-system-orange/25 flex justify-between items-center">
-                    <span className="text-sm font-medium text-system-orange">Spiel {game.gameNumber}</span>
-                    <span className="text-sm">{game.description}</span>
-                    <span className="text-xs text-system-orange">
-                      {new Date(game.timestamp).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="modern-card">
-            <h4 className="karten-titel mb-1">Insgesamt verdient</h4>
-            <Kraefteverhaeltnis
-              label="Gesamt-Verdienst"
-              aek={bjTracking.alexander.totalEarnings} real={bjTracking.philip.totalEarnings}
-              anzeige={euro}
-              aekName={managers.aek.name} realName={managers.real.name} />
-          </div>
-        </>
-      )}
+      {activeSection === 'blackjack' && <Blackjack managers={managers} protokollStand={protokollStand} />}
     </div>
   );
 }

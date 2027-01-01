@@ -15,7 +15,7 @@
 // aussen sichtbare Form ({ philip, alex, history }) bleibt gleich, damit die
 // Oberflaechen unveraendert weiterlaufen.
 
-import { ladeLokal, erfasse, entferne } from './abende';
+import { ladeLokal, erfasse, erfasseSofort, entferne } from './abende';
 import { nurOffene } from './abendAbschluss';
 
 const ALT_KEY = 'sterneData'; // nur noch fuer die einmalige Uebernahme
@@ -109,14 +109,14 @@ export function addSterneEintrag({ person, stars, info = null, duell = null }) {
   const gained = gutschriftFuer(stars);
   const app = person === 'alex' ? 'alexander' : (person === 'alexander' ? 'alexander' : 'philip');
 
-  erfasse({
+  const { ereignis } = erfasseSofort({
     person: app,
     art: 'stern',
     menge: gained,
     info: { stars, ...(info ? { text: info } : {}), ...(duell ? { duell } : {}) },
   });
 
-  return { gained };
+  return { gained, ereignis };
 }
 
 /**

@@ -1,61 +1,84 @@
-/** Der Blackjack-Zaehler: reine Rechnung, gespeichert wird im Alkohol-Bereich. */
+/**
+ * Blackjack am Spieleabend: reine Rechnung ueber das gemeinsame Protokoll.
+ *
+ * Jedes Spiel ist ein Ereignis `bj` mit dem gewonnenen Betrag, deshalb zeigen
+ * beide Handys dasselbe. Unentschieden hat den Betrag 0. „Abrechnen" ist ebenfalls ein
+ * Ereignis: es zieht einen Strich, und gezaehlt wird, was danach kommt. Geloescht
+ * wird nichts, sonst gaebe es keinen Verlauf ueber die Abende.
+ */
 export const SPIELE_JE_RUNDE = 10;
 
-export const LEER = {
-  alexander: { balance: 0, totalEarnings: 0 },
-  philip: { balance: 0, totalEarnings: 0 },
-  gameCounter: 0,
-  rounds: [],
-  currentRound: { active: false, roundNumber: 1, games: [], startTime: null },
-};
+const zeit = (e) => new Date(e.ts).getTime() || 0;
+const istStrich = (e) => Boolean(e.info?.abrechnung);
+const rund = (n) => Math.round(n * 100) / 100;
+const summe = (spiele, person) => rund(spiele.filter((e) => e.person === person).reduce((s, e) => s + (Number(e.menge) || 0), 0));
 
-const jetzt = () => new Date().toISOString();
-const summe = (spiele, person) => spiele.filter((g) => g.player === person).reduce((s, g) => s + g.amount, 0);
-const buche = (konto, betrag) => ({ balance: konto.balance + betrag, totalEarnings: konto.totalEarnings + betrag });
+const chronik = (ereignisse) => ereignisse.filter((e) => e.art === 'bj').sort((a, b) => zeit(a) - zeit(b));
 
-export const neueRunde = (d) => ({
-  ...d, currentRound: { active: true, roundNumber: d.rounds.length + 1, games: [], startTime: jetzt() },
+const zusammen = (spiele) => ({
+  spiele, anzahl: spiele.length, alexander: summe(spiele, 'alexander'), philip: summe(spiele, 'philip'),
 });
 
-/** Die laufende Runde ablegen. Eine ohne Spiele verschwindet. */
-export function beendeRunde(d) {
-  const r = d.currentRound;
-  if (!r.active) return d;
-  const rounds = r.games.length ? [...d.rounds, {
-    id: Date.now(), roundNumber: r.roundNumber, games: r.games, startTime: r.startTime, endTime: jetzt(),
-    gamesCount: r.games.length, alexanderTotal: summe(r.games, 'alexander'), philipTotal: summe(r.games, 'philip'),
-  }] : d.rounds;
-  return { ...d, rounds, currentRound: { active: false, roundNumber: rounds.length + 1, games: [], startTime: null } };
+/**
+ * Das Protokoll an den Abrechnungen zerlegt, aelteste zuerst. Das letzte Stueck
+ * ohne Strich laeuft noch. Striche ohne Spiel davor (beide haben zugleich
+ * abgerechnet) fallen weg.
+ */
+export function sitzungen(ereignisse) {
+  const raus = [];
+  let offen = [];
+  for (const e of chronik(ereignisse)) {
+    if (!istStrich(e)) { offen.push(e); continue; }
+    if (offen.length) raus.push({ ...zusammen(offen), strich: e });
+    offen = [];
+  }
+  if (offen.length) raus.push({ ...zusammen(offen), strich: null });
+  return raus;
 }
 
-/** Ein Spiel eintragen; `person` null heisst unentschieden. Nach zehn Spielen endet die Runde. */
-export function trageEin(d, person, betrag, description) {
-  const mit = d.currentRound.active ? d : neueRunde(d);
-  const nr = d.gameCounter + 1;
-  const spiel = { id: `${Date.now()}-${nr}`, gameNumber: nr, player: person, amount: betrag, timestamp: jetzt(), description };
-  const neu = {
-    ...mit,
-    ...(person ? { [person]: buche(d[person], betrag) } : {}),
-    gameCounter: nr,
-    currentRound: { ...mit.currentRound, games: [...mit.currentRound.games, spiel] },
-  };
-  return neu.currentRound.games.length >= SPIELE_JE_RUNDE ? beendeRunde(neu) : neu;
+/** Was seit der letzten Abrechnung gespielt wurde, auch ueber mehrere Abende. */
+export function laufende(ereignisse) {
+  const letzte = sitzungen(ereignisse).at(-1);
+  return letzte && !letzte.strich ? letzte : zusammen([]);
 }
 
-/** Das zuletzt eingetragene Spiel, auch wenn seine Runde schon abgelegt ist. */
-export const letztesSpiel = (d) => d.currentRound.games.at(-1) || d.rounds.at(-1)?.games.at(-1) || null;
+/** Je zehn Spiele eine Runde, die letzte kann unvollstaendig sein. */
+export function runden(spiele) {
+  const raus = [];
+  for (let i = 0; i < spiele.length; i += SPIELE_JE_RUNDE) {
+    raus.push({ nr: raus.length + 1, ...zusammen(spiele.slice(i, i + SPIELE_JE_RUNDE)) });
+  }
+  return raus;
+}
 
-/** Es zuruecknehmen. Lag es in einer abgelegten Runde, laeuft die wieder. */
-export function nimmZurueck(d) {
-  const spiel = letztesSpiel(d);
-  if (!spiel) return d;
-  const offen = d.currentRound.games.length > 0;
-  const runde = offen ? d.currentRound : d.rounds.at(-1);
-  return {
-    ...d,
-    ...(spiel.player ? { [spiel.player]: buche(d[spiel.player], -spiel.amount) } : {}),
-    gameCounter: Math.max(0, d.gameCounter - 1),
-    rounds: offen ? d.rounds : d.rounds.slice(0, -1),
-    currentRound: { active: true, roundNumber: runde.roundNumber, games: runde.games.slice(0, -1), startTime: runde.startTime },
-  };
+/** Vorsprung: positiv fuer Alexander, negativ fuer Philip. */
+export const vorsprung = (s) => rund(s.alexander - s.philip);
+export const vorn = (s) => (vorsprung(s) > 0 ? 'alexander' : vorsprung(s) < 0 ? 'philip' : null);
+
+/** Ueber alle Sitzungen: wer hat wie oft und mit wie viel vorn gelegen? */
+export function bilanz(liste) {
+  const b = { alexander: 0, philip: 0, remis: 0, spiele: 0, saldo: 0 };
+  for (const s of liste) {
+    b[vorn(s) ?? 'remis'] += 1;
+    b.spiele += s.anzahl;
+    b.saldo = rund(b.saldo + vorsprung(s));
+  }
+  return b;
+}
+
+/**
+ * Der Zaehler von frueher (localStorage `bjTracking`) als Liste von Ereignissen.
+ * Liegt danach schon eine Abrechnung, ruecken die Spiele dahinter: sonst
+ * landeten sie in einer Sitzung, die laengst bezahlt ist.
+ */
+export function ausAltemZaehler(alt, ereignisse) {
+  const spiele = [...(alt?.rounds || []).flatMap((r) => r.games || []), ...(alt?.currentRound?.games || [])];
+  const strich = Math.max(0, ...chronik(ereignisse).filter(istStrich).map(zeit));
+  return spiele.map((g, i) => ({
+    art: 'bj',
+    person: g.player || 'alexander',
+    menge: g.player ? Number(g.amount) || 0 : 0,
+    info: g.player ? null : { unentschieden: true },
+    ts: new Date(Math.max(new Date(g.timestamp).getTime() || 0, strich + 1 + i)).toISOString(),
+  }));
 }

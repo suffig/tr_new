@@ -21,6 +21,7 @@ import Teams from './stats/Teams';
 import Trends from './stats/Trends';
 import Ranglisten from './stats/Ranglisten';
 import ToreUeberZeit from './stats/ToreUeberZeit';
+import PegelErgebnis from './stats/PegelErgebnis';
 
 /**
  * Alte Ansichts-Namen auf die fuenf verbliebenen abbilden.
@@ -292,8 +293,12 @@ export default function StatsTab({ onNavigate, showHints = false }) { // eslint-
                 war auf 375px um 38px zu lang — gemessen, nachdem ich ihn
                 selbst eingebaut hatte. */}
             <Aufklappbar titel="Spieltage" icon="calendar" iconKlasse="text-system-blue"
-                         hinweis="Spiele je Abend und ihr Ausgang">
-              <MatchDayOverview matches={matches} />
+                         hinweis="Kalender in der Farbe des Siegers">
+              <MatchDayOverview matches={filteredMatches} />
+            </Aufklappbar>
+            <Aufklappbar titel="Promille und Ergebnis" icon="beer" iconKlasse="text-system-orange"
+                         hinweis="Wer spielt ab welchem Pegel schlechter?">
+              <PegelErgebnis matches={filteredMatches} />
             </Aufklappbar>
           </div>
         );

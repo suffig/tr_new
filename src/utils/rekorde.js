@@ -31,7 +31,8 @@ function schuetzen(m) {
     for (const g of Array.isArray(liste) ? liste : []) {
       const name = typeof g === 'object' && g !== null ? g.player : g;
       const anzahl = typeof g === 'object' && g !== null ? (Number(g.count) || 1) : 1;
-      if (name) raus.push({ name: String(name), anzahl });
+      // Eigentore stehen als „Eigentore_AEK" in der Liste und sind keine Spieler.
+      if (name && !String(name).startsWith('Eigentore_')) raus.push({ name: String(name), anzahl });
     }
   }
   return raus;
@@ -106,4 +107,12 @@ export function rekordeDesSpiels(neu, vorher) {
   }
 
   return raus;
+}
+
+const MEHR = { 3: 'Hattrick', 4: 'Viererpack', 5: 'Fünferpack' };
+
+/** Wer in diesem Spiel drei oder mehr getroffen hat. Eigentore zaehlen nicht. */
+export function hattricks(m) {
+  return schuetzen(m).filter((g) => g.anzahl >= 3)
+    .map((g) => ({ name: g.name, anzahl: g.anzahl, titel: MEHR[g.anzahl] || `${g.anzahl} Tore` }));
 }

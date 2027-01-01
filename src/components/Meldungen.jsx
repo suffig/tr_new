@@ -38,7 +38,8 @@ export default function Meldungen({ ueberLeiste = false }) {
       toastOptions={{
         duration: 4000,
         style: {
-          background: 'var(--bg-elevated)',
+          // bg-elevated ist leicht durchsichtig, der Text darunter schien durch.
+          background: 'linear-gradient(var(--bg-elevated), var(--bg-elevated)), var(--bg-primary)',
           color: 'var(--text-primary)',
           borderRadius: '12px',
           padding: '12px 16px',

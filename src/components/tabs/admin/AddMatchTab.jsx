@@ -1,12 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
-import { rekordeDesSpiels } from '../../../utils/rekorde';
+import { hattricks, rekordeDesSpiels } from '../../../utils/rekorde';
 import { createPortal } from 'react-dom';
 import { useSupabaseQuery } from '../../../hooks/useSupabase';
+import { deleteMatch } from '../../../services/matchService';
+import { meldeEingetragen } from '../../rueckgaengig';
 import { MatchBusinessLogic } from '../../../utils/matchBusinessLogic';
 import toast from 'react-hot-toast';
 import { berechneSpiel } from '../../../utils/spielBuchung';
 import { heuteLokal } from '../../../utils/datum';
-import { hapticSuccess, hapticError, celebrate, hapticLight } from '../../../utils/feedback';
+import { hapticSuccess, hapticError, celebrate, feiere, hapticLight } from '../../../utils/feedback';
 import { meldeNeuesSpiel } from '../../../utils/melden';
 import { alsAuftrag, stelleAn, wartende } from '../../../utils/warteschlange';
 import { aendereEntwuerfe } from '../../../utils/entwuerfe';
@@ -366,12 +368,13 @@ export default function AddMatchTab({ startModus = null, entwurf = null, onBeend
       }
 
       // Show success message with comprehensive feedback
-      toast.success(result.message);
+      const neu = !auftrag.editId;
+      if (neu) meldeEingetragen(result.message, () => deleteMatch(result.matchId, result.sperren), { duration: 10000 });
+      else toast.success(result.message);
       if (result.warnungen.length) {
         toast.error(`Das Spiel steht, aber nicht alles wurde gebucht. Bitte nicht noch einmal eintragen. ${result.warnungen.join(' · ')}`, { duration: 15000 });
       }
       hapticSuccess();
-      celebrate();
 
       // REKORDE MELDEN.
       // recentMatches ist der Stand VOR diesem Spiel — die Abfrage laeuft
@@ -379,22 +382,27 @@ export default function AddMatchTab({ startModus = null, entwurf = null, onBeend
       // braucht die Pruefung: sonst vergliche das Spiel gegen sich selbst.
       // Nur beim NEUEN Eintrag, nicht beim Bearbeiten: eine Korrektur an
       // einem alten Spiel ist kein Ereignis, das man feiern will.
-      if (!editingMatchId) {
+      let anlaesse = [];
+      if (neu) {
         try {
-          const gefallen = rekordeDesSpiels(
-            { date: formData.date, goalsa: formData.goalsa, goalsb: formData.goalsb,
-              goalslista: formData.goalslista, goalslistb: formData.goalslistb },
-            recentMatches || []);
-          // Nacheinander und mit Abstand: vier Meldungen auf einmal
-          // ueberlagern sich zu einem Stapel, den niemand liest.
-          gefallen.slice(0, 3).forEach((r, i) => {
-            setTimeout(() => toast.success(`${r.titel} — ${r.text}`, { duration: 7000 }), 900 + i * 1600);
-          });
+          const spiel = {
+            date: formData.date, goalsa: formData.goalsa, goalsb: formData.goalsb,
+            goalslista: formData.goalslista, goalslistb: formData.goalslistb,
+          };
+          const rekorde = rekordeDesSpiels(spiel, recentMatches || []);
+          anlaesse = [
+            ...rekorde.map((r) => ({ titel: r.titel, zusatz: r.text })),
+            // Wer schon mit seiner Bestleistung dasteht, braucht den Hattrick nicht auch noch.
+            ...hattricks(spiel).filter((h) => !rekorde.some((r) => r.id === `einzel-${h.name}`))
+              .map((h) => ({ titel: h.titel, zusatz: h.name })),
+          ];
         } catch {
           // Eine Jubelmeldung darf das Speichern nicht gefaehrden.
         }
       }
-      
+      if (anlaesse.length) feiere(anlaesse);
+      else celebrate();
+
       if (!auftrag.editId) meldeNeuesSpiel(auftrag, result.matchId);
       // Eingebettet: der Aufrufer haengt uns aus. Ohne diese Meldung tat der
       // naechste Tipp auf "Spiel eintragen" gar nichts.

@@ -8,6 +8,8 @@ import { Sterne } from './teams/Sterne';
 import { fmtSterne as fmtRating, STERNE_STUFEN as RATING_TIERS } from '../../utils/fc26Catalog';
 import { useKatalog } from '../../hooks/useKatalog';
 import { STERNE_PERSON_KEY, addSterneEintrag } from '../../utils/sterneCounter';
+import { entferne } from '../../utils/abende';
+import { meldeEingetragen } from '../rueckgaengig';
 import {
   loadPulls, countsInWindow, addPull, removeLatestPull, clearPerson,
   windowStart, TIME_WINDOWS,
@@ -110,6 +112,7 @@ export default function TeamTrackerTab() {
   const duellEintragen = ({ teams, sieger }) => {
     // Bewusst außerhalb eines State-Updaters — addPull schreibt in localStorage
     // und in die Datenbank (siehe Kommentar bei change()).
+    let sterne = null;
     let next = addPull(pulls, 'alexander', teams.alexander);
     next = addPull(next, 'philip', teams.philip);
     setPulls(next);
@@ -135,15 +138,22 @@ export default function TeamTrackerTab() {
         },
       });
       gutschrift = res.gained;
+      sterne = res.ereignis;
     }
     try { localStorage.removeItem(DUELL_ENTWURF_KEY); } catch { /* ignore */ }
     setDuellEntwurf(null);
     setDuellOffen(false);
-    toast.success(
+    meldeEingetragen(
       gutschrift > 0
         ? `${siegerName} gewinnt — +${fmtRating(gutschrift)} Sterne im Zähler`
         : `${siegerName} gewinnt — Ziehungen erfasst (kein Rating, keine Sterne)`,
-      { duration: 4500 }
+      () => {
+        let rest = loadPulls();
+        for (const wer of ['alexander', 'philip']) rest = removeLatestPull(rest, wer, teams[wer].name);
+        setPulls(rest);
+        if (sterne) entferne(sterne);
+      },
+      { duration: 9000 }
     );
   };
 

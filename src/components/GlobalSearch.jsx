@@ -2,6 +2,8 @@ import Icon from './icons/Icon';
 import { getTeamDisplay } from '../constants/teams';
 import { useState, useEffect, useCallback } from 'react';
 import { useSupabaseQuery } from '../hooks/useSupabase';
+import { useIchBin } from '../hooks/useIchBin';
+import { ladeZuletzt, leereZuletzt, merkeZuletzt } from '../utils/zuletztGesucht';
 
 import useModal from '../hooks/useModal';
 /**
@@ -33,7 +35,13 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
   const { data: biere } = useSupabaseQuery('bier_katalog', '*', alle);
 
   const allResults = getSearchResults(query, { players, matches, bans, transactions, biere });
-  const searchResults = activeFilter === 'all' ? allResults : allResults.filter(result => result.type === activeFilter);
+  const { darfEintragen } = useIchBin();
+  const [zuletzt, setZuletzt] = useState(ladeZuletzt);
+  // Ohne Suchwort: was man zuletzt geoeffnet hat und die haeufigsten Ziele.
+  const leer = query.trim().length < 2;
+  const schnell = leer ? schnellziele({ matches, bans, darfEintragen }) : [];
+  const treffer = activeFilter === 'all' ? allResults : allResults.filter(result => result.type === activeFilter);
+  const searchResults = leer ? [...zuletzt, ...schnell] : treffer;
 
   const filters = [
     { id: 'all', label: 'Alle', icon: 'search' },
@@ -52,7 +60,9 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
   }, [onClose]);
 
   const handleSelectResult = useCallback((result) => {
-    onNavigate?.(result.tab, result.action);
+    if (result.ereignis) window.dispatchEvent(new Event(result.ereignis));
+    else onNavigate?.(result.tab, result.action);
+    if (result.type !== 'schnell') setZuletzt(merkeZuletzt(result));
     handleClose();
   }, [onNavigate, handleClose]);
 
@@ -126,7 +136,7 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
           <div role="dialog" aria-modal="true" aria-label="Suche" className="overflow-hidden bg-bg-primary border border-border-light rounded-lg shadow-xl w-full max-w-2xl mx-4">
             {/* Search Input */}
             <div className="p-4 border-b border-border-light">
-              <div className="flex items-center gap-2 mb-4">
+              <div className="flex items-center gap-2">
               <div className="relative flex-1 min-w-0">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center">
                   <Icon name="search" size={17} strokeWidth={2.2} className="text-text-tertiary" />
@@ -149,7 +159,7 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
               </div>
 
               {/* Filter Buttons */}
-              <div className="flex flex-wrap gap-2">
+              {!leer && <div className="flex flex-wrap gap-2 mt-4">
                 {filters.map((filter) => (
                   <button
                     key={filter.id}
@@ -164,23 +174,27 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
                     <span>{filter.label}</span>
                   </button>
                 ))}
-              </div>
+              </div>}
             </div>
 
             {/* Search Results */}
             <div className="max-h-[min(24rem,55dvh)] overflow-y-auto">
-              {query.trim().length < 2 ? (
-                <div className="p-6 text-center text-text-secondary">
-                  <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-bg-tertiary text-text-tertiary flex items-center justify-center">
-                    <Icon name="search" size={26} strokeWidth={1.8} />
-                  </div>
-                  <p>Ab zwei Buchstaben wird gesucht.</p>
-                  <div className="mt-4 text-sm">
-                    <p><strong>Tipps:</strong></p>
-                    <p>• Suche nach Spielernamen, Teamnamen</p>
-                    <p>• Finde Spiele nach Datum oder Ergebnis</p>
-                    <p>• Durchsuche Transaktionen nach Typ</p>
-                  </div>
+              {leer ? (
+                <div className="p-2">
+                  {zuletzt.length > 0 && (
+                    <>
+                      <div className="flex items-center justify-between px-3">
+                        <h3 className="text-caption1 font-semibold text-text-tertiary">Zuletzt gesucht</h3>
+                        <button type="button" onClick={() => { leereZuletzt(); setZuletzt([]); }}
+                                className="btn-compact min-h-[40px] px-2 text-caption1 font-medium text-text-secondary">Leeren</button>
+                      </div>
+                      {zuletzt.map((r, i) => <Zeile key={`${r.type}-${r.id}`} result={r} gewaehlt={i === selectedIndex} onWahl={handleSelectResult} />)}
+                    </>
+                  )}
+                  <h3 className="text-caption1 font-semibold text-text-tertiary px-3 pt-2 pb-1">Schnell hin</h3>
+                  {schnell.map((r, i) => (
+                    <Zeile key={r.id} result={r} gewaehlt={zuletzt.length + i === selectedIndex} onWahl={handleSelectResult} />
+                  ))}
                 </div>
               ) : searchResults.length === 0 ? (
                 <div className="p-6 text-center text-text-secondary">
@@ -192,30 +206,7 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
               ) : (
                 <div className="p-2">
                   {searchResults.map((result, index) => (
-                    <button
-                      key={`${result.type}-${result.id}`}
-                      onClick={() => handleSelectResult(result)}
-                      className={`w-full text-left p-3 rounded-lg transition-all duration-200 ${
-                        index === selectedIndex
-                          ? 'bg-bg-tertiary border border-fifa-green'
-                          : 'border border-transparent hover:bg-bg-secondary'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="flex-shrink-0 w-8 h-8 rounded-full bg-bg-tertiary text-text-tertiary flex items-center justify-center">
-                          <Icon name={result.icon} size={16} strokeWidth={2.2} />
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium text-text-primary">{result.title}</span>
-                            <span className="text-xs bg-bg-tertiary px-2 py-1 rounded border border-border-light text-text-secondary">
-                              {result.category}
-                            </span>
-                          </div>
-                          <p className="text-sm text-text-secondary truncate">{result.description}</p>
-                        </div>
-                      </div>
-                    </button>
+                    <Zeile key={`${result.type}-${result.id}`} result={result} gewaehlt={index === selectedIndex} onWahl={handleSelectResult} />
                   ))}
                 </div>
               )}
@@ -229,7 +220,7 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
                   <span className="hidden sm:inline">⏎ Auswählen</span>
                   <span className="hidden sm:inline">Esc Schließen</span>
                 </div>
-                <span>{searchResults.length} {searchResults.length === 1 ? 'Ergebnis' : 'Ergebnisse'}</span>
+                <span>{leer ? 'Ab zwei Buchstaben wird gesucht.' : `${treffer.length} ${treffer.length === 1 ? 'Ergebnis' : 'Ergebnisse'}`}</span>
               </div>
             </div>
           </div>
@@ -237,6 +228,50 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
       )}
     </>
   );
+}
+
+function Zeile({ result, gewaehlt, onWahl }) {
+  return (
+    <button type="button" onClick={() => onWahl(result)}
+            className={`w-full text-left p-3 rounded-lg border transition-colors duration-200 ${
+              gewaehlt ? 'bg-bg-tertiary border-fifa-green' : 'border-transparent hover:bg-bg-secondary'}`}>
+      <span className="flex items-center gap-3">
+        <span className="flex-shrink-0 w-8 h-8 rounded-full bg-bg-tertiary text-text-tertiary flex items-center justify-center">
+          <Icon name={result.icon} size={16} strokeWidth={2.2} />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="flex items-center gap-2">
+            <span className="font-medium text-text-primary truncate">{result.title}</span>
+            {result.category && (
+              <span className="text-xs bg-bg-tertiary px-2 py-1 rounded border border-border-light text-text-secondary flex-shrink-0">{result.category}</span>
+            )}
+          </span>
+          {result.description && <span className="block text-sm text-text-secondary truncate">{result.description}</span>}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/** Wohin man am oeftesten will, ohne etwas zu tippen. */
+function schnellziele({ matches, bans, darfEintragen }) {
+  const letztes = matches?.[0];
+  const gesperrt = (bans || []).filter((b) => b.fifa_version === letztes?.fifa_version
+    && (b.totalgames || 0) > (b.matchesserved || 0)).length;
+  return [
+    letztes && {
+      id: 'letztes', icon: 'football', title: 'Letztes Spiel', tab: 'matches',
+      description: `${getTeamDisplay('AEK', letztes.fifa_version)} ${letztes.goalsa || 0}:${letztes.goalsb || 0} ${getTeamDisplay('Real', letztes.fifa_version)}, ${new Date(letztes.date).toLocaleDateString('de-DE')}`,
+    },
+    darfEintragen && { id: 'eintragen', icon: 'plus', title: 'Spiel eintragen', tab: 'spielEintragen' },
+    { id: 'schnaps', icon: 'glass', title: 'Schnaps zählen', ereignis: 'schnellerfassung-oeffnen' },
+    { id: 'abend', icon: 'calendar', title: 'Letzter Abend', description: 'Spiele, Sterne und Getränke im Rückblick', tab: 'rueckblick' },
+    {
+      id: 'gesperrt', icon: 'ban', title: 'Gesperrte Spieler', tab: 'bans',
+      description: bans ? (gesperrt ? `${gesperrt} gerade gesperrt` : 'Gerade keiner') : '',
+    },
+    { id: 'rechnung', icon: 'swap', title: 'Offene Rechnung', description: 'Wer schuldet wem wie viel?', tab: 'finanzen' },
+  ].filter(Boolean).map((z) => ({ type: 'schnell', ...z }));
 }
 
 /** "FC24 · " vor die Beschreibung, sonst weiss man beim Treffer nicht, wann. */

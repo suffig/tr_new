@@ -33,7 +33,7 @@ export const wartende = () => bild;
 export function beobachteWartende(fn) { zuhoerer.add(fn); return () => zuhoerer.delete(fn); }
 
 /** Kennung und Saison festlegen, BEVOR zum ersten Mal gesendet wird. */
-export const alsAuftrag = (daten) => ({ saison: getCurrentFifaVersion(), ...daten, vorgang: neuerVorgang() });
+export const alsAuftrag = (daten) => ({ saison: getCurrentFifaVersion(), am: new Date().toISOString(), ...daten, vorgang: neuerVorgang() });
 
 export function stelleAn(auftrag) {
   speichere([...lade().filter((w) => w.auftrag.vorgang !== auftrag.vorgang),
