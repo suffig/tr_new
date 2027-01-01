@@ -56,6 +56,8 @@ export const LEGACY_TAB_MAP = {
   // Englische Schreibweise aus der globalen Suche — zeigte schon vor dem Umbau
   // auf einen Tab, den es nie gab, und landete deshalb im Default.
   finances: { tab: 'finanzen', view: null },
+  // Startseite: oeffnet in der Verwaltung gleich das Spielformular.
+  spielEintragen: { tab: 'admin', view: 'spiel' },
   // Ohne diese Zeile landete ein Sprung auf "transfers" im Default-Zweig und
   // damit auf der zuletzt benutzten Unteransicht — also irgendwo.
   transfers: { tab: 'spielbetrieb', view: 'transfers' },

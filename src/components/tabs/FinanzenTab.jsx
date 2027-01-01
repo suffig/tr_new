@@ -569,11 +569,6 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
         </div>
       </div>
 
-      {/* Karte "Daten · Sichern & wiederherstellen" entfernt: Export/Import
-          liegt im Admin-Bereich unter System und deckt dort Spieler, Spiele
-          UND Transaktionen ab — hier stand nur ein zweiter Einstieg in
-          dieselbe Funktion. */}
-
       {/* Match-grouped Transactions */}
       <div className="mb-6">
         <h3 className="karten-titel mb-4">

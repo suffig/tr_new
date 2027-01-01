@@ -16,7 +16,7 @@ export default function UserProfile({ onClose, onNavigate }) {
 
   const { user, signOut } = useAuth();
   const { istAdmin, name: ichHeisse, bekannt } = useIchBin();
-  const { isDark, setManualTheme } = useTheme();
+  const { theme, autoMode, setAutoTheme, setManualTheme } = useTheme();
   const [seasons, setSeasons] = useState([]);
   useEffect(() => { setSeasons(getAvailableSeasons()); }, []);
   const [pushOn, setPushOn] = useState(getPushEnabled());
@@ -102,9 +102,14 @@ export default function UserProfile({ onClose, onNavigate }) {
           <div>
             <div className="section-label">Einstellungen</div>
             <div className="modern-card p-0 overflow-hidden divide-y divide-separator">
-              {/* Dark mode */}
-              <SettingRow icon="moon" iconClass="bg-system-indigo/12 text-system-indigo" title="Dunkler Modus" subtitle="Schont die Augen bei wenig Licht">
-                <AppleSwitch label="Dunkler Modus" checked={isDark} onChange={(v) => setManualTheme(v ? 'dark' : 'light')} />
+              <SettingRow icon="moon" iconClass="bg-system-indigo/12 text-system-indigo" title="Darstellung" subtitle="Automatisch folgt dem Handy">
+                <select value={autoMode ? 'auto' : theme} aria-label="Darstellung"
+                  onChange={(e) => (e.target.value === 'auto' ? setAutoTheme(true) : setManualTheme(e.target.value))}
+                  className="bg-bg-tertiary text-text-primary text-footnote font-medium rounded-lg px-2 py-1.5 border border-border-light">
+                  <option value="auto">Automatisch</option>
+                  <option value="light">Hell</option>
+                  <option value="dark">Dunkel</option>
+                </select>
               </SettingRow>
 
               {/* Push notifications */}
@@ -196,7 +201,7 @@ export default function UserProfile({ onClose, onNavigate }) {
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium text-text-primary">Verwaltung</span>
                     <span className="block text-xs text-text-muted">
-                      Spiele, Spieler, Sperren und Buchungen eintragen
+                      Eintragen, ändern, Saisons und Sicherung
                     </span>
                   </span>
                   <Icon name="chevronRight" size={16} strokeWidth={2.4} className="text-text-tertiary flex-shrink-0" />

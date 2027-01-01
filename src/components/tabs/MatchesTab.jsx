@@ -339,16 +339,6 @@ export default function MatchesTab({ onNavigate }) {
           <Icon name="plus" size={16} strokeWidth={2.4} />
           Spiel eintragen
         </button>
-        {/* KEIN LIVE-KNOPF HIER.
-            Er stand neben „Spiel eintragen" und war die seltenere von zwei
-            gleich aussehenden Möglichkeiten — zwei Knöpfe, zwischen denen man
-            sich entscheiden muss, bevor man weiß, was man vorhat. Der
-            Live-Modus bleibt über Verwaltung → Spiele erreichbar; dort wird
-            auch das Fortsetzen eines unterbrochenen Live-Matches angeboten.
-
-            Die Verdrahtung für `eingabe === 'live'` bleibt stehen: sie kostet
-            eine Zeile und macht einen späteren Einstieg von hier aus zu einer
-            Einzeiler-Änderung. */}
       </div>
       )}
 
@@ -363,7 +353,6 @@ export default function MatchesTab({ onNavigate }) {
           // dadurch abgedeckt, dass Escape ordentlich abmeldet; der key macht
           // es unabhaengig davon richtig.
           key={eingabe}
-          eingebettet
           startModus={eingabe}
           onBeendet={() => setEingabe(null)}
         />

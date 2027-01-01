@@ -502,7 +502,7 @@ export default function StartTab({ onNavigate }) {
           Abend und dann Alkohol. */}
       <div className={`grid gap-2 ${darfEintragen ? 'grid-cols-2' : 'grid-cols-1'}`}>
         {darfEintragen && (
-          <button onClick={() => onNavigate?.('admin')}
+          <button onClick={() => onNavigate?.('spielEintragen')}
                   className="modern-card p-3 flex items-center gap-2.5 text-left active:bg-bg-tertiary/50 transition-colors">
             <span className="w-9 h-9 rounded-xl bg-system-green/12 text-system-green flex items-center justify-center flex-shrink-0">
               <Icon name="plus" size={18} strokeWidth={2.4} />

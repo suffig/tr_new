@@ -7,8 +7,7 @@ import { useEffect, useRef } from 'react';
  * WARUM ALS HOOK
  * Dasselbe useEffect stand kopiert in SpielerVerlauf, HallOfFame,
  * BierboerseTab und GlobalSearch — und fehlte in sieben weiteren Modals
- * (LiveMatchModal, AddBanTab, AddMatchTab, AddPlayerTab, AddTransactionTab,
- * DataExportImportTab, VersionTeamSettingsTab). Dort tat Escape nichts, und
+ * (Live-Spiel, Spielformular, Sperre, Spieler, Buchung und andere). Dort tat Escape nichts, und
  * auf dem Telefon lief der Hintergrund weiter: man scrollt im Formular, ist
  * unten angekommen, und ab da wandert die Seite dahinter.
  *
