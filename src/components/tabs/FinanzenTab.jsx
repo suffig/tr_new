@@ -3,6 +3,7 @@ import FinanzVerlaufKarte from './finanzen/FinanzVerlaufKarte';
 import { useState } from 'react';
 import Kraefteverhaeltnis from '../Kraefteverhaeltnis';
 import { dez } from '../../utils/zahlen';
+import { chronoDesc } from '../../utils/matchChronology';
 import { useSupabaseQuery } from '../../hooks/useSupabase';
 import LoadingSpinner from '../LoadingSpinner';
 import HorizontalNavigation from '../HorizontalNavigation';
@@ -141,9 +142,8 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
     return firstId != null ? new Set([firstId]) : new Set();
   };
 
-  const toggleMatchTransactions = (matchId) => {
-    const current = expandedMatches ?? new Set();
-    const newExpanded = new Set(current);
+  const toggleMatchTransactions = (matchId, offene) => {
+    const newExpanded = new Set(offene);
     if (newExpanded.has(matchId)) {
       newExpanded.delete(matchId);
     } else {
@@ -156,7 +156,7 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
     if (!transactions || !matches) return { matchGroups: [], nonMatchTransactions: [] };
     
     // Sort matches by date (newest first)
-    const sortedMatches = [...matches].sort((a, b) => new Date(b.date) - new Date(a.date));
+    const sortedMatches = [...matches].sort(chronoDesc);
     
     const matchGroups = [];
     const nonMatchTransactions = [];
@@ -586,7 +586,7 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
               return (
                 <div key={match.id} className="modern-card p-0 overflow-hidden">
                   <button
-                    onClick={() => toggleMatchTransactions(match.id)}
+                    onClick={() => toggleMatchTransactions(match.id, expanded)}
                     className="w-full p-3 sm:p-4 flex items-center gap-2 cursor-pointer hover:bg-bg-tertiary/40 transition-colors"
                   >
                     <div className="flex items-center gap-2 min-w-0 flex-shrink-0">

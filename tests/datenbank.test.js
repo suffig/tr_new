@@ -50,7 +50,6 @@ vi.mock('../src/utils/supabase', () => {
     },
   };
 });
-vi.mock('../src/utils/alcoholCalculatorPersistence', () => ({ addShotsFromNewMatch: () => {} }));
 vi.mock('../src/utils/fifaVersionManager', () => ({ getCurrentFifaVersion: () => 'FC27' }));
 vi.mock('../src/constants/teams', () => ({ getTeamDisplay: (t) => t }));
 vi.stubGlobal('window', { dispatchEvent() {} });

@@ -97,18 +97,8 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
   }, [isOpen, selectedIndex, searchResults, handleClose, handleSelectResult]);
 
   useEffect(() => {
-    if (isOpen) {
-      // Focus search input when opened
-      const searchInput = document.querySelector('input[placeholder*="suchen"]');
-      if (searchInput) {
-        searchInput.focus();
-      }
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
     setSelectedIndex(0);
-  }, [query]);
+  }, [query, activeFilter]);
 
   return (
     <>
@@ -130,15 +120,21 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
 
       {/* Search Modal */}
       {isOpen && (
-        <div className="fixed inset-0 modal-schleier flex items-start justify-center pt-20 z-[70]">
-          <div className="bg-bg-primary border border-border-light rounded-lg shadow-xl w-full max-w-2xl mx-4">
+        <div className="fixed inset-0 modal-schleier flex items-start justify-center z-[70]"
+             style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + clamp(12px, 8dvh, 80px))' }}
+             onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}>
+          <div role="dialog" aria-modal="true" aria-label="Suche" className="overflow-hidden bg-bg-primary border border-border-light rounded-lg shadow-xl w-full max-w-2xl mx-4">
             {/* Search Input */}
             <div className="p-4 border-b border-border-light">
-              <div className="relative mb-4">
+              <div className="flex items-center gap-2 mb-4">
+              <div className="relative flex-1 min-w-0">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center">
                   <Icon name="search" size={17} strokeWidth={2.2} className="text-text-tertiary" />
                 </div>
+                {/* autoFocus statt Suche nach dem Platzhalter: die fand das
+                    Suchfeld der Seite dahinter. */}
                 <input
+                  autoFocus
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -146,7 +142,12 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
                   className="w-full pl-10 pr-4 py-3 bg-bg-secondary border border-border-light rounded-lg text-text-primary placeholder-text-secondary focus:outline-none focus:ring-2 focus:ring-fifa-green focus:border-transparent"
                 />
               </div>
-              
+              <button type="button" onClick={handleClose} aria-label="Suche schließen"
+                      className="w-11 h-11 rounded-xl bg-bg-tertiary text-text-secondary flex items-center justify-center flex-shrink-0">
+                <Icon name="x" size={18} strokeWidth={2.4} />
+              </button>
+              </div>
+
               {/* Filter Buttons */}
               <div className="flex flex-wrap gap-2">
                 {filters.map((filter) => (
@@ -160,20 +161,20 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
                     }`}
                   >
                     <Icon name={filter.icon} size={14} strokeWidth={2.2} />
-                    <span className="hidden sm:inline">{filter.label}</span>
+                    <span>{filter.label}</span>
                   </button>
                 ))}
               </div>
             </div>
 
             {/* Search Results */}
-            <div className="max-h-96 overflow-y-auto">
-              {query.length === 0 ? (
+            <div className="max-h-[min(24rem,55dvh)] overflow-y-auto">
+              {query.trim().length < 2 ? (
                 <div className="p-6 text-center text-text-secondary">
                   <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-bg-tertiary text-text-tertiary flex items-center justify-center">
                     <Icon name="search" size={26} strokeWidth={1.8} />
                   </div>
-                  <p>Beginne zu tippen um zu suchen...</p>
+                  <p>Ab zwei Buchstaben wird gesucht.</p>
                   <div className="mt-4 text-sm">
                     <p><strong>Tipps:</strong></p>
                     <p>• Suche nach Spielernamen, Teamnamen</p>

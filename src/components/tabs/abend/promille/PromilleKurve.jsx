@@ -1,6 +1,6 @@
 // Simple BAC visualization component
 export default function PromilleKurve({ bac }) {
-  const bacValue = parseFloat(bac);
+  const bacValue = bac;
   const maxDisplay = 2.0; // Maximum BAC to display on chart
   const percentage = Math.min((bacValue / maxDisplay) * 100, 100);
   

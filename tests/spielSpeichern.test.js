@@ -29,7 +29,6 @@ vi.mock('../src/utils/supabase', () => {
   };
   return { supabaseDb, usingFallback: false, supabase: {}, oderWirf: async (v) => { const r = await v; if (r.error) throw r.error; return r.data; } };
 });
-vi.mock('../src/utils/alcoholCalculatorPersistence', () => ({ addShotsFromNewMatch: () => {} }));
 vi.mock('../src/utils/fifaVersionManager', () => ({ getCurrentFifaVersion: () => 'FC27' }));
 
 const { MatchBusinessLogic } = await import('../src/utils/matchBusinessLogic');

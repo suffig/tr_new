@@ -1,4 +1,4 @@
-export default function BlackjackRunde({ bjTracking, startNewRound, finishCurrentRound, endBjSession, resetBjTracking }) {
+export default function BlackjackRunde({ bjTracking, startNewRound, finishCurrentRound, endBjSession, resetBjTracking, letztes, undoLastGame }) {
   return (
     <div className="modern-card mb-6 panel-blue">
       <h4 className="karten-titel mb-4 text-system-indigo flex items-center gap-2">
@@ -31,7 +31,7 @@ export default function BlackjackRunde({ bjTracking, startNewRound, finishCurren
           onClick={endBjSession}
           className="btn-soft btn-soft-purple px-6 py-4 rounded-xl font-bold min-h-[56px]"
         >
-          Runde beenden
+          Abend abrechnen
         </button>
         
         <button
@@ -41,6 +41,13 @@ export default function BlackjackRunde({ bjTracking, startNewRound, finishCurren
           Alles zurücksetzen
         </button>
       </div>
+
+      {letztes && (
+        <button type="button" onClick={undoLastGame}
+                className="btn-compact mt-3 w-full h-11 px-3 rounded-xl bg-bg-elevated text-footnote font-medium text-text-secondary truncate">
+          Zurücknehmen: {letztes.description}
+        </button>
+      )}
 
       {bjTracking.currentRound.active && (
         <div className="mt-4 p-4 bg-bg-elevated rounded-lg border border-system-indigo/25">

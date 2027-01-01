@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { dez } from '../../utils/zahlen';
 import Icon from '../icons/Icon';
 import { chronoAsc } from '../../utils/matchChronology';
 import { aggregatePlayers } from '../../utils/playerIdentity';
@@ -159,7 +160,7 @@ export default function RecordsView({ matches, players, aekName, realName }) {
         )}
         {r.richestSeason && (
           <Record icon="chart" iconClass="text-system-green" label="Torreichste Saison"
-            value={`Saison ${r.richestSeason.number}`} sub={`${r.richestSeason.avg.toFixed(1)} Tore/Spiel · ${r.richestSeason.version}`} />
+            value={`Saison ${r.richestSeason.number}`} sub={`${dez(r.richestSeason.avg, 1)} Tore/Spiel · ${r.richestSeason.version}`} />
         )}
         {r.tightestSeason && (
           <Record icon="chart" iconClass="text-system-blue" label="Ausgeglichenste Saison"
@@ -191,7 +192,7 @@ function FragmentRow({ s }) {
       <span className="font-medium text-text-primary">Saison {s.number} · {s.version}</span>
       <span className="text-right tabular-nums text-text-secondary">{s.games}</span>
       <span className="text-right tabular-nums text-text-secondary">{s.total}</span>
-      <span className="text-right tabular-nums font-semibold">{s.avg.toFixed(1)}</span>
+      <span className="text-right tabular-nums font-semibold">{dez(s.avg, 1)}</span>
     </>
   );
 }

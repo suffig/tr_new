@@ -194,7 +194,8 @@ export default function NotificationSystem({ onNavigate }) {
   if (notifications.length === 0) return null;
 
   return createPortal(
-    <div className="fixed top-4 right-4 z-50 space-y-3 pointer-events-none max-w-sm">
+    <div className="fixed left-4 right-4 sm:left-auto sm:w-96 z-50 space-y-3 pointer-events-none"
+         style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
       {notifications.map((notification, index) => (
         <div
           key={notification.id}

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import Kraefteverhaeltnis from '../Kraefteverhaeltnis';
+import { chronoAsc } from '../../utils/matchChronology';
 
 /** Dezimalzahl deutsch — dieselbe Schreibweise wie in Statistik und Duell. */
 const dez = (n, stellen = 1) =>
@@ -183,7 +184,7 @@ function computeInsights(matches, players, bans) {
 
   // --- Serien ---------------------------------------------------------------
   // Chronologisch, sonst haengt die laengste Serie an der Sortierung der Liste.
-  const chrono = [...list].sort((x, y) => new Date(x.date || 0) - new Date(y.date || 0));
+  const chrono = [...list].sort(chronoAsc);
   const serien = { AEK: null, Real: null };
   for (const team of ['AEK', 'Real']) {
     const beste = { zuNull: 0, ungeschlagen: 0, siege: 0 };
@@ -395,7 +396,7 @@ export default function InsightsView({ matches, players, bans }) {
           </div>
         ) : (
           <p className="text-footnote text-text-tertiary">
-            Noch kein Spieler mit mindestens 3 Toren-Spielen — die Quote wäre sonst reiner Zufall.
+            Noch kein Spieler mit Toren in mindestens 3 Spielen, darunter wäre die Quote Zufall.
           </p>
         )}
       </Section>
@@ -403,7 +404,7 @@ export default function InsightsView({ matches, players, bans }) {
       {/* 3 — Eigentore */}
       <Section
         icon="football" iconClass="text-system-red" title="Eigentor-Ehrentafel"
-        hint="Wird seit jeher miterfasst, war aber bisher nirgends zu sehen."
+        hint="Wer wie oft ins eigene Netz getroffen hat."
       >
         {(r.ownGoals.AEK + r.ownGoals.Real) > 0 ? (
           <>

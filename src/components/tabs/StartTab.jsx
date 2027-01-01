@@ -10,6 +10,7 @@ import { useAbendProtokoll } from '../../hooks/useAbendProtokoll';
 import { dez } from '../../utils/zahlen';
 import { ladeWechsel } from '../../utils/spielerWechsel';
 import { useIchBin } from '../../hooks/useIchBin';
+import { chronoDesc } from '../../utils/matchChronology';
 import { chronologisch, aktuelleSerie, laengsteSerien, bemerkenswerteLaeufe } from '../../utils/serien';
 
 /**
@@ -100,7 +101,7 @@ export default function StartTab({ onNavigate }) {
       if (a > b) aek++; else if (b > a) real++; else remis++;
     }
     // Neuestes Spiel zuerst — die Liste kommt nicht garantiert sortiert.
-    const sortiert = [...liste].sort((x, y) => String(y.date || '').localeCompare(String(x.date || '')));
+    const sortiert = [...liste].sort(chronoDesc);
     const tore = liste.reduce((n, m) => n + (m.goalsa || 0) + (m.goalsb || 0), 0);
     const toreAek = liste.reduce((n, m) => n + (m.goalsa || 0), 0);
     const toreReal = liste.reduce((n, m) => n + (m.goalsb || 0), 0);

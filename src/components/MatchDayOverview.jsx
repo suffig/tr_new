@@ -99,6 +99,9 @@ export default function MatchDayOverview({ matches }) {
       }
     });
 
+    // Ein Eigentor ist keine Torschuetzenleistung.
+    for (const n of Object.keys(playerGoals)) if (n.startsWith('Eigentore_')) delete playerGoals[n];
+
     const topScorer = Object.entries(playerGoals).reduce((top, [player, goals]) => 
       goals > (top.goals || 0) ? { player, goals } : top, { player: null, goals: 0 });
 
@@ -116,32 +119,27 @@ export default function MatchDayOverview({ matches }) {
     // Check for special events (hat-tricks, clean sheets, etc.)
     const specialEvents = [];
     
-    dateMatches.forEach(match => {
-      // Check for hat-tricks
-      Object.entries(playerGoals).forEach(([player, goals]) => {
-        if (goals >= 3) {
-          specialEvents.push({
-            type: 'hat-trick',
-            player,
-            goals,
-            description: `${player} erzielte ${goals} Tore`
-          });
-        }
-      });
+    // Ueber den ganzen Spieltag, deshalb einmal und nicht je Spiel.
+    Object.entries(playerGoals).forEach(([player, goals]) => {
+      if (goals >= 3) {
+        specialEvents.push({ type: 'hat-trick', description: `${player} erzielte ${goals} Tore` });
+      }
+    });
 
+    dateMatches.forEach(match => {
       // Check for clean sheets
       if ((match.goalsa || 0) === 0) {
         specialEvents.push({
           type: 'clean-sheet',
           team: 'Real',
-          description: 'Real hielt die Null'
+          description: `${getTeamDisplay('Real')} hielt die Null`
         });
       }
       if ((match.goalsb || 0) === 0) {
         specialEvents.push({
           type: 'clean-sheet',
           team: 'AEK',
-          description: 'AEK hielt die Null'
+          description: `${getTeamDisplay('AEK')} hielt die Null`
         });
       }
 
@@ -360,13 +358,13 @@ export default function MatchDayOverview({ matches }) {
                     <div className="flex items-center gap-4">
                       <div className="flex items-center gap-2">
                         <span className="w-6 h-6 bg-system-blue text-white rounded text-xs flex items-center justify-center font-bold">A</span>
-                        <span className="font-medium text-text-primary">AEK</span>
+                        <span className="font-medium text-text-primary">{getTeamDisplay('AEK')}</span>
                       </div>
                       <div className="text-xl font-bold">
                         {match.goalsa || 0} : {match.goalsb || 0}
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="font-medium text-text-primary">Real</span>
+                        <span className="font-medium text-text-primary">{getTeamDisplay('Real')}</span>
                         <span className="w-6 h-6 bg-system-red text-white rounded text-xs flex items-center justify-center font-bold">R</span>
                       </div>
                     </div>
@@ -399,7 +397,7 @@ export default function MatchDayOverview({ matches }) {
                         }
                       })() && (
                         <div className="text-sm">
-                          <span className="text-system-blue font-medium">AEK Torschützen: </span>
+                          <span className="text-system-blue font-medium">{getTeamDisplay('AEK')}: </span>
                           {(() => {
                             try {
                               const aekGoals = typeof match.goalslista === 'string' 
@@ -433,7 +431,7 @@ export default function MatchDayOverview({ matches }) {
                         }
                       })() && (
                         <div className="text-sm">
-                          <span className="text-system-red font-medium">Real Torschützen: </span>
+                          <span className="text-system-red font-medium">{getTeamDisplay('Real')}: </span>
                           {(() => {
                             try {
                               const realGoals = typeof match.goalslistb === 'string' 

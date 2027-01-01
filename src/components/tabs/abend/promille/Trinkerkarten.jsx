@@ -1,23 +1,17 @@
 import { dez } from '../../../../utils/zahlen';
+import { nuechternUm } from '../../../../utils/promille';
 import TeamLogo from '../../../TeamLogo';
 import { TRINKER } from './gemeinsam';
 import PromilleKurve from './PromilleKurve';
 
 export default function Trinkerkarten({
-  calculateBloodAlcohol, beerConsumption, shotConsumption, managers, drinkingStartTime,
-  calculateSoberTime, addBeer, addShot,
+  pegel, jetzt, beerConsumption, shotConsumption, managers, addBeer, addShot,
 }) {
   return (
     <div className="space-y-3">
       {TRINKER.map((t) => {
-        const bak = calculateBloodAlcohol(
-          beerConsumption[t.key], shotConsumption[t.key],
-          { weight: managers[t.team].weight, gender: 'male' }, drinkingStartTime
-        );
-        const nuechtern = drinkingStartTime
-          ? calculateSoberTime(beerConsumption[t.key], shotConsumption[t.key],
-              { weight: managers[t.team].weight, gender: 'male' }, drinkingStartTime)
-          : null;
+        const bak = pegel[t.key];
+        const nuechtern = bak > 0 ? nuechternUm(bak, jetzt) : null;
         return (
           <div key={t.key} className="modern-card">
             <div className="flex items-center gap-2 mb-3">
@@ -63,19 +57,17 @@ export default function Trinkerkarten({
                 also unlesbar. */}
             <div className="mt-3 pt-3 border-t border-border-light">
               <div className="flex items-baseline gap-2">
-                {/* dez(): toFixed liefert "0.00" mit Punkt — die einzige
-                    Stelle der App, an der eine Zahl englisch stand. */}
-                <span className="stat-display text-2xl num-tabular text-text-primary">{dez(parseFloat(bak), 2)} ‰</span>
+                <span className="stat-display text-2xl num-tabular text-text-primary">{dez(bak, 2)} ‰</span>
                 <span className="text-caption2 text-text-tertiary">Blutalkohol (Widmark)</span>
               </div>
               <PromilleKurve bac={bak} />
-              {nuechtern && nuechtern > new Date() && (
+              {nuechtern && (
                 <div className="mt-2 text-caption1 text-text-secondary">
                   Wieder nüchtern gegen{' '}
                   <span className="num-tabular text-text-primary font-semibold">
                     {nuechtern.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}
                   </span>
-                  {' '}({Math.ceil((nuechtern - new Date()) / 3600000)} h)
+                  {' '}({Math.ceil((nuechtern - jetzt) / 3600000)} h)
                 </div>
               )}
             </div>

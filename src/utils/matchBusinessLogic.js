@@ -1,5 +1,4 @@
 // Ein Spiel speichern — mit allem, was daran haengt: Geld, Tore, SdS, Sperren.
-import { addShotsFromNewMatch } from './alcoholCalculatorPersistence';
 import { nimmSpielZurueck, toreJeSpieler } from '../services/matchService';
 import { getCurrentFifaVersion } from './fifaVersionManager';
 import { berechneSpiel, echtgeldBetrag, preisgeld } from './spielBuchung';
@@ -94,7 +93,6 @@ export class MatchBusinessLogic {
     }
 
     const matchId = ergebnis.ids[ergebnis.wert];
-    if (!editId) addShotsFromNewMatch({ id: matchId, goalsa, goalsb, date });
     try { window.dispatchEvent(new CustomEvent('fusta-refresh')); } catch { /* kein DOM */ }
     return {
       success: true, matchId, warnungen: ergebnis.warnungen,

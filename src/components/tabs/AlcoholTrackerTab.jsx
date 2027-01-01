@@ -15,7 +15,9 @@ import { zahl, dez, dezKurz } from '../../utils/zahlen';
 
 import TeamLogo from '../TeamLogo';
 
-import AlcoholProgressionGraph from '../AlcoholProgressionGraph.jsx';
+import { promille, trinkbeginn } from '../../utils/promille';
+import { LEER, beendeRunde, letztesSpiel, neueRunde, nimmZurueck, trageEin } from '../../utils/blackjack';
+import PromilleVerlauf from './abend/promille/PromilleVerlauf';
 import { ladeManager } from '../../utils/manager';
 import Kraefteverhaeltnis from '../Kraefteverhaeltnis';
 import HorizontalNavigation from '../HorizontalNavigation';
@@ -55,7 +57,14 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
     philip: { shots20: 0, shots40: 0 }
   });
 
-  const [drinkingStartTime, setDrinkingStartTime] = useState(null);
+  // Die offenen Eintraege des Abends; daraus rechnet sich der Promillewert.
+  const [offene, setOffene] = useState([]);
+  // Der Pegel sinkt auch, wenn niemand tippt.
+  const [jetzt, setJetzt] = useState(Date.now);
+  useEffect(() => {
+    const uhr = setInterval(() => setJetzt(Date.now()), 60000);
+    return () => clearInterval(uhr);
+  }, []);
 
   // Load manager data from database
   const loadManagersFromDatabase = useCallback(async () => {
@@ -90,28 +99,7 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
     }
   }, []);
 
-  // New BJ-Tracking system - complete redesign
-  const [bjTracking, setBjTracking] = useState({
-    // Player accounts (only positive amounts)
-    alexander: {
-      balance: 0,    // Total account balance
-      totalEarnings: 0 // All-time earnings for statistics
-    },
-    philip: {
-      balance: 0,    // Total account balance
-      totalEarnings: 0 // All-time earnings for statistics
-    },
-    // Shared game counter
-    gameCounter: 0,
-    // Rounds system - each round contains multiple games
-    rounds: [],
-    currentRound: {
-      active: false,
-      roundNumber: 1,
-      games: [],       // Games in current round
-      startTime: null
-    }
-  });
+  const [bjTracking, setBjTracking] = useState(LEER);
 
   // Custom amount inputs for each player
   const [customAmounts, setCustomAmounts] = useState({
@@ -157,11 +145,8 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
     // also pro Geraet und ohne Abgleich.
     uebernimmAlteZaehler();
 
-    // Load drinking start time from localStorage (keeping this in localStorage for now)
-    const savedStartTime = localStorage.getItem('drinkingStartTime');
-    if (savedStartTime) {
-      setDrinkingStartTime(savedStartTime);
-    }
+    // Startzeit und Verlauf standen hier eigens; beides steckt in den Eintraegen.
+    for (const k of ['drinkingStartTime', 'drinkEvents']) localStorage.removeItem(k);
 
     // Das Schnaps-ZIEL ist eine Einstellung, kein Ereignis — es bleibt lokal.
     try {
@@ -181,23 +166,9 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
     if (savedBjTracking) {
       try {
         const parsedData = JSON.parse(savedBjTracking);
-        setBjTracking(parsedData);
+        setBjTracking({ ...LEER, ...parsedData });
       } catch (e) {
         console.error('Error loading BJ tracking data:', e);
-        // Reset to default if parse fails
-        const resetData = {
-          alexander: { balance: 0, totalEarnings: 0 },
-          philip: { balance: 0, totalEarnings: 0 },
-          gameCounter: 0,
-          rounds: [],
-          currentRound: {
-            active: false,
-            roundNumber: 1,
-            games: [],
-            startTime: null
-          }
-        };
-        setBjTracking(resetData);
       }
     }
 
@@ -221,6 +192,8 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
   useEffect(() => {
     // Abgeschlossenes zaehlt nicht mit, steht aber weiter im Rueckblick.
     const log = nurOffene(ladeAbendLokal());
+    setOffene(log);
+    setJetzt(Date.now());
     setBeerConsumption(bierStand(log));
     setShotConsumption(shotStand(log));
     setSchnapsShotsData((d) => ({ ...d, ...schnapsStand(log) }));
@@ -258,28 +231,17 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
     }
   };
 
-  /** Startzeit beim ersten Getraenk setzen (fuer die Promille-Rechnung). */
-  const merkeStartzeit = () => {
-    if (drinkingStartTime) return;
-    const startTime = new Date().toISOString();
-    setDrinkingStartTime(startTime);
-    localStorage.setItem('drinkingStartTime', startTime);
-  };
-
   const addBeer = (person) => {
     erfasseAbend({ person, art: 'bier' });
-    merkeStartzeit();
   };
 
   const addBeerToBoth = () => {
     erfasseAbend({ person: 'alexander', art: 'bier' });
     erfasseAbend({ person: 'philip', art: 'bier' });
-    merkeStartzeit();
   };
 
   const addShot = (person, alcoholPercent) => {
     erfasseAbend({ person, art: alcoholPercent === 40 ? 'shot40' : 'shot20' });
-    merkeStartzeit();
   };
 
   const resetConsumption = () => {
@@ -289,85 +251,12 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
     for (const e of nurOffene(ladeAbendLokal())) {
       if (['bier', 'shot20', 'shot40'].includes(e.art)) entferneAbend(e);
     }
-    setDrinkingStartTime(null);
-    localStorage.removeItem('drinkingStartTime');
   };
 
-  // Blood Alcohol Content calculation using Widmark formula with time decay
-  const calculateBloodAlcohol = (beerCount, shots, playerData, drinkingTime = null) => {
-    if (!playerData.weight || (beerCount === 0 && (!shots || (shots.shots20 === 0 && shots.shots40 === 0)))) return '0.00';
-    
-    // Beer alcohol calculation: 0.5L beer = 500ml * 0.05 (5%) = 25ml pure alcohol
-    // Density of ethanol = 0.789g/ml, so 25ml = 19.725g pure alcohol per beer
-    const beerAlcoholGrams = beerCount * 25 * 0.789;
-    
-    // Shot alcohol calculation: 2cl shot = 20ml
-    // 20% shot: 20ml * 0.20 * 0.789g/ml = 3.156g pure alcohol
-    // 40% shot: 20ml * 0.40 * 0.789g/ml = 6.312g pure alcohol
-    let shotAlcoholGrams = 0;
-    if (shots) {
-      shotAlcoholGrams = (shots.shots20 * 20 * 0.20 * 0.789) + (shots.shots40 * 20 * 0.40 * 0.789);
-    }
-    
-    const totalAlcoholGrams = beerAlcoholGrams + shotAlcoholGrams;
-    
-    // Widmark factors (standard clinical values)
-    const r = playerData.gender === 'male' ? 0.70 : 0.60;
-    
-    // Widmark formula: BAC = A / (r × m) where A=alcohol in grams, r=distribution factor, m=weight in kg
-    let bac = totalAlcoholGrams / (r * playerData.weight);
-    
-    // Time-based alcohol elimination (0.15 promille per hour)
-    if (drinkingTime) {
-      const now = new Date();
-      const startTime = new Date(drinkingTime);
-      const hoursElapsed = (now - startTime) / (1000 * 60 * 60);
-      const eliminatedBac = hoursElapsed * 0.15;
-      bac = Math.max(0, bac - eliminatedBac);
-    }
-    
-    return bac.toFixed(2);
-  };
-
-  // Calculate when person will be sober again (BAC = 0)
-  const calculateSoberTime = (beerCount, shots, playerData, drinkingTime) => {
-    if (!playerData.weight || (beerCount === 0 && (!shots || (shots.shots20 === 0 && shots.shots40 === 0)))) return null;
-    if (!drinkingTime) return null;
-    
-    // Calculate total alcohol without time decay
-    const beerAlcoholGrams = beerCount * 25 * 0.789;
-    let shotAlcoholGrams = 0;
-    if (shots) {
-      shotAlcoholGrams = (shots.shots20 * 20 * 0.20 * 0.789) + (shots.shots40 * 20 * 0.40 * 0.789);
-    }
-    const totalAlcoholGrams = beerAlcoholGrams + shotAlcoholGrams;
-    
-    const r = playerData.gender === 'male' ? 0.70 : 0.60;
-    const maxBac = totalAlcoholGrams / (r * playerData.weight);
-    
-    // Hours needed to eliminate all alcohol (0.15‰ per hour)
-    const hoursToSober = maxBac / 0.15;
-    
-    // Calculate sober time
-    const startTime = new Date(drinkingTime);
-    const soberTime = new Date(startTime.getTime() + (hoursToSober * 60 * 60 * 1000));
-    
-    return soberTime;
-  };
-
+  const seit = trinkbeginn(offene);
   const getTimeSinceDrinking = () => {
-    if (!drinkingStartTime) return null;
-    
-    const now = new Date();
-    const startTime = new Date(drinkingStartTime);
-    const hoursElapsed = (now - startTime) / (1000 * 60 * 60);
-    
-    if (hoursElapsed < 1) {
-      const minutes = Math.floor(hoursElapsed * 60);
-      return `${minutes} Minuten`;
-    } else {
-      return `${dez(hoursElapsed, 1)} Stunden`;
-    }
+    const minuten = Math.max(0, Math.floor((jetzt - seit) / 60000));
+    return minuten < 60 ? `${minuten} ${minuten === 1 ? 'Minute' : 'Minuten'}` : `${dez(minuten / 60, 1)} Stunden`;
   };
 
   // New BJ-Tracking functions
@@ -376,222 +265,23 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
     localStorage.setItem('bjTracking', JSON.stringify(newData));
   };
 
-  // Add amount to player account and increment game counter
-  const addToPlayerAccount = (player, amount) => {
-    const newData = {
-      ...bjTracking,
-      [player]: {
-        ...bjTracking[player],
-        balance: bjTracking[player].balance + amount,
-        totalEarnings: bjTracking[player].totalEarnings + amount
-      },
-      gameCounter: bjTracking.gameCounter + 1
-    };
+  const addToPlayerAccount = (player, amount) => saveBjTrackingData(trageEin(bjTracking, player, amount,
+    `${player === 'alexander' ? managers.aek.name : managers.real.name}: +${euro(amount)}`));
+  const addTieGame = () => saveBjTrackingData(trageEin(bjTracking, null, 0, 'Unentschieden (0 €)'));
+  const startNewRound = () => saveBjTrackingData(neueRunde(bjTracking));
+  const finishCurrentRound = () => saveBjTrackingData(beendeRunde(bjTracking));
+  const undoLastGame = () => saveBjTrackingData(nimmZurueck(bjTracking));
+  const resetBjTracking = () => saveBjTrackingData(LEER);
 
-    // Auto-start round if none is active (requirement 3)
-    if (!bjTracking.currentRound.active) {
-      newData.currentRound = {
-        active: true,
-        roundNumber: bjTracking.rounds.length + 1,
-        games: [],
-        startTime: new Date().toISOString()
-      };
-    }
-
-    // Add game to current round
-    const game = {
-      id: Date.now(),
-      gameNumber: bjTracking.gameCounter + 1,
-      player: player,
-      amount: amount,
-      timestamp: new Date().toISOString(),
-      description: `${player === 'alexander' ? managers.aek.name : managers.real.name}: +${euro(amount)}`
-    };
-
-    newData.currentRound.games = [...bjTracking.currentRound.games, game];
-
-    // Auto-close round after 10 games (requirement 2)
-    if (newData.currentRound.games.length >= 10) {
-      const finishedRound = {
-        id: Date.now(),
-        roundNumber: newData.currentRound.roundNumber,
-        games: [...newData.currentRound.games],
-        startTime: newData.currentRound.startTime,
-        endTime: new Date().toISOString(),
-        gamesCount: newData.currentRound.games.length,
-        alexanderTotal: newData.currentRound.games
-          .filter(g => g.player === 'alexander')
-          .reduce((sum, g) => sum + g.amount, 0),
-        philipTotal: newData.currentRound.games
-          .filter(g => g.player === 'philip')
-          .reduce((sum, g) => sum + g.amount, 0)
-      };
-
-      newData.rounds = [...bjTracking.rounds, finishedRound];
-      newData.currentRound = {
-        active: false,
-        roundNumber: bjTracking.rounds.length + 2,
-        games: [],
-        startTime: null
-      };
-    }
-
-    saveBjTrackingData(newData);
-  };
-
-  // Add "0" game (tie) - increments counter but no money change
-  const addTieGame = () => {
-    const newData = {
-      ...bjTracking,
-      gameCounter: bjTracking.gameCounter + 1
-    };
-
-    // Auto-start round if none is active (requirement 3)
-    if (!bjTracking.currentRound.active) {
-      newData.currentRound = {
-        active: true,
-        roundNumber: bjTracking.rounds.length + 1,
-        games: [],
-        startTime: new Date().toISOString()
-      };
-    }
-
-    // Add tie game to current round
-    const game = {
-      id: Date.now(),
-      gameNumber: bjTracking.gameCounter + 1,
-      player: null,
-      amount: 0,
-      timestamp: new Date().toISOString(),
-      description: 'Unentschieden (0 €)'
-    };
-
-    newData.currentRound.games = [...bjTracking.currentRound.games, game];
-
-    // Auto-close round after 10 games (requirement 2)
-    if (newData.currentRound.games.length >= 10) {
-      const finishedRound = {
-        id: Date.now(),
-        roundNumber: newData.currentRound.roundNumber,
-        games: [...newData.currentRound.games],
-        startTime: newData.currentRound.startTime,
-        endTime: new Date().toISOString(),
-        gamesCount: newData.currentRound.games.length,
-        alexanderTotal: newData.currentRound.games
-          .filter(g => g.player === 'alexander')
-          .reduce((sum, g) => sum + g.amount, 0),
-        philipTotal: newData.currentRound.games
-          .filter(g => g.player === 'philip')
-          .reduce((sum, g) => sum + g.amount, 0)
-      };
-
-      newData.rounds = [...bjTracking.rounds, finishedRound];
-      newData.currentRound = {
-        active: false,
-        roundNumber: bjTracking.rounds.length + 2,
-        games: [],
-        startTime: null
-      };
-    }
-
-    saveBjTrackingData(newData);
-  };
-
-  // Start a new round
-  const startNewRound = () => {
-    const newData = {
-      ...bjTracking,
-      currentRound: {
-        active: true,
-        roundNumber: bjTracking.rounds.length + 1,
-        games: [],
-        startTime: new Date().toISOString()
-      }
-    };
-    saveBjTrackingData(newData);
-  };
-
-  // Finish current round
-  const finishCurrentRound = () => {
-    if (!bjTracking.currentRound.active) return;
-
-    const finishedRound = {
-      id: Date.now(),
-      roundNumber: bjTracking.currentRound.roundNumber,
-      games: [...bjTracking.currentRound.games],
-      startTime: bjTracking.currentRound.startTime,
-      endTime: new Date().toISOString(),
-      gamesCount: bjTracking.currentRound.games.length,
-      alexanderTotal: bjTracking.currentRound.games
-        .filter(g => g.player === 'alexander')
-        .reduce((sum, g) => sum + g.amount, 0),
-      philipTotal: bjTracking.currentRound.games
-        .filter(g => g.player === 'philip')
-        .reduce((sum, g) => sum + g.amount, 0)
-    };
-
-    const newData = {
-      ...bjTracking,
-      rounds: [...bjTracking.rounds, finishedRound],
-      currentRound: {
-        active: false,
-        roundNumber: bjTracking.rounds.length + 2,
-        games: [],
-        startTime: null
-      }
-    };
-
-    saveBjTrackingData(newData);
-  };
-
-  // Reset all BJ tracking data
-  const resetBjTracking = () => {
-    const resetData = {
-      alexander: { balance: 0, totalEarnings: 0 },
-      philip: { balance: 0, totalEarnings: 0 },
-      gameCounter: 0,
-      rounds: [],
-      currentRound: {
-        active: false,
-        roundNumber: 1,
-        games: [],
-        startTime: null
-      }
-    };
-    saveBjTrackingData(resetData);
-  };
-
-  // End BJ session with final accounting (requirement 3)
+  /** Abrechnen: Ergebnis zeigen und auf Wunsch von vorn beginnen. */
   const endBjSession = () => {
-    // If there's an active round, finish it first
-    if (bjTracking.currentRound.active && bjTracking.currentRound.games.length > 0) {
-      finishCurrentRound();
-    }
-
-    // Show final accounting summary
-    const alexanderTotal = bjTracking.alexander.balance;
-    const philipTotal = bjTracking.philip.balance;
-    const totalGames = bjTracking.gameCounter;
-    const totalRounds = bjTracking.rounds.length + (bjTracking.currentRound.active ? 1 : 0);
-    
-    const winner = alexanderTotal > philipTotal ? managers.aek.name : 
-                   philipTotal > alexanderTotal ? managers.real.name : 'Unentschieden';
-    const difference = Math.abs(alexanderTotal - philipTotal);
-
-    let summaryMessage = `Blackjack-Session Beendet!\n\n`;
-    summaryMessage += `Finale Abrechnung:\n`;
-    summaryMessage += `${managers.aek.name}: +${euro(alexanderTotal)}\n`;
-    summaryMessage += `${managers.real.name}: +${euro(philipTotal)}\n\n`;
-    summaryMessage += `Gewinner: ${winner}\n`;
-    if (difference > 0) {
-      summaryMessage += `Differenz: ${euro(difference)}\n\n`;
-    }
-    summaryMessage += `Gespielt: ${totalGames} Spiele in ${totalRounds} Runden\n\n`;
-    summaryMessage += `Session zurücksetzen?`;
-
-    if (window.confirm(summaryMessage)) {
-      resetBjTracking();
-    }
+    const d = beendeRunde(bjTracking);
+    saveBjTrackingData(d);
+    const a = d.alexander.balance, p = d.philip.balance;
+    const ergebnis = a === p ? 'Unentschieden' : `${a > p ? managers.aek.name : managers.real.name} gewinnt mit ${euro(Math.abs(a - p))} Vorsprung`;
+    if (window.confirm(`${ergebnis}\n\n${managers.aek.name}: ${euro(a)}\n${managers.real.name}: ${euro(p)}\n`
+      + `${d.gameCounter} ${d.gameCounter === 1 ? 'Spiel' : 'Spiele'} in ${d.rounds.length} ${d.rounds.length === 1 ? 'Runde' : 'Runden'}\n\n`
+      + 'Zähler jetzt auf null setzen?')) resetBjTracking();
   };
 
   // Handle custom amount input and submission
@@ -678,12 +368,8 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
   const gesamtShots =
     shotConsumption.alexander.shots20 + shotConsumption.alexander.shots40 +
     shotConsumption.philip.shots20 + shotConsumption.philip.shots40;
-  const hoechsterBak = TRINKER
-    .map((t) => parseFloat(calculateBloodAlcohol(
-      beerConsumption[t.key], shotConsumption[t.key],
-      { weight: managers[t.team].weight, gender: 'male' }, drinkingStartTime)))
-    .reduce((a, b) => Math.max(a, b), 0)
-    .toFixed(2);
+  const pegel = Object.fromEntries(TRINKER.map((t) => [t.key, promille(offene, t.key, managers[t.team].weight, jetzt)]));
+  const hoechsterBak = Math.max(...Object.values(pegel));
 
   return (
     <div className="p-4 pb-24 mobile-safe-bottom">
@@ -712,11 +398,11 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
             </span>
             <div className="min-w-0 flex-1">
               <div className="text-footnote font-semibold text-text-primary">
-                {drinkingStartTime ? 'Seit ' + getTimeSinceDrinking() : 'Noch nichts getrunken'}
+                {seit ? 'Seit ' + getTimeSinceDrinking() : 'Noch nichts getrunken'}
               </div>
               <div className="text-caption2 text-text-tertiary">
                 {gesamtBiere + gesamtShots > 0
-                  ? gesamtBiere + (gesamtBiere === 1 ? ' Bier' : ' Biere') + ' · ' + gesamtShots + ' Shots'
+                  ? gesamtBiere + (gesamtBiere === 1 ? ' Bier' : ' Biere') + ' · ' + gesamtShots + (gesamtShots === 1 ? ' Shot' : ' Shots')
                   : 'Der erste Eintrag startet die Uhr'}
               </div>
             </div>
@@ -725,7 +411,7 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
               <Icon name="beer" size={16} strokeWidth={2.2} className="mr-1" />+2
             </button>
             <button
-              onClick={() => { if (window.confirm('Alle Getränke (Bier & Shots) und die Trinkzeit zurücksetzen?')) resetConsumption(); }}
+              onClick={() => { if (window.confirm('Alle Getränke (Bier und Shots) des Abends zurücknehmen?')) resetConsumption(); }}
               className="w-10 h-10 rounded-xl bg-bg-tertiary text-text-secondary flex items-center justify-center flex-shrink-0"
               aria-label="Zurücksetzen" title="Zurücksetzen">
               <Icon name="undo" size={16} strokeWidth={2.2} />
@@ -738,8 +424,7 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
               "Nuechternzeit-Prognose". Im Vergleich war Philip ausserdem
               gruen statt rot eingefaerbt. */}
           <Trinkerkarten
-            calculateBloodAlcohol={calculateBloodAlcohol} beerConsumption={beerConsumption} shotConsumption={shotConsumption}
-            managers={managers} drinkingStartTime={drinkingStartTime} calculateSoberTime={calculateSoberTime}
+            pegel={pegel} jetzt={jetzt} beerConsumption={beerConsumption} shotConsumption={shotConsumption} managers={managers}
             addBeer={addBeer} addShot={addShot} />
 
           {/* Zusammen — die vier Zahlen, die nur fuer den Abend als Ganzes
@@ -751,7 +436,7 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
                 ['Biere', gesamtBiere],
                 ['Liter', dez(gesamtBiere * 0.5, 1)],
                 ['Shots', gesamtShots],
-                ['Höchster', dez(parseFloat(hoechsterBak), 2) + ' ‰'],
+                ['Höchster', dez(hoechsterBak, 2) + ' ‰'],
               ].map(([label, wert]) => (
                 <div key={label} className="text-center">
                   <div className="stat-display text-[15px] num-tabular text-text-primary truncate">{wert}</div>
@@ -761,12 +446,12 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
             </div>
           </div>
 
-          <AlcoholProgressionGraph
-            managers={managers}
-            beerConsumption={beerConsumption}
-            shotConsumption={shotConsumption}
-            drinkingStartTime={drinkingStartTime}
-          />
+          <PromilleVerlauf ereignisse={offene} managers={managers} jetzt={jetzt} />
+
+          <p className="mt-3 px-1 text-caption1 text-text-tertiary">
+            Grobe Schätzung nach Widmark, kein Maß fürs Autofahren.
+            {schnapsShotsData.alex + schnapsShotsData.philip > 0 && ' Der Schnaps-Zähler ist nicht eingerechnet.'}
+          </p>
 
           {showHints && (
             <div className="modern-card mt-3 p-4">
@@ -775,7 +460,7 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
                 <li>BAK nach der Widmark-Formel, Abbau 0,15 ‰ je Stunde</li>
                 <li>Bier: 0,5 l mit 5 %, Shot: 2 cl mit 20 % oder 40 %</li>
                 <li>Balkenfarbe: grün bis 0,3 ‰, gelb bis 0,5 ‰, orange bis 1,0 ‰, darüber rot</li>
-                <li>Gewichte unter Admin → Teams</li>
+                <li>Gewichte unter Verwaltung</li>
               </ul>
             </div>
           )}
@@ -962,7 +647,8 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
           {/* Round Management */}
           <BlackjackRunde
             bjTracking={bjTracking} startNewRound={startNewRound} finishCurrentRound={finishCurrentRound}
-            endBjSession={endBjSession} resetBjTracking={resetBjTracking} />
+            endBjSession={endBjSession} resetBjTracking={resetBjTracking}
+            letztes={letztesSpiel(bjTracking)} undoLastGame={undoLastGame} />
 
           {/* Rounds Display with Tabs */}
           {bjTracking.rounds.length > 0 && (

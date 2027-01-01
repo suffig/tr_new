@@ -1,11 +1,14 @@
 import { getTeamDisplay } from '../constants/teams';
+import { chronoAsc } from './matchChronology';
 
 // Enhanced Statistics Calculator Class (ported from vanilla JS)
 // Exportiert, damit die Rechnung pruefbar ist: hier entstehen die Zahlen, die
 // in der Statistik stehen — die gehoeren testbar und nicht nur ansehbar.
 export class StatsCalculator {
   constructor(matches, players, bans, spielerDesSpiels) {
-    this.matches = matches || [];
+    // Zeitlich sortiert: Form und Serien lesen die letzten Eintraege, und die
+    // Datenbank liefert ohne Zusage ueber die Reihenfolge.
+    this.matches = [...(matches || [])].sort(chronoAsc);
     this.players = players || [];
     this.bans = bans || [];
     this.spielerDesSpiels = spielerDesSpiels || [];
@@ -269,123 +272,6 @@ export class StatsCalculator {
     return score;
   }
 
-  // Add analytics capability
-  calculateMatchAnalytics() {
-    if (this.matches.length < 3) {
-      return {
-        prediction: "Ungenügend Daten",
-        confidence: 0,
-        reasoning: "Mindestens 3 Spiele benötigt für Vorhersage"
-      };
-    }
-
-    const recentMatches = this.matches.slice(-5); // Last 5 matches
-    let aekFormScore = 0;
-    let realFormScore = 0;
-
-    recentMatches.forEach((match, index) => {
-      const weight = (index + 1) / recentMatches.length; // More recent = higher weight
-      const aekGoals = match.goalsa || 0;
-      const realGoals = match.goalsb || 0;
-
-      if (aekGoals > realGoals) {
-        aekFormScore += 3 * weight;
-      } else if (realGoals > aekGoals) {
-        realFormScore += 3 * weight;
-      } else {
-        aekFormScore += 1 * weight;
-        realFormScore += 1 * weight;
-      }
-
-      // Factor in goal difference
-      aekFormScore += (aekGoals - realGoals) * 0.1 * weight;
-      realFormScore += (realGoals - aekGoals) * 0.1 * weight;
-    });
-
-    // Calculate average goals
-    const aekAvgGoals = this.matches.reduce((sum, m) => sum + (m.goalsa || 0), 0) / this.matches.length;
-    const realAvgGoals = this.matches.reduce((sum, m) => sum + (m.goalsb || 0), 0) / this.matches.length;
-
-    // Factor in current bans (negative impact)
-    const activeBans = this.bans.filter(ban => ban.status === 'active' || !ban.status);
-    const aekBans = activeBans.filter(ban => ban.team === 'AEK').length;
-    const realBans = activeBans.filter(ban => ban.team === 'Real').length;
-
-    aekFormScore -= aekBans * 0.5;
-    realFormScore -= realBans * 0.5;
-
-    const totalScore = aekFormScore + realFormScore;
-    const aekWinProbability = Math.max(0.1, Math.min(0.9, aekFormScore / totalScore));
-    const realWinProbability = Math.max(0.1, Math.min(0.9, realFormScore / totalScore));
-
-    let prediction, confidence;
-    if (aekWinProbability > realWinProbability) {
-      prediction = `${getTeamDisplay('AEK')} Sieg`;
-      confidence = Math.round(aekWinProbability * 100);
-    } else {
-      prediction = `${getTeamDisplay('Real')} Sieg`;
-      confidence = Math.round(realWinProbability * 100);
-    }
-
-    const predictedScore = `${Math.round(aekAvgGoals)}:${Math.round(realAvgGoals)}`;
-
-    return {
-      prediction,
-      confidence,
-      predictedScore,
-      aekWinProbability: Math.round(aekWinProbability * 100),
-      realWinProbability: Math.round(realWinProbability * 100),
-      reasoning: this.generateAnalyticsReasoning(aekFormScore, realFormScore, aekBans, realBans)
-    };
-  }
-
-  generateAnalyticsReasoning(aekForm, realForm, aekBans, realBans) {
-    const reasons = [];
-    
-    if (aekForm > realForm) {
-      reasons.push(`${getTeamDisplay('AEK')} zeigt bessere Form in den letzten Spielen`);
-    } else if (realForm > aekForm) {
-      reasons.push(`${getTeamDisplay('Real')} zeigt bessere Form in den letzten Spielen`);
-    }
-
-    if (aekBans > realBans) {
-      reasons.push(`${getTeamDisplay('AEK')} hat mehr gesperrte Spieler (${aekBans} vs ${realBans})`);
-    } else if (realBans > aekBans) {
-      reasons.push(`${getTeamDisplay('Real')} hat mehr gesperrte Spieler (${realBans} vs ${aekBans})`);
-    }
-
-    return reasons.join('. ') || "Ausgeglichene Teams";
-  }
-
-  getMatchStatsAnalytics() {
-    const totalMatches = this.matches.length;
-    if (totalMatches === 0) return null;
-
-    const aekWins = this.matches.filter(m => (m.goalsa || 0) > (m.goalsb || 0)).length;
-    const realWins = this.matches.filter(m => (m.goalsb || 0) > (m.goalsa || 0)).length;
-    const draws = this.matches.filter(m => (m.goalsa || 0) === (m.goalsb || 0)).length;
-
-    const totalGoals = this.matches.reduce((sum, m) => sum + (m.goalsa || 0) + (m.goalsb || 0), 0);
-    const avgGoalsPerMatch = (totalGoals / totalMatches).toFixed(2);
-
-    const lastMatch = this.matches[this.matches.length - 1];
-    const lastMatchResult = lastMatch ? 
-        `${lastMatch.goalsa || 0}:${lastMatch.goalsb || 0} (${lastMatch.date})` : 
-        'Keine Spiele';
-
-    return {
-      totalMatches,
-      aekWins,
-      realWins,
-      draws,
-      avgGoalsPerMatch,
-      lastMatchResult,
-      aekWinPercentage: Math.round((aekWins / totalMatches) * 100),
-      realWinPercentage: Math.round((realWins / totalMatches) * 100),
-      drawPercentage: Math.round((draws / totalMatches) * 100)
-    };
-  }
-
   calculateAdvancedStats() {
     const totalMatches = this.matches.length;
     const totalGoals = this.matches.reduce((sum, m) => sum + (m.goalsa || 0) + (m.goalsb || 0), 0);
@@ -399,44 +285,6 @@ export class StatsCalculator {
     const winMargins = this.matches.map(m => Math.abs((m.goalsa || 0) - (m.goalsb || 0))).filter(diff => diff > 0);
     const biggestWinMargin = winMargins.length > 0 ? Math.max(...winMargins) : 0;
     
-    // Calculate current winning/losing streaks
-    const recentMatches = [...this.matches].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 10);
-    let currentStreak = { type: 'none', count: 0, team: '' };
-    
-    if (recentMatches.length > 0) {
-      const lastMatch = recentMatches[0];
-      const aekGoals = lastMatch.goalsa || 0;
-      const realGoals = lastMatch.goalsb || 0;
-      
-      if (aekGoals > realGoals) {
-        currentStreak.type = 'win';
-        currentStreak.team = 'AEK';
-      } else if (realGoals > aekGoals) {
-        currentStreak.type = 'win';
-        currentStreak.team = 'Real';
-      }
-      
-      // Count streak length
-      for (const match of recentMatches) {
-        const aekG = match.goalsa || 0;
-        const realG = match.goalsb || 0;
-        
-        if (currentStreak.type === 'win' && currentStreak.team === 'AEK' && aekG > realG) {
-          currentStreak.count++;
-        } else if (currentStreak.type === 'win' && currentStreak.team === 'Real' && realG > aekG) {
-          currentStreak.count++;
-        } else {
-          break;
-        }
-      }
-    }
-    
-    // Goal time analysis (if available in match data) - placeholder for future enhancement
-    // const goalsByHalf = {
-    //   firstHalf: 0,
-    //   secondHalf: 0
-    // };
-    
     // Enhanced scoring patterns
     const scoringPatterns = {
       bothTeamsScore: this.matches.filter(m => (m.goalsa || 0) > 0 && (m.goalsb || 0) > 0).length,
@@ -446,14 +294,6 @@ export class StatsCalculator {
       highScoringWins: this.matches.filter(m => 
         Math.max(m.goalsa || 0, m.goalsb || 0) >= 4
       ).length
-    };
-    
-    // Home/Away analysis (if team data indicates home/away)
-    const homeAwayStats = {
-      aekHome: this.matches.filter(m => m.teama === 'AEK').length,
-      aekAway: this.matches.filter(m => m.teamb === 'AEK').length,
-      aekHomeWins: this.matches.filter(m => m.teama === 'AEK' && (m.goalsa || 0) > (m.goalsb || 0)).length,
-      aekAwayWins: this.matches.filter(m => m.teamb === 'AEK' && (m.goalsb || 0) > (m.goalsa || 0)).length
     };
     
     // Torreichstes Spiel — wurde in der Anzeige zweimal abgefragt, aber nie
@@ -478,7 +318,6 @@ export class StatsCalculator {
       // Enhanced stats
       highScoringGames,
       biggestWinMargin,
-      currentStreak,
       
       // Clean sheets and defensive stats
       cleanSheets: {
@@ -488,9 +327,6 @@ export class StatsCalculator {
       
       // Scoring patterns
       scoringPatterns,
-      
-      // Home/Away performance
-      homeAwayStats,
       
       highestScoringMatch,
 
@@ -506,36 +342,6 @@ export class StatsCalculator {
         blowouts: this.matches.filter(m => Math.abs((m.goalsa || 0) - (m.goalsb || 0)) >= 3).length
       }
     };
-  }
-
-  calculatePerformanceTrends() {
-    const monthlyStats = {};
-    
-    this.matches.forEach(match => {
-      const date = new Date(match.date);
-      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-      
-      if (!monthlyStats[monthKey]) {
-        monthlyStats[monthKey] = {
-          month: monthKey,
-          aekWins: 0,
-          realWins: 0,
-          totalGoals: 0,
-          matchCount: 0
-        };
-      }
-      
-      const aekGoals = match.goalsa || 0;
-      const realGoals = match.goalsb || 0;
-      
-      monthlyStats[monthKey].totalGoals += aekGoals + realGoals;
-      monthlyStats[monthKey].matchCount++;
-      
-      if (aekGoals > realGoals) monthlyStats[monthKey].aekWins++;
-      else if (realGoals > aekGoals) monthlyStats[monthKey].realWins++;
-    });
-
-    return monthlyStats;
   }
 
   // Head-to-head statistics with biggest wins for each team

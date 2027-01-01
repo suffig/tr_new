@@ -11,6 +11,8 @@ import MatchDayOverview from '../MatchDayOverview';
 import Aufklappbar from './stats/Aufklappbar';
 import InsightsView from './InsightsView';
 import HistorieView from './HistorieView';
+import { chronoAsc } from '../../utils/matchChronology';
+import { heuteLokal } from '../../utils/datum';
 import { StatsCalculator } from '../../utils/statsCalculator';
 import Vergleich from './stats/Vergleich';
 import Uebersicht from './stats/Uebersicht';
@@ -143,8 +145,8 @@ export default function StatsTab({ onNavigate, showHints = false }) { // eslint-
     }
     
     return matches.filter(match => {
-      const matchDate = new Date(match.date);
-      return matchDate >= cutoffDate;
+      // Tage vergleichen, nicht Uhrzeiten: sonst faellt der Randtag heraus.
+      return String(match.date).slice(0, 10) >= heuteLokal(cutoffDate);
     });
   };
 
@@ -158,7 +160,6 @@ export default function StatsTab({ onNavigate, showHints = false }) { // eslint-
   const recentForm = stats.calculateRecentForm(5);
   const playerStats = stats.calculatePlayerStats();
   const advancedStats = stats.calculateAdvancedStats();
-  // const performanceTrends = stats.calculatePerformanceTrends(); // Currently unused
   const headToHead = stats.calculateHeadToHead();
 
   // Basic data calculations using filtered matches
@@ -227,7 +228,7 @@ export default function StatsTab({ onNavigate, showHints = false }) { // eslint-
   // Current streak: how many consecutive wins the most recent winner is on
   const getCurrentStreak = () => {
     if (!filteredMatches || filteredMatches.length === 0) return { team: null, count: 0 };
-    const sorted = [...filteredMatches].sort((a, b) => new Date(a.date) - new Date(b.date));
+    const sorted = [...filteredMatches].sort(chronoAsc);
     let team = null, count = 0;
     for (let i = sorted.length - 1; i >= 0; i--) {
       const a = sorted[i].goalsa || 0, b = sorted[i].goalsb || 0;

@@ -244,7 +244,7 @@ export default function SeasonView({ matches, players, aekName, realName }) {
               sieger === 'AEK' ? 'text-system-blue' : 'text-system-red'}`}>
               {sieger === 'AEK' ? aekName : realName}
             </span>
-          ) : <span className="text-caption1 text-text-tertiary">Gleichstand</span>}
+          ) : <span className="text-caption1 text-text-tertiary">{total > 0 || bilanzInfo ? 'Gleichstand' : '—'}</span>}
         </div>
         <div className="modern-card p-3">
           <div className="flex items-center gap-1.5 text-caption2 font-medium text-text-muted mb-1">
