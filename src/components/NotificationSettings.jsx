@@ -86,8 +86,8 @@ export default function NotificationSettings() {
                   Nicht unterstützt
                 </div>
                 <div className="text-xs text-system-yellow dark:text-system-yellow">
-                  Ihr Browser unterstützt keine Push-Benachrichtigungen. 
-                  Verwenden Sie einen modernen Browser oder installieren Sie die App für Benachrichtigungen.
+                  Dein Browser unterstützt keine Push-Benachrichtigungen. 
+                  Nutze einen aktuellen Browser oder installiere die App.
                 </div>
               </div>
             </div>
@@ -144,7 +144,7 @@ export default function NotificationSettings() {
               className={`w-full py-3 px-4 rounded-lg font-medium transition-all duration-300 ${
                 status.permission === 'denied'
                   ? 'bg-border-medium text-text-muted cursor-not-allowed'
-                  : 'bg-fifa-green hover:bg-system-green-dark text-white'
+                  : 'bg-fifa-green hover:brightness-105 text-[color:var(--brand-auf)]'
               }`}
             >
               {isLoading ? (
@@ -161,7 +161,7 @@ export default function NotificationSettings() {
             
             {status.permission === 'denied' && (
               <p className="text-xs text-text-muted mt-2 text-center">
-                Öffnen Sie die Browsereinstellungen und erlauben Sie Benachrichtigungen für diese Seite.
+                Öffne die Browsereinstellungen und erlaube Benachrichtigungen für diese Seite.
               </p>
             )}
           </div>
@@ -310,9 +310,9 @@ export default function NotificationSettings() {
                   iOS-Hinweis
                 </div>
                 <div className="text-xs text-system-blue dark:text-system-blue space-y-1">
-                  <p>• Installieren Sie die App über &quot;Zum Home-Bildschirm hinzufügen&quot; für beste Benachrichtigungen</p>
+                  <p>• Installiere die App über &quot;Zum Home-Bildschirm hinzufügen&quot; für beste Benachrichtigungen</p>
                   <p>• Benachrichtigungen funktionieren nur bei aktiver App oder im Hintergrund</p>
-                  <p>• Überprüfen Sie die iOS-Einstellungen für App-Benachrichtigungen</p>
+                  <p>• Prüfe die iOS-Einstellungen für App-Benachrichtigungen</p>
                 </div>
               </div>
             </div>

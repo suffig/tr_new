@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from './icons/Icon';
-import { getTeamDisplay } from '../constants/teams';
+import { meldungText, meldungTitel } from '../utils/meldungen';
+import { hatAbo } from '../utils/push';
 
 // Enhanced push-up notification system for FIFA Tracker
 export default function NotificationSystem({ onNavigate }) {
@@ -16,8 +17,8 @@ export default function NotificationSystem({ onNavigate }) {
     const notification = {
       id,
       type,
-      title: getNotificationTitle(type, data),
-      message: getNotificationMessage(type, data),
+      title: meldungTitel(type, data),
+      message: meldungText(type, data),
       timestamp: new Date(),
       read: false,
       data,
@@ -27,7 +28,8 @@ export default function NotificationSystem({ onNavigate }) {
     setNotifications(prev => [notification, ...prev.slice(0, 9)]); // Keep max 10 notifications
 
     // Show browser notification if enabled and document is hidden (iOS compatible)
-    if (isEnabled && document.hidden) {
+    // Mit Push-Abo kommt dieselbe Meldung schon vom Server.
+    if (isEnabled && document.hidden && !hatAbo()) {
       const base = import.meta.env.BASE_URL || '/';
       const notificationOptions = {
         body: notification.message,
@@ -117,66 +119,6 @@ export default function NotificationSystem({ onNavigate }) {
     }
   };
 
-  const getNotificationTitle = (type, data) => {
-    switch (type) {
-      case 'match-created':
-        return '⚽ Neues Spiel eingetragen';
-      case 'duell-entschieden':
-        return '🎲 Spielduell entschieden';
-      case 'transaction':
-        return '💸 Neue Transaktion';
-      case 'match-result':
-        return `🏆 Spielergebnis: AEK ${data.goalsa} - ${data.goalsb} Real`;
-      case 'player-ban':
-        return '🚫 Spieler gesperrt';
-      case 'financial-milestone':
-        return '💰 Finanzmeilenstein erreicht';
-      case 'achievement-unlocked':
-        return '🏅 Achievement freigeschaltet';
-      case 'system-update':
-        return '🔄 System aktualisiert';
-      default:
-        return '📢 FIFA Tracker';
-    }
-  };
-
-  const getNotificationMessage = (type, data) => {
-    switch (type) {
-      case 'match-created': {
-        const a = getTeamDisplay('AEK'), b = getTeamDisplay('Real');
-        const score = `${a} ${data.goalsa || 0}:${data.goalsb || 0} ${b}`;
-        const motmText = data.manofthematch ? ` · SdS: ${data.manofthematch}` : '';
-        return `${score}${motmText}`;
-      }
-      case 'duell-entschieden': {
-        const d = data?.info?.duell;
-        if (!d) return 'Ein Spielduell wurde eingetragen.';
-        const name = (k) => (k === 'alex' ? 'Alexander' : 'Philip');
-        const team = d.teams?.[d.sieger]?.name;
-        const gutschrift = String(data.menge).replace('.', ',');
-        return `${name(d.sieger)} gewinnt${team ? ` mit ${team}` : ''} · +${gutschrift} ⭐`;
-      }
-      case 'transaction': {
-        const team = data.team ? `${getTeamDisplay(data.team)} · ` : '';
-        const n = typeof data.amount === 'number' ? data.amount : Number(data.amount) || 0;
-        const amt = `${n > 0 ? '+' : ''}${n.toLocaleString('de-DE')} €`;
-        return `${team}${data.type || 'Transaktion'}: ${amt}`;
-      }
-      case 'match-result':
-        return data.manofthematch ? `Spieler des Spiels: ${data.manofthematch}` : 'Spiel beendet';
-      case 'player-ban':
-        return `${data.playerName} wurde für ${data.games} Spiele gesperrt`;
-      case 'financial-milestone':
-        return `${data.team} hat ${data.amount}M € erreicht`;
-      case 'achievement-unlocked':
-        return `"${data.name}" - ${data.description}`;
-      case 'system-update':
-        return data.message || 'Die Anwendung wurde aktualisiert';
-      default:
-        return 'Neue Aktivität im FIFA Tracker';
-    }
-  };
-
   const dismissNotification = (id, immediate = false) => {
     if (immediate) {
       setNotifications(prev => prev.filter(n => n.id !== id));
@@ -216,6 +158,7 @@ export default function NotificationSystem({ onNavigate }) {
           filterByPlayer: notification.data?.playerName
         });
         break;
+      case 'transaction':
       case 'financial-milestone':
         // Navigate to finances tab
         onNavigate('finances', { 
@@ -228,6 +171,9 @@ export default function NotificationSystem({ onNavigate }) {
         onNavigate('stats', { 
           highlightAchievement: notification.data?.achievementId
         });
+        break;
+      case 'duell-entschieden':
+        onNavigate('abend');
         break;
       default:
         // Default navigation to matches

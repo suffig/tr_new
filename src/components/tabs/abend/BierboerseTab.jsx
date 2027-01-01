@@ -7,6 +7,7 @@ import TeamLogo from '../../TeamLogo';
 import LoadingSpinner from '../../LoadingSpinner';
 import ZahlFeld from '../../ZahlFeld';
 import { zahl, alsText } from '../../../utils/zahlen';
+import { heuteLokal } from '../../../utils/datum';
 import { supabaseDb } from '../../../utils/supabase';
 import ListenPflege from './ListenPflege';
 import AbendBild from './AbendBild';
@@ -479,7 +480,7 @@ export default function BierboerseTab() {
    * sie stattfinden.
    */
   const sortierteBoersen = useMemo(() => {
-    const heute = new Date().toISOString().slice(0, 10);
+    const heute = heuteLokal();
     const istHeute = (x) => String(x.datum || '').slice(0, 10) === heute;
     return [...(boersen || [])].sort((a, b) =>
       (istHeute(b) - istHeute(a))
@@ -504,7 +505,7 @@ export default function BierboerseTab() {
       // Laden setzen: wer danach selbst zuklappt, soll das behalten duerfen.
       setOffen((bisher) => {
         if (bisher != null) return bisher;
-        const heute = new Date().toISOString().slice(0, 10);
+        const heute = heuteLokal();
         return (b || []).find((x) => String(x.datum || '').slice(0, 10) === heute)?.id ?? null;
       });
     } catch (e) {
@@ -2054,7 +2055,7 @@ function BoersenFormular({ boerse, onSchliessen, onFertig }) {
   // ganzen Abend samt Bieren weggeworfen und neu eingetragen hat.
   const [name, setName] = useState(boerse?.name || '');
   const [ort, setOrt] = useState(boerse?.ort || '');
-  const [tag, setTag] = useState(() => boerse?.datum || new Date().toISOString().slice(0, 10));
+  const [tag, setTag] = useState(() => boerse?.datum || heuteLokal());
   const [notiz, setNotiz] = useState(boerse?.notiz || '');
   const [speichert, setSpeichert] = useState(false);
 

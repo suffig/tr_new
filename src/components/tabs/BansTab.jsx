@@ -95,7 +95,8 @@ function SperrKarte({ ban, spieler }) {
         </div>
       </div>
 
-      {ban.reason && (
+      {/* Oft steht als Grund nur noch einmal die Art der Sperre. */}
+      {ban.reason && ban.reason.trim().toLowerCase() !== String(ban.type || '').trim().toLowerCase() && (
         <div className="mt-2 text-footnote text-text-secondary">{ban.reason}</div>
       )}
     </div>

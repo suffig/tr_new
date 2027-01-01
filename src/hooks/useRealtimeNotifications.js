@@ -16,8 +16,7 @@ import { wasSelfInsert } from '../utils/selfActivity';
 // Die zweite Frage entscheidet NotificationSystem fuer sich (dort zusaetzlich
 // nur bei verdecktem Fenster). Deshalb wird hier immer verbunden.
 //
-// Wenn die App ganz geschlossen ist, kommt nichts an — dafuer braeuchte es
-// einen Web-Push-Server (siehe docs/push-notifications-setup.md).
+// Wenn die App ganz geschlossen ist, uebernimmt utils/push.js.
 export function useRealtimeNotifications() {
   useEffect(() => {
     // Im Demo-/Offline-Betrieb gibt es kein Realtime.
@@ -35,6 +34,8 @@ export function useRealtimeNotifications() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'transactions' }, (payload) => {
         const row = payload.new || {};
         if (wasSelfInsert('transactions', row.id)) return;
+        // Die Buchungen eines Spiels meldet schon das Spiel.
+        if (row.match_id) return;
         triggerNotification('transaction', row);
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'abend_ereignisse' }, (payload) => {

@@ -133,7 +133,7 @@ const DataExportImportTab = () => {
 
   const handleCopyFinances = async () => {
     if (!copyFromVersion || !copyToVersion) {
-      toast.error('Bitte wählen Sie Quell- und Ziel-Version aus');
+      toast.error('Bitte wähle Quell- und Ziel-Version aus');
       return;
     }
 
@@ -158,7 +158,7 @@ const DataExportImportTab = () => {
 
   const handleImportData = async () => {
     if (!importFile || !importTargetVersion) {
-      toast.error('Bitte wählen Sie eine Datei und Ziel-Version aus');
+      toast.error('Bitte wähle eine Datei und Ziel-Version aus');
       return;
     }
 
@@ -281,7 +281,7 @@ const DataExportImportTab = () => {
         
         <div className="bg-system-green/10 border border-system-green/30 rounded-lg p-4">
           <p className="text-system-green text-sm">
-            Kopieren Sie Transaktionen und Finanzstände zwischen verschiedenen FIFA Versionen.
+            Kopiere Transaktionen und Finanzstände zwischen verschiedenen FIFA Versionen.
             Dies ist nützlich beim Wechsel zwischen Versionen oder beim Übertragen historischer Daten.
           </p>
         </div>
@@ -301,7 +301,7 @@ const DataExportImportTab = () => {
         
         <div className="bg-bg-tertiary border border-border-light rounded-lg p-4">
           <p className="text-system-blue text-sm">
-            Importieren Sie zuvor exportierte Daten in eine bestimmte FIFA Version.
+            Importiere zuvor exportierte Daten in eine bestimmte FIFA Version.
             Unterstützt sowohl Legacy- als auch Versionsdatenformate.
           </p>
         </div>

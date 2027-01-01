@@ -2,7 +2,10 @@ import { useState } from 'react';
 import ZahlFeld from '../../ZahlFeld';
 import { zahl } from '../../../utils/zahlen';
 import Icon from '../../icons/Icon';
-import { supabaseDb } from '../../../utils/supabase';
+import { markSelfInsert } from '../../../utils/selfActivity';
+import { sendePush } from '../../../utils/push';
+import { buche } from '../../../services/buchung';
+import { heuteLokal } from '../../../utils/datum';
 import { TEAMS, getTeamDisplay } from '../../../constants/teams';
 import toast from 'react-hot-toast';
 import { wechselEintragen } from '../../../utils/spielerWechsel';
@@ -36,7 +39,7 @@ export default function AddTransactionTab() {
     type: '',
     amount: '',
     info: '',
-    date: new Date().toISOString().split('T')[0],
+    date: heuteLokal(),
     // Nur fuer Kauf und Verkauf: welcher Spieler, und wohin er geht.
     spieler: '',
     wechselZiel: '',
@@ -67,22 +70,22 @@ export default function AddTransactionTab() {
       }
       const amount = Math.round(parsed);
 
-      // Insert the transaction
-      const transactionResult = await supabaseDb.insert('transactions', {
+      // Buchung und Kontostand zusammen, siehe services/buchung.js. Frueher
+      // wurde ein Fehler beim Kontostand verschluckt: die Transaktion stand in
+      // der Liste, das Geld auf keinem Konto.
+      const { buchung, gekappt } = await buche({
         date: formData.date,
         type: formData.type.trim(),
         team: formData.team.trim(),
-        amount: amount,
+        amount,
         info: formData.info.trim(),
-        match_id: null
+        match_id: null,
       });
-
-      if (transactionResult.error) {
-        throw new Error(`Transaction insert failed: ${transactionResult.error.message}`);
+      markSelfInsert('transactions', buchung.id);
+      sendePush('transaction', buchung);
+      if (gekappt > 0) {
+        toast(`Das Konto reichte nicht: ${gekappt.toLocaleString('de-DE')} € sind nicht gedeckt.`, { duration: 7000 });
       }
-
-      // Update finances based on transaction type
-      await updateFinances(formData.team.trim(), formData.type.trim(), amount);
       // Kauf und Verkauf sind Wechsel — hier wird der Verlauf mitgeschrieben.
       //
       // ZULETZT, nach der Kontobuchung. Vorher stand dieser Block davor: haette
@@ -109,7 +112,7 @@ export default function AddTransactionTab() {
           nach,
           datum: formData.date,
           fifaVersion: getCurrentFifaVersion(),
-          transaktionId: transactionResult.data?.id ?? null,
+          transaktionId: buchung?.id ?? null,
           notiz: `${formData.type.trim()} · ${amount.toLocaleString('de-DE')} €`,
         });
         // Die Geldbuchung ist durch — ein Fehler beim Verlauf darf sie nicht
@@ -124,7 +127,7 @@ export default function AddTransactionTab() {
         type: '',
         amount: '',
         info: '',
-        date: new Date().toISOString().split('T')[0],
+        date: heuteLokal(),
         spieler: '',
         wechselZiel: '',
       });
@@ -141,44 +144,6 @@ export default function AddTransactionTab() {
     }
   };
 
-  // Function to update finances based on transaction
-  const updateFinances = async (team, type, amount) => {
-    try {
-      // Get current finances for the team
-      const financeResult = await supabaseDb.select('finances', '*', { eq: { team } });
-      let currentFinance = financeResult.data && financeResult.data.length > 0 
-        ? financeResult.data[0] 
-        : { team, balance: 0, debt: 0 };
-
-      // Update balance or debt based on transaction type
-      let updateData = {};
-      
-      if (type === "Echtgeld-Ausgleich") {
-        // Echtgeld-Ausgleich affects debt
-        updateData.debt = (currentFinance.debt || 0) + amount;
-      } else {
-        // Other transactions affect balance
-        let newBalance = (currentFinance.balance || 0) + amount;
-        if (newBalance < 0) newBalance = 0; // Balance cannot go below 0
-        updateData.balance = newBalance;
-      }
-
-      // Update or create finance record
-      if (currentFinance.id) {
-        await supabaseDb.update('finances', updateData, currentFinance.id);
-      } else {
-        await supabaseDb.insert('finances', { 
-          team, 
-          balance: updateData.balance || 0, 
-          debt: updateData.debt || 0 
-        });
-      }
-    } catch (error) {
-      console.warn('Failed to update finances:', error);
-      // Don't throw here as the transaction was already saved
-    }
-  };
-
   const isFormValid = formData.team && formData.type && formData.amount && formData.date;
 
   // Echtgeld bucht auf die SCHULD, nicht auf den Kontostand — das braucht
@@ -187,7 +152,7 @@ export default function AddTransactionTab() {
 
   // Was danach dasteht, bevor man speichert.
   //
-  // Die Rechnung ist dieselbe wie in updateFinances (debt + amount) — bewusst
+  // Die Rechnung ist dieselbe wie in buche() (debt + amount) — bewusst
   // nachgebildet und nicht geraten: eine Vorschau, die etwas anderes sagt als
   // die Buchung, waere schlimmer als keine.
   const vorschau = (() => {

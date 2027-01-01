@@ -34,6 +34,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Lint und Tests
+        run: |
+          npm run lint
+          npm test
+
       - name: Build
         run: npm run build
         env:

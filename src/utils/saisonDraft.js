@@ -9,7 +9,7 @@
  *   4. Beim Abschluss wandern die Spieler nach `players` — erst dann sind sie
  *      echt. Vorher lässt sich jeder Zug zurücknehmen.
  */
-import { supabaseDb } from './supabase';
+import { supabaseDb, oderWirf } from './supabase';
 import { wechselAusDraft } from './spielerWechsel';
 
 export const TEAMS = ['AEK', 'Real'];
@@ -169,24 +169,25 @@ export async function schliesseAb(session, picks) {
       fifa_version: session.fifa_version,
     });
     if (error) throw new Error(`„${p.spieler_name}" konnte nicht angelegt werden: ${error.message}`);
-    await supabaseDb.update('draft_picks', { player_id: data.id }, p.id);
+    // Ohne diesen Vermerk legte ein zweiter Anlauf den Spieler noch einmal an.
+    await oderWirf(supabaseDb.update('draft_picks', { player_id: data.id }, p.id));
     angelegt.push(data);
   }
 
   // Restgeld wird zum Startkapital der neuen Saison.
   const rest = restBudget(session, picks);
   for (const team of TEAMS) {
-    const { data: vorhanden } = await supabaseDb.select('finances', '*', {
+    const vorhanden = await oderWirf(supabaseDb.select('finances', '*', {
       eq: { team, fifa_version: session.fifa_version },
       skipFifaFilter: true,
-    });
+    }));
     const betrag = Math.max(0, rest[team]);
     if (vorhanden && vorhanden.length) {
-      await supabaseDb.update('finances', { balance: betrag }, vorhanden[0].id);
+      await oderWirf(supabaseDb.update('finances', { balance: betrag }, vorhanden[0].id));
     } else {
-      await supabaseDb.insert('finances', {
+      await oderWirf(supabaseDb.insert('finances', {
         team, balance: betrag, debt: 0, fifa_version: session.fifa_version,
-      });
+      }));
     }
   }
 

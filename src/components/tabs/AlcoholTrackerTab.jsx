@@ -641,7 +641,7 @@ export default function AlcoholTrackerTab({ onNavigate, showHints = false }) { /
       summaryMessage += `Differenz: ${euro(difference)}\n\n`;
     }
     summaryMessage += `Gespielt: ${totalGames} Spiele in ${totalRounds} Runden\n\n`;
-    summaryMessage += `Möchten Sie die Session zurücksetzen?`;
+    summaryMessage += `Session zurücksetzen?`;
 
     if (window.confirm(summaryMessage)) {
       resetBjTracking();

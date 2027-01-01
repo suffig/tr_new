@@ -12,6 +12,7 @@
 
 import { supabase, usingFallback } from './supabase';
 import { markSelfInsert } from './selfActivity';
+import { sendePush } from './push';
 import { getCurrentFifaVersion } from './fifaVersionManager';
 import { fuehreZusammen } from './abendAbgleich';
 import { beendeRuhende, nurOffene, uebernimmAbschluesse } from './abendAbschluss';
@@ -112,10 +113,8 @@ function zeileZuLokal(z) {
    Lesen
    -------------------------------------------------------------------------- */
 
-// Direkt am Client und nicht ueber supabaseDb.select(): das faengt Fehler ab
-// und liefert Demo-Daten. Beim Abgleich hiesse das, ein Funkloch fuer "in der
-// Datenbank steht nichts" zu halten. Seitenweise, weil Supabase bei 1000
-// Zeilen stillschweigend abschneidet.
+// Direkt am Client und nicht ueber supabaseDb.select(): das filtert auf die
+// angesehene Saison, der Abgleich braucht alle.
 async function alleZeilen(tabelle) {
   const SEITE = 1000;
   const raus = [];
@@ -186,6 +185,7 @@ async function ladeHoch(e) {
     // Eigenes Insert vormerken, damit das Realtime-Echo keine Meldung an den
     // ausloest, der gerade selbst getippt hat.
     markSelfInsert('abend_ereignisse', zeile.id);
+    if (e.art === 'stern' && e.info?.duell) sendePush('duell-entschieden', e);
 
     const liste = ladeLokal();
     if (liste.some((x) => x.id === e.id)) {

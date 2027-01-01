@@ -102,25 +102,25 @@ export default function SpielerListe({ players, loading }) {
         <Icon name="search" size={16} strokeWidth={2.2}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary pointer-events-none" />
         <input type="search" value={suche} onChange={(e) => setSuche(e.target.value)}
-               placeholder="Spieler suchen…" className="form-input w-full pl-9"
+               placeholder="Spieler suchen…" className="form-input w-full !pl-10"
                aria-label="Spieler durchsuchen" />
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         <select value={saison} onChange={(e) => setSaison(e.target.value)}
-                className="form-input flex-1 min-w-[7rem] text-sm" aria-label="Saison filtern">
+                className="form-input min-w-0 text-sm" aria-label="Saison filtern">
           <option value="alle">Alle Saisons</option>
           {saisons.map((v) => <option key={v} value={v}>{v}</option>)}
         </select>
         <select value={team} onChange={(e) => setTeam(e.target.value)}
-                className="form-input flex-1 min-w-[7rem] text-sm" aria-label="Team filtern">
+                className="form-input min-w-0 text-sm" aria-label="Team filtern">
           <option value="alle">Alle Teams</option>
           <option value="AEK">{getTeamDisplay('AEK')}</option>
           <option value="Real">{getTeamDisplay('Real')}</option>
           <option value="Ehemalige">Ehemalige</option>
         </select>
         <select value={sortierung} onChange={(e) => setSortierung(e.target.value)}
-                className="form-input flex-1 min-w-[7rem] text-sm" aria-label="Sortierung">
+                className="form-input min-w-0 text-sm col-span-2 sm:col-span-1" aria-label="Sortierung">
           <option value="wert">Nach {aktuellesMass.sortLabel}</option>
           <option value="name">Nach Name</option>
           <option value="saisons">Nach Saisons</option>

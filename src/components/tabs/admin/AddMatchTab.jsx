@@ -3,10 +3,12 @@ import { rekordeDesSpiels } from '../../../utils/rekorde';
 import { createPortal } from 'react-dom';
 import { useSupabaseQuery } from '../../../hooks/useSupabase';
 import { MatchBusinessLogic } from '../../../utils/matchBusinessLogic';
-import { triggerNotification } from '../../NotificationSystem';
 import toast from 'react-hot-toast';
+import { berechneSpiel } from '../../../utils/spielBuchung';
+import { heuteLokal } from '../../../utils/datum';
 import { hapticSuccess, hapticError, celebrate, hapticLight } from '../../../utils/feedback';
-import { markSelfInsert } from '../../../utils/selfActivity';
+import { meldeNeuesSpiel } from '../../../utils/melden';
+import { alsAuftrag, stelleAn, wartende } from '../../../utils/warteschlange';
 import { getTeamDisplay } from '../../../constants/teams';
 import Icon from '../../icons/Icon';
 import TeamLogo from '../../TeamLogo';
@@ -36,7 +38,7 @@ const persistDrafts = (drafts) => {
 const makeEmptyForm = () => ({
   teama: 'AEK',
   teamb: 'Real',
-  date: new Date().toISOString().split('T')[0],
+  date: heuteLokal(),
   goalsa: 0,
   goalsb: 0,
   goalslista: [],
@@ -100,7 +102,7 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
     // Teams are now fixed - no longer selectable
     teama: 'AEK',
     teamb: 'Real',
-    date: new Date().toISOString().split('T')[0],
+    date: heuteLokal(),
     // Goals are now calculated from player scores
     goalsa: 0,
     goalsb: 0,
@@ -196,6 +198,7 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
   // Speichern läuft dann über submitMatch(editId) → alte Buchung wird komplett
   // zurückgerollt und ersetzt (matchService), fifa_version bleibt erhalten.
   const [editingMatchId, setEditingMatchId] = useState(null);
+  const [editingVersion, setEditingVersion] = useState(null);
   // Wurde dieses Spiel bereits ohne vollständige Torschützen gespeichert?
   const [lueckeBeimLaden, setLueckeBeimLaden] = useState(false);
 
@@ -231,6 +234,7 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
       );
       setEditingDraftId(null);
       setEditingMatchId(m.id);
+      setEditingVersion(m.fifa_version || null);
       setFormData({
         ...makeEmptyForm(),
         date: m.date,
@@ -314,6 +318,7 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
       toast.success('Als Entwurf gespeichert');
     }
     setShowModal(false);
+    onBeendet?.();
   };
 
   // Closing the modal (× or "Schließen") keeps the work: if anything was
@@ -339,7 +344,9 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
   }, []);
 
   const closeModal = () => {
-    if (hasMeaningfulInput()) {
+    // Eine abgebrochene Bearbeitung ist kein Entwurf: aus dem Entwurf geladen
+    // wuerde dasselbe Spiel ein zweites Mal eingetragen.
+    if (!editingMatchId && hasMeaningfulInput()) {
       const now = new Date().toISOString();
       if (editingDraftId) {
         setDrafts(prev => prev.map(d =>
@@ -352,7 +359,9 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
         toast.success('Als Entwurf gespeichert');
       }
     }
+    if (editingMatchId) toast('Bearbeitung abgebrochen, das Spiel bleibt wie es war.');
     setEditingDraftId(null);
+    setEditingMatchId(null);
     setShowModal(false);
     onBeendet?.();
   };
@@ -373,47 +382,42 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
     e.preventDefault();
     setLoading(true);
 
-    try {
-      // Convert new goal structure to format expected by business logic
-      // These variables are prepared for future use with business logic integration
-      // const convertedGoalsA = [];
-      // const convertedGoalsB = [];
-      
-/*      // Convert player goals to array format for business logic
-      formData.goalslista.forEach(scorer => {
-        for (let i = 0; i < scorer.count; i++) {
-          convertedGoalsA.push(scorer.player);
-        }
-      });
-      
-      formData.goalslistb.forEach(scorer => {
-        for (let i = 0; i < scorer.count; i++) {
-          convertedGoalsB.push(scorer.player);
-        }
-      });
-*/
-      // Use the comprehensive business logic
-      const result = await MatchBusinessLogic.submitMatch({
-        date: formData.date,
-        teama: formData.teama.trim(),
-        teamb: formData.teamb.trim(),
-        goalsa: formData.goalsa,
-        goalsb: formData.goalsb,
-        //goalslista: convertedGoalsA,
-        //goalslistb: convertedGoalsB,
-		goalslista: formData.goalslista,        // [{player, count}, ...]
-		goalslistb: formData.goalslistb,
-        ownGoalsA: formData.ownGoalsA,
-        ownGoalsB: formData.ownGoalsB,
-        yellowa: parseInt(formData.yellowa) || 0,
-        reda: parseInt(formData.reda) || 0,
-        yellowb: parseInt(formData.yellowb) || 0,
-        redb: parseInt(formData.redb) || 0,
-        manofthematch: formData.manofthematch || null,
-        editId: editingMatchId ?? null
-      });
+    const auftrag = alsAuftrag({
+      date: formData.date,
+      teama: formData.teama.trim(),
+      teamb: formData.teamb.trim(),
+      goalsa: formData.goalsa,
+      goalsb: formData.goalsb,
+      goalslista: formData.goalslista, // [{player, count}, ...]
+      goalslistb: formData.goalslistb,
+      ownGoalsA: formData.ownGoalsA,
+      ownGoalsB: formData.ownGoalsB,
+      yellowa: parseInt(formData.yellowa) || 0,
+      reda: parseInt(formData.reda) || 0,
+      yellowb: parseInt(formData.yellowb) || 0,
+      redb: parseInt(formData.redb) || 0,
+      manofthematch: formData.manofthematch || null,
+      editId: editingMatchId ?? null,
+      editVersion: editingMatchId ? editingVersion : null,
+    });
 
-      // Match is now on the DB — drop the draft it came from (if any)
+    try {
+      let result = null;
+      // Liegt schon eines in der Warteschlange, muss dieses dahinter: was das
+      // Konto hergibt, haengt von der Reihenfolge ab.
+      if (wartende().length) {
+        stelleAn(auftrag);
+        window.dispatchEvent(new Event('online'));
+      } else {
+        try {
+          result = await MatchBusinessLogic.submitMatch(auftrag);
+        } catch (e) {
+          if (!e.netz) throw e;
+          stelleAn(auftrag);
+        }
+      }
+
+      // Gespeichert oder in der Warteschlange: der Entwurf ist erledigt.
       if (editingDraftId) {
         setDrafts(prev => prev.filter(d => d.id !== editingDraftId));
         setEditingDraftId(null);
@@ -424,8 +428,17 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
       setFormData(makeEmptyForm());
       setShowModal(false);
       
+      if (!result) {
+        toast('Das Spiel ist auf diesem Gerät gesichert und wird gesendet, sobald das Netz da ist.', { duration: 7000 });
+        onBeendet?.();
+        return;
+      }
+
       // Show success message with comprehensive feedback
       toast.success(result.message);
+      if (result.warnungen.length) {
+        toast.error(`Das Spiel steht, aber nicht alles wurde gebucht. Bitte nicht noch einmal eintragen. ${result.warnungen.join(' · ')}`, { duration: 15000 });
+      }
       hapticSuccess();
       celebrate();
 
@@ -451,19 +464,10 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
         }
       }
       
-      // Eigenes Insert markieren, damit das Realtime-Echo nicht ein zweites
-      // Mal benachrichtigt (siehe utils/selfActivity.js).
-      markSelfInsert('matches', result.matchId);
-      // Trigger push notification for new match with correct match ID
-      triggerNotification('match-created', {
-        matchId: result.matchId || 'latest',
-        date: formData.date,
-        teama: formData.teama,
-        teamb: formData.teamb,
-        goalsa: formData.goalsa,
-        goalsb: formData.goalsb,
-        manofthematch: formData.manofthematch
-      });
+      if (!auftrag.editId) meldeNeuesSpiel(auftrag, result.matchId);
+      // Eingebettet: der Aufrufer haengt uns aus. Ohne diese Meldung tat der
+      // naechste Tipp auf "Spiel eintragen" gar nichts.
+      onBeendet?.();
     } catch (error) {
       console.error('Match submission error:', error);
       hapticError();
@@ -664,29 +668,23 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
     }
   };
 
-  // Calculate a live Echtgeld-Ausgleich preview that mirrors the real
-  // tracker_full_v1 processing: SdS bonus + prize are applied to the loser's
-  // balance (clamped to 0) BEFORE the real-money amount is derived.
+  // Dieselbe Rechnung wie beim Buchen, siehe utils/spielBuchung.js.
   const previewEchtgeld = () => {
-    if (formData.goalsa === formData.goalsb) return null;
-
-    const winner = formData.goalsa > formData.goalsb ? 'AEK' : 'Real';
-    const loser = winner === 'AEK' ? 'Real' : 'AEK';
-
-    const aekBalance = finances?.find(f => f.team === 'AEK')?.balance || 0;
-    const realBalance = finances?.find(f => f.team === 'Real')?.balance || 0;
-
-    const loserBalance = loser === 'AEK' ? aekBalance : realBalance;
-    const loserPrize = loser === 'AEK' ? formData.prizeaek : formData.prizereal;
-    const loserHasSds = !!(formData.manofthematch && players?.find(p => p.name === formData.manofthematch && p.team === loser));
-
-    // Replicate processFinancialTransactions: add SdS bonus, then prize, clamp ≥ 0
-    let loserPostPrize = loserBalance + (loserHasSds ? 100000 : 0) + loserPrize;
-    if (loserPostPrize < 0) loserPostPrize = 0;
-
-    const loserBetrag = MatchBusinessLogic.calculateEchtgeldBetrag(loserPostPrize, loserPrize, loserHasSds ? 1 : 0);
-
-    return { winner, loser, loserBetrag, aekBalance, realBalance };
+    if (formData.goalsa === formData.goalsb || !finances) return null;
+    const konten = {
+      AEK: finances.find((f) => f.team === 'AEK'),
+      Real: finances.find((f) => f.team === 'Real'),
+    };
+    const loser = formData.goalsa > formData.goalsb ? 'Real' : 'AEK';
+    const { echtgeld } = berechneSpiel({
+      konten, loser, winner: loser === 'AEK' ? 'Real' : 'AEK',
+      prizeaek: formData.prizeaek, prizereal: formData.prizereal,
+      sdsTeam: players?.find((p) => p.name === formData.manofthematch)?.team ?? null,
+    });
+    return {
+      loser, loserBetrag: echtgeld,
+      aekBalance: konten.AEK?.balance || 0, realBalance: konten.Real?.balance || 0,
+    };
   };
 
   const echtgeldPreview = previewEchtgeld();
@@ -710,7 +708,7 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
       <button
         type="button"
         onClick={onInc}
-        className="btn-compact w-8 h-8 rounded-lg bg-system-green/15 text-system-green hover:bg-system-green/25 flex items-center justify-center text-lg font-semibold disabled:opacity-40 transition-colors"
+        className="w-10 h-10 rounded-lg bg-system-green/15 text-system-green hover:bg-system-green/25 flex items-center justify-center text-lg font-semibold disabled:opacity-40 transition-colors"
         disabled={loading}
       >
         +
@@ -1159,13 +1157,13 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
                     <option value="">Keinen Spieler auswählen</option>
                     {getFilteredPlayersForMOTM().map((player) => (
                       <option key={player.id} value={player.name}>
-                        {player.name} ({player.team} - {player.position})
+                        {player.name} ({getTeamDisplay(player.team)} · {player.position})
                       </option>
                     ))}
                   </select>
                   {(!players || players.length === 0) && (
                     <p className="text-xs text-text-muted mt-1">
-                      Keine Spieler verfügbar. Bitte fügen Sie erst Spieler hinzu.
+                      Keine Spieler verfügbar. Lege zuerst Spieler an.
                     </p>
                   )}
                 </div>
@@ -1191,7 +1189,7 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
                     ))}
                   </div>
                   <p className="text-xs text-text-muted mt-2">
-                    Basierend auf Ergebnis und Karten: Gewinner 1M€ - (Verlierer-Tore × 50k€) - (Karten × 20k€/50k€)
+                    Der Sieger bekommt 1 Mio €, abzüglich 50.000 € je Gegentor, 20.000 € je gelbe und 50.000 € je rote Karte.
                   </p>
                 </div>
 
@@ -1220,17 +1218,17 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
                       <div className="flex justify-between">
                         <span className="text-system-green">Preisgelder:</span>
                         <span className="font-medium text-system-green">
-                          {getTeamDisplay('AEK')} {formData.prizeaek.toLocaleString()}€, {getTeamDisplay('Real')} {formData.prizereal.toLocaleString()}€
+                          {getTeamDisplay('AEK')} {formData.prizeaek.toLocaleString('de-DE')} €, {getTeamDisplay('Real')} {formData.prizereal.toLocaleString('de-DE')} €
                         </span>
                       </div>
                       {echtgeldPreview && (
                         <div className="mt-2 pt-2 border-t border-system-green/25">
                           <div className="flex justify-between">
                             <span className="text-system-green inline-flex items-center gap-1.5"><Icon name="swap" size={13} strokeWidth={2.1} /> Echtgeld-Ausgleich:</span>
-                            <span className="font-bold text-system-red">{getTeamDisplay(echtgeldPreview.loser)} schuldet {echtgeldPreview.loserBetrag}€</span>
+                            <span className="font-bold text-system-red">{getTeamDisplay(echtgeldPreview.loser)} zahlt {echtgeldPreview.loserBetrag} €</span>
                           </div>
                           <div className="mt-1 text-xs text-system-green italic">
-                            Kontostand: {getTeamDisplay('AEK')} {echtgeldPreview.aekBalance.toLocaleString()}€ / {getTeamDisplay('Real')} {echtgeldPreview.realBalance.toLocaleString()}€
+                            Kontostand: {getTeamDisplay('AEK')} {echtgeldPreview.aekBalance.toLocaleString('de-DE')} € / {getTeamDisplay('Real')} {echtgeldPreview.realBalance.toLocaleString('de-DE')} €
                           </div>
                         </div>
                       )}
@@ -1246,11 +1244,11 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
                     </h5>
                     <div className="space-y-1 text-sm">
                       <div className="flex justify-between">
-                        <span className="text-system-blue">Verlierer schuldet:</span>
-                        <span className="font-bold text-system-red">{getTeamDisplay(echtgeldPreview.loser)} {echtgeldPreview.loserBetrag}€</span>
+                        <span className="text-system-blue">Verlierer zahlt:</span>
+                        <span className="font-bold text-system-red">{getTeamDisplay(echtgeldPreview.loser)} {echtgeldPreview.loserBetrag} €</span>
                       </div>
                       <div className="text-xs text-system-blue italic">
-                        Kontostand: {getTeamDisplay('AEK')} {echtgeldPreview.aekBalance.toLocaleString()}€ / {getTeamDisplay('Real')} {echtgeldPreview.realBalance.toLocaleString()}€
+                        Kontostand: {getTeamDisplay('AEK')} {echtgeldPreview.aekBalance.toLocaleString('de-DE')} € / {getTeamDisplay('Real')} {echtgeldPreview.realBalance.toLocaleString('de-DE')} €
                       </div>
                     </div>
                   </div>
@@ -1311,6 +1309,7 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
                 {/* Buttons */}
                 <div className="pt-4 pb-20 sm:pb-4 space-y-2">
                   {/* Save as draft — works even when the form is still incomplete */}
+                  {!editingMatchId && (
                   <button
                     type="button"
                     onClick={saveDraft}
@@ -1320,6 +1319,7 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
                     <Icon name="save" size={16} strokeWidth={2} />
                     {editingDraftId ? 'Entwurf aktualisieren' : 'Als Entwurf speichern'}
                   </button>
+                  )}
                   <div className="flex gap-3">
                     <button
                       type="button"

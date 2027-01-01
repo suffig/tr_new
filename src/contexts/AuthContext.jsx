@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../utils/supabase';
+import { loescheAbo } from '../utils/push';
+import { leereZwischenstand } from '../utils/zwischenstand';
 
 /**
  * Die angemeldete Person — einmal geladen, von allen gelesen.
@@ -25,36 +27,54 @@ import { supabase } from '../utils/supabase';
 
 const AuthContext = createContext(null);
 
+/** Was supabase-js auf diesem Geraet abgelegt hat — auch wenn der Token alt ist. */
+function gespeicherteSitzung() {
+  try {
+    const key = supabase.auth.storageKey;
+    const roh = key && JSON.parse(localStorage.getItem(key) || 'null');
+    return roh?.user ? roh : null;
+  } catch { return null; }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let abgemeldet = false;
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (abgemeldet) return;
-      setSession(session);
-      setUser(session?.user ?? null);
+    let weg = false;
+    const setze = (sitzung) => {
+      if (weg) return;
+      setSession(sitzung);
+      setUser((alt) => (alt && alt.id === sitzung?.user?.id ? alt : sitzung?.user ?? null));
       setLoading(false);
+    };
+
+    // Ohne Netz kann ein abgelaufener Token nicht erneuert werden. Das ist
+    // keine Abmeldung: die Sitzung liegt noch auf dem Geraet, und die App soll
+    // mit dem letzten bekannten Stand aufgehen statt mit dem Login.
+    const notfalls = setTimeout(() => setze(gespeicherteSitzung()), 4000);
+    supabase.auth.getSession()
+      .then(({ data, error }) => setze(data?.session ?? (error ? gespeicherteSitzung() : null)))
+      .catch(() => setze(gespeicherteSitzung()))
+      .finally(() => clearTimeout(notfalls));
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((ereignis, sitzung) => {
+      if (sitzung || ereignis === 'SIGNED_OUT') setze(sitzung);
+      if (ereignis === 'SIGNED_OUT') leereZwischenstand();
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_ereignis, session) => {
-        if (abgemeldet) return;
-        setSession(session);
-        setUser(session?.user ?? null);
-        setLoading(false);
-      }
-    );
-
-    return () => { abgemeldet = true; subscription.unsubscribe(); };
+    return () => { weg = true; clearTimeout(notfalls); subscription.unsubscribe(); };
   }, []);
 
   const wert = useMemo(() => ({
     user, session, loading,
-    signOut: () => supabase.auth.signOut(),
+    signOut: async () => {
+      // Sonst bekaeme dieses Geraet weiter Meldungen. Das Abmelden wartet
+      // darauf hoechstens kurz.
+      await Promise.race([loescheAbo(), new Promise((ok) => setTimeout(ok, 1500))]);
+      return supabase.auth.signOut();
+    },
   }), [user, session, loading]);
 
   return <AuthContext.Provider value={wert}>{children}</AuthContext.Provider>;

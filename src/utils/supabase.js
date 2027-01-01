@@ -10,9 +10,16 @@ import {
 const supabaseUrl = 'https://buduldeczjwnjvsckqat.supabase.co';
 const supabaseKey = 'sb_publishable_wcOHaKNEW9rQ3anrRNlEpA_r1_wGda3';
 
-// Global fallback state
-let usingFallback = false;
-let authSession = null;
+/**
+ * DEMO-MODUS NUR AUF DEM EIGENEN RECHNER.
+ *
+ * Frueher sprang die App auch im Echtbetrieb auf die Demo-Daten um, sobald
+ * eine Abfrage scheiterte. Ein Funkloch zeigte damit erfundene Spiele — und
+ * weil die Buchungslogik den Kontostand ueber dieselbe Abfrage liest und
+ * danach zurueckschreibt, konnte ein Demo-Kontostand in der echten Datenbank
+ * landen. Ein Fehler ist jetzt ein Fehler.
+ */
+const usingFallback = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
 
 // Sample data for fallback mode (enhanced with proper schema including fifa_version)
 //
@@ -334,511 +341,244 @@ const fallbackData = {
       eigene_listen: { brauerei: ['Weihenstephan'], art: [], land: [] } }
   ]
 };
-let fallbackSession = null;
-let authCallbacks = [];
 
-// Try to restore session from localStorage
-try {
-  const stored = localStorage.getItem('supabase.auth.token');
-  if (stored) {
-    fallbackSession = JSON.parse(stored);
-  }
-} catch (e) {
-  console.warn('Could not restore session:', e);
-}
+/* --------------------------------------------------------------------------
+   Demo-Client (nur localhost)
+   -------------------------------------------------------------------------- */
 
-// Enhanced fallback client for when CDN is blocked
-const createFallbackClient = () => {
-  console.warn('🔄 Creating fallback Supabase client - CDN may be blocked');
+const DEMO_SITZUNG = 'supabase.auth.token';
 
-  const mockClient = {
-    auth: {
-      getSession: () => {
-        console.warn('⚠️ Using fallback getSession');
-        return Promise.resolve({ data: { session: fallbackSession } });
-      },
-      getUser: () => {
-        console.warn('⚠️ Using fallback getUser');
-        return Promise.resolve({ data: { user: fallbackSession?.user || null } });
-      },
-      onAuthStateChange: (callback) => {
-        console.warn('⚠️ Using fallback onAuthStateChange');
-        authCallbacks.push(callback);
-        // Initial callback
-        setTimeout(() => callback(fallbackSession ? 'SIGNED_IN' : 'SIGNED_OUT', fallbackSession), 100);
-        return { 
-          data: { 
-            subscription: { 
-              unsubscribe: () => {
-                authCallbacks = authCallbacks.filter(cb => cb !== callback);
-              } 
-            } 
-          } 
-        };
-      },
-      signInWithPassword: ({ email, password }) => {
-        console.warn('⚠️ Using fallback signInWithPassword - Demo mode active');
-        
-        return new Promise((resolve) => {
-          setTimeout(() => {
-            // Simplified validation for demo purposes - always allow login
-            if (!email || !password) {
-              resolve({ 
-                error: new Error('E-Mail und Passwort sind erforderlich.') 
-              });
-              return;
-            }
-            
-            if (!email.includes('@')) {
-              resolve({ 
-                error: new Error('Bitte geben Sie eine gültige E-Mail-Adresse ein.') 
-              });
-              return;
-            }
-            
-            // Demo mode: always successful login
-            console.log('🔥 Creating demo session for:', email);
-            
-            // Create a mock session for demo mode
-            fallbackSession = {
-              user: {
-                id: 'demo-user-' + Date.now(),
-                email: email,
-                created_at: new Date().toISOString(),
-                app_metadata: { provider: 'demo', providers: ['demo'] },
-                user_metadata: { demo_mode: true },
-                aud: 'authenticated',
-                role: 'authenticated'
-              },
-              access_token: 'demo-token-' + Date.now(),
-              refresh_token: 'demo-refresh-' + Date.now(),
-              expires_at: Date.now() / 1000 + 3600, // 1 hour from now
-              expires_in: 3600,
-              token_type: 'bearer'
-            };
-            
-            // Store session in localStorage for persistence
-            try {
-              localStorage.setItem('supabase.auth.token', JSON.stringify(fallbackSession));
-            } catch (e) {
-              console.warn('Could not persist demo session:', e);
-            }
-            
-            console.log('🔥 Demo session created:', fallbackSession);
-            console.log('🔥 Number of auth callbacks:', authCallbacks.length);
-            
-            // Notify all auth listeners immediately
-            authCallbacks.forEach((callback, index) => {
-              console.log(`🔥 Calling auth callback ${index + 1}/${authCallbacks.length}`);
-              setTimeout(() => {
-                console.log(`🔥 Executing auth callback ${index + 1} with SIGNED_IN event`);
-                callback('SIGNED_IN', fallbackSession);
-              }, 50);
-            });
-            
-            resolve({ 
-              data: { user: fallbackSession.user, session: fallbackSession }, 
-              error: null 
-            });
-          }, 300); // Simulate network delay
-        });
-      },
-      signUp: ({ email, password }) => {
-        console.warn('⚠️ Using fallback signUp - Demo mode active');
-        
-        if (!email || !password) {
-          return Promise.resolve({ 
-            error: new Error('E-Mail und Passwort sind erforderlich.') 
-          });
-        }
-        
-        if (password.length < 6) {
-          return Promise.resolve({ 
-            error: new Error('Passwort muss mindestens 6 Zeichen haben.') 
-          });
-        }
-        
-        return Promise.resolve({ 
-          data: { user: null, session: null },
-          error: null 
-        });
-      },
-      signOut: () => {
-        console.warn('⚠️ Using fallback signOut');
-        
-        return new Promise((resolve) => {
-          // Clear stored session
-          fallbackSession = null;
-          
-          try {
-            localStorage.removeItem('supabase.auth.token');
-          } catch (e) {
-            console.warn('Could not clear stored session:', e);
-          }
-          
-          // Notify all auth listeners
-          authCallbacks.forEach(callback => {
-            setTimeout(() => callback('SIGNED_OUT', null), 50);
-          });
-          
-          resolve({ error: null });
-        });
-      }
-    },
-    // Add minimal database operations for demo mode
-    from: (table) => {
-      console.warn(`⚠️ Database operation on ${table} - Demo mode active`);
-      return {
-        select: () => Promise.resolve({ data: [], error: null }),
-        insert: () => Promise.resolve({ data: null, error: null }),
-        update: () => ({ eq: () => Promise.resolve({ data: null, error: null }) }),
-        delete: () => ({ eq: () => Promise.resolve({ data: null, error: null }) })
-      };
-    }
+function createFallbackClient() {
+  let sitzung = null;
+  let zuhoerer = [];
+  try { sitzung = JSON.parse(localStorage.getItem(DEMO_SITZUNG) || 'null'); } catch { /* unlesbar */ }
+
+  const setze = (neu, ereignis) => {
+    sitzung = neu;
+    try {
+      if (neu) localStorage.setItem(DEMO_SITZUNG, JSON.stringify(neu));
+      else localStorage.removeItem(DEMO_SITZUNG);
+    } catch { /* Quota */ }
+    zuhoerer.forEach((fn) => setTimeout(() => fn(ereignis, neu), 0));
   };
-  
-  return mockClient;
-};
 
-// Try to create real Supabase client first, fallback if not available
-let supabase;
-let originalOnAuthStateChange = null;
-
-try {
-  // Create Supabase client
-  supabase = createClient(supabaseUrl, supabaseKey, {
-    auth: {
-      autoRefreshToken: true,
-      persistSession: true,
-      detectSessionInUrl: true
-    },
-    realtime: {
-      params: {
-        eventsPerSecond: 2
-      }
-    }
-  });
-  
-  // Store the original onAuthStateChange method
-  originalOnAuthStateChange = supabase.auth.onAuthStateChange.bind(supabase.auth);
-  
-  // Wrap the onAuthStateChange to also register callbacks with our fallback system
-  supabase.auth.onAuthStateChange = (callback) => {
-    console.log('🔄 Registering auth callback (will work with fallback too)');
-    authCallbacks.push(callback);
-    
-    // Initial callback with current state
-    setTimeout(() => callback(fallbackSession ? 'SIGNED_IN' : 'SIGNED_OUT', fallbackSession), 100);
-    
-    // If we still have the original client, register there too
-    if (originalOnAuthStateChange && !usingFallback) {
-      return originalOnAuthStateChange(callback);
-    }
-    
-    return { 
-      data: { 
-        subscription: { 
-          unsubscribe: () => {
-            authCallbacks = authCallbacks.filter(cb => cb !== callback);
-          } 
-        } 
-      } 
-    };
-  };
-  
-  console.log('✅ Supabase client created successfully');
-} catch (error) {
-  console.warn('❌ Failed to create Supabase client, using fallback:', error);
-  supabase = createFallbackClient();
-  usingFallback = true;
-}
-
-// Function to switch to fallback mode (can be called when CDN is detected as blocked)
-const switchToFallbackMode = () => {
-  if (!usingFallback) {
-    console.warn('🔄 Switching to enhanced fallback mode globally');
-    supabase = createFallbackClient();
-    usingFallback = true;
-    
-    // Emit custom event to notify components
-    window.dispatchEvent(new CustomEvent('fifa-fallback-activated', {
-      detail: { reason: 'CDN blocked or connection failed' }
-    }));
-  }
-  return supabase;
-};
-
-// Test the connection and switch to fallback if needed
-const testConnection = async () => {
-  try {
-    // Try a simple auth operation to test connectivity
-    const { data: { session } } = await supabase.auth.getSession();
-    console.log('✅ Supabase connection test successful');
-    
-    // If we have a session, we should use real mode regardless of CDN issues
-    if (session) {
-      console.log('🔑 Active session detected, maintaining real database connection');
-      usingFallback = false;
-    }
-  } catch (error) {
-    console.warn('❌ Supabase connection test failed, switching to fallback:', error);
-    switchToFallbackMode();
-  }
-};
-
-// Test connection on load
-testConnection();
-
-// Simple database operations for fallback mode
-const createDatabaseOperations = (client) => {
   return {
-    async select(table, query = '*', options = {}) {
-      // Add FIFA version filtering for versioned tables  
-      const enhancedOptions = { ...options };
-      if (shouldFilterByFifaVersion(table) && !enhancedOptions.skipFifaFilter) {
-        const fifaFilter = createFifaVersionFilter();
-        enhancedOptions.eq = { ...enhancedOptions.eq, ...fifaFilter };
-      }
-      
-      // Try to get session first
-      try {
-        const { data: { session } } = await client.auth.getSession();
-        authSession = session || fallbackSession; // Use fallback session if no real session
-        
-        // Skip real database call if we're already using fallback
-        if (authSession && !usingFallback) {
-          // If we have a session and not using fallback, try real database
-          try {
-            let queryBuilder = client.from(table).select(query);
-            
-            if (enhancedOptions.eq) {
-              Object.entries(enhancedOptions.eq).forEach(([key, value]) => {
-                queryBuilder = queryBuilder.eq(key, value);
-              });
-            }
-            
-            if (enhancedOptions.order) {
-              queryBuilder = queryBuilder.order(enhancedOptions.order.column, { 
-                ascending: enhancedOptions.order.ascending !== false 
-              });
-            }
-            
-            if (enhancedOptions.limit) {
-              queryBuilder = queryBuilder.limit(enhancedOptions.limit);
-            }
-            
-            const result = await queryBuilder;
-            console.log(`✅ Real database query successful for ${table}`);
-            
-            // Only return real data if we actually get it without errors
-            if (result.data && !result.error) {
-              return result;
-            } else {
-              console.warn(`❌ Real database returned error for ${table}, using fallback data:`, result.error);
-              // Fall through to fallback data
-            }
-          } catch (dbError) {
-            console.warn(`❌ Real database failed for ${table}, using fallback data:`, dbError);
-            // Fall through to fallback data
-          }
+    auth: {
+      getSession: async () => ({ data: { session: sitzung }, error: null }),
+      getUser: async () => ({ data: { user: sitzung?.user || null }, error: null }),
+      onAuthStateChange: (fn) => {
+        zuhoerer.push(fn);
+        setTimeout(() => fn('INITIAL_SESSION', sitzung), 0);
+        return { data: { subscription: { unsubscribe: () => { zuhoerer = zuhoerer.filter((f) => f !== fn); } } } };
+      },
+      signInWithPassword: async ({ email, password }) => {
+        if (!email || !password) {
+          return { data: {}, error: new Error('E-Mail und Passwort sind erforderlich.') };
         }
-      } catch (authError) {
-        console.warn('Auth check failed, using fallback:', authError);
-        // Try to use fallback session
-        authSession = fallbackSession;
-      }
-      
-      // Use fallback data when authenticated (demo mode with data)
-      if (authSession || fallbackSession) {
-        console.log(`🔑 Authenticated fallback: returning demo data for ${table}`);
-        // Kopie, nicht das Original. Ohne sie gibt jede Abfrage DIESELBE
-        // Array-Referenz zurueck, die insert() vorher veraendert hat — ein
-        // useMemo([daten]) sieht dann nie eine Aenderung und zeigt nach dem
-        // Speichern weiter die alten Zahlen. Die echte Datenbank liefert
-        // jedes Mal ein frisches Array; der Demo-Modus muss sich genauso
-        // verhalten, sonst testet man hier etwas anderes als die App tut.
-        let data = [...(fallbackData[table] || [])];
-
-        // Apply basic filtering for options
-        if (enhancedOptions.eq) {
-          Object.entries(enhancedOptions.eq).forEach(([key, value]) => {
-            data = data.filter(item => item[key] === value);
-          });
-        }
-        
-        if (enhancedOptions.order) {
-          data = [...data].sort((a, b) => {
-            const aVal = a[enhancedOptions.order.column];
-            const bVal = b[enhancedOptions.order.column];
-            if (enhancedOptions.order.ascending === false) {
-              return bVal > aVal ? 1 : -1;
-            }
-            return aVal > bVal ? 1 : -1;
-          });
-        }
-        
-        if (enhancedOptions.limit) {
-          data = data.slice(0, enhancedOptions.limit);
-        }
-        
-        return Promise.resolve({ data, error: null });
-      }
-      
-      // Not authenticated, return empty
-      console.warn(`⚠️ Not authenticated, returning empty data for ${table}`);
-      return Promise.resolve({ data: [], error: null });
+        const jetzt = Date.now();
+        setze({
+          user: {
+            id: `demo-user-${jetzt}`, email, created_at: new Date(jetzt).toISOString(),
+            app_metadata: { provider: 'demo' }, user_metadata: { demo_mode: true },
+            aud: 'authenticated', role: 'authenticated',
+          },
+          access_token: `demo-token-${jetzt}`, refresh_token: `demo-refresh-${jetzt}`,
+          expires_at: jetzt / 1000 + 3600, expires_in: 3600, token_type: 'bearer',
+        }, 'SIGNED_IN');
+        return { data: { user: sitzung.user, session: sitzung }, error: null };
+      },
+      signOut: async () => { setze(null, 'SIGNED_OUT'); return { error: null }; },
     },
-
-    async insert(table, data) {
-      // Haelt den laufenden Abend offen, siehe beendeFaellige in abende.js.
-      try { localStorage.setItem('fusta_letzte_eingabe', new Date().toISOString()); } catch { /* Quota */ }
-
-      // Add FIFA version for versioned tables — but respect an explicitly
-      // provided fifa_version (e.g. the edit flow re-inserting an old-season
-      // match must NOT re-stamp it with the current version).
-      let enhancedData = data;
-      if (shouldFilterByFifaVersion(table)) {
-        enhancedData = data.fifa_version ? data : addFifaVersionToData(data);
-      }
-      
-      try {
-        const { data: { session } } = await client.auth.getSession();
-        authSession = session || fallbackSession;
-        
-        if (authSession && !usingFallback) {
-          try {
-            const result = await client.from(table).insert(enhancedData).select().single();
-            console.log(`✅ Real database insert successful for ${table}`);
-            return result;
-          } catch (dbError) {
-            // Real mode: surface the error instead of faking a success with
-            // simulated data (which would silently drop the write).
-            console.error(`❌ Real database insert failed for ${table}:`, dbError);
-            return { data: null, error: dbError instanceof Error ? dbError : new Error(String(dbError)) };
-          }
-        }
-      } catch (authError) {
-        console.warn('Auth check failed for insert:', authError);
-        authSession = fallbackSession;
-      }
-      
-      // Simulate insert when authenticated
-      if (authSession || fallbackSession) {
-        console.log(`🔑 Authenticated fallback: simulating insert for ${table}`);
-        const newItem = { ...enhancedData, id: Date.now() + Math.floor(Math.random() * 1000), created_at: new Date().toISOString() };
-        
-        // Add to fallback data
-        if (!fallbackData[table]) {
-          fallbackData[table] = [];
-        }
-        fallbackData[table].unshift(newItem);
-        
-        return Promise.resolve({ data: newItem, error: null });
-      }
-      
-      // Not authenticated
-      console.warn(`⚠️ Not authenticated, cannot insert into ${table}`);
-      return Promise.resolve({ data: null, error: new Error('Not authenticated') });
-    },
-
-    async update(table, data, id) {
-      try {
-        const { data: { session } } = await client.auth.getSession();
-        authSession = session || fallbackSession;
-
-        if (session && !usingFallback) {
-          try {
-            const result = await client.from(table).update(data).eq('id', id).select().single();
-            console.log(`✅ Real database update successful for ${table}`);
-            return result;
-          } catch (dbError) {
-            console.error(`❌ Real database update failed for ${table}:`, dbError);
-            return { data: null, error: dbError instanceof Error ? dbError : new Error(String(dbError)) };
-          }
-        }
-      } catch (authError) {
-        console.warn('Auth check failed for update:', authError);
-        authSession = fallbackSession;
-      }
-      
-      // Simulate update when authenticated
-      if (authSession) {
-        console.log(`🔑 Authenticated fallback: simulating update for ${table}`);
-        
-        if (fallbackData[table]) {
-          const index = fallbackData[table].findIndex(item => item.id === id);
-          if (index !== -1) {
-            fallbackData[table][index] = { ...fallbackData[table][index], ...data };
-            return Promise.resolve({ data: fallbackData[table][index], error: null });
-          }
-        }
-        
-        return Promise.resolve({ data: { ...data, id }, error: null });
-      }
-      
-      // Not authenticated
-      console.warn(`⚠️ Not authenticated, cannot update ${table}`);
-      return Promise.resolve({ data: null, error: new Error('Not authenticated') });
-    },
-
-    async delete(table, id) {
-      try {
-        const { data: { session } } = await client.auth.getSession();
-        authSession = session || fallbackSession;
-
-        if (session && !usingFallback) {
-          try {
-            const result = await client.from(table).delete().eq('id', id);
-            console.log(`✅ Real database delete successful for ${table}`);
-            return result;
-          } catch (dbError) {
-            console.error(`❌ Real database delete failed for ${table}:`, dbError);
-            return { data: null, error: dbError instanceof Error ? dbError : new Error(String(dbError)) };
-          }
-        }
-      } catch (authError) {
-        console.warn('Auth check failed for delete:', authError);
-        authSession = fallbackSession;
-      }
-      
-      // Simulate delete when authenticated
-      if (authSession) {
-        console.log(`🔑 Authenticated fallback: simulating delete for ${table}`);
-        
-        if (fallbackData[table]) {
-          const index = fallbackData[table].findIndex(item => item.id === id);
-          if (index !== -1) {
-            const deleted = fallbackData[table].splice(index, 1)[0];
-            return Promise.resolve({ data: deleted, error: null });
-          }
-        }
-        
-        return Promise.resolve({ data: { id }, error: null });
-      }
-      
-      // Not authenticated
-      console.warn(`⚠️ Not authenticated, cannot delete from ${table}`);
-      return Promise.resolve({ data: null, error: new Error('Not authenticated') });
-    }
+    // Nur der Notnagel fuer Stellen, die am Client vorbei an supabaseDb gehen.
+    from: () => ({
+      select: () => Promise.resolve({ data: [], error: null }),
+      insert: () => Promise.resolve({ data: null, error: null }),
+      update: () => ({ eq: () => Promise.resolve({ data: null, error: null }) }),
+      delete: () => ({ eq: () => Promise.resolve({ data: null, error: null }) }),
+    }),
   };
+}
+
+// Kein eigener Aufsatz mehr auf onAuthStateChange: der alte meldete 100 ms nach
+// dem Start pauschal SIGNED_OUT und warf damit jede gueltige Sitzung raus —
+// nach jedem Neuladen stand man wieder vor der Anmeldung.
+const supabase = usingFallback
+  ? createFallbackClient()
+  : createClient(supabaseUrl, supabaseKey, {
+    auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true },
+    realtime: { params: { eventsPerSecond: 2 } },
+  });
+
+/* --------------------------------------------------------------------------
+   Datenbankoperationen — jede liefert { data, error } und wirft nie
+   -------------------------------------------------------------------------- */
+
+/** Supabase schneidet bei 1000 Zeilen ohne Hinweis ab. */
+const SEITE = 1000;
+
+/** Gibt es die Tabelle (noch) nicht? Dann fehlt eine Migration, kein Netz. */
+export function tabelleFehlt(error) {
+  return ['42P01', 'PGRST205'].includes(error?.code);
+}
+
+const alsFehler = (e) => (e instanceof Error ? e : Object.assign(new Error(e?.message || String(e)), e));
+
+function demoZeilen(table, { eq, order, limit }) {
+  // Kopie, nicht das Original: sonst liefert jede Abfrage dieselbe
+  // Array-Referenz, und ein useMemo([daten]) sieht nach dem Speichern keine
+  // Aenderung. Die echte Datenbank liefert jedes Mal ein frisches Array.
+  let data = [...(fallbackData[table] || [])];
+  Object.entries(eq || {}).forEach(([k, v]) => { data = data.filter((z) => z[k] === v); });
+  if (order) {
+    const richtung = order.ascending === false ? -1 : 1;
+    data.sort((a, b) => {
+      const x = a[order.column], y = b[order.column];
+      if (x === y) return 0;
+      return (x > y ? 1 : -1) * richtung;
+    });
+  }
+  return limit ? data.slice(0, limit) : data;
+}
+
+async function angemeldet() {
+  // Ohne Netz wartet getSession() bis zu 30 Sekunden auf einen neuen Token.
+  if (navigator.onLine === false) throw new Error('Failed to fetch: keine Internetverbindung');
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  if (!data.session) throw new Error('Nicht angemeldet. Bitte melde dich erneut an.');
+}
+
+export const supabaseDb = {
+  async select(table, query = '*', options = {}) {
+    const eq = { ...options.eq };
+    if (shouldFilterByFifaVersion(table) && !options.skipFifaFilter) {
+      Object.assign(eq, createFifaVersionFilter());
+    }
+    if (usingFallback) return { data: demoZeilen(table, { ...options, eq }), error: null };
+
+    try {
+      await angemeldet();
+      const bauen = () => {
+        let q = supabase.from(table).select(query);
+        Object.entries(eq).forEach(([k, v]) => { q = q.eq(k, v); });
+        if (options.order) {
+          q = q.order(options.order.column, { ascending: options.order.ascending !== false });
+        }
+        return q;
+      };
+      if (options.limit) {
+        const r = await bauen().limit(options.limit);
+        return r.error ? { data: null, error: r.error } : r;
+      }
+      const erste = await bauen();
+      if (erste.error) return { data: null, error: erste.error };
+      if (erste.data.length < SEITE) return erste;
+
+      // Mehr als eine Seite: von vorn, mit eindeutiger Reihenfolge. Ohne die id
+      // als letztes Kriterium koennten Zeilen zwischen zwei Seiten verrutschen.
+      const alle = [];
+      for (let von = 0; ; von += SEITE) {
+        const r = await bauen().order('id', { ascending: true }).range(von, von + SEITE - 1);
+        if (r.error) return { data: null, error: r.error };
+        alle.push(...r.data);
+        if (r.data.length < SEITE) return { data: alle, error: null };
+      }
+    } catch (e) {
+      return { data: null, error: alsFehler(e) };
+    }
+  },
+
+  async insert(table, data) {
+    // Haelt den laufenden Abend offen, siehe beendeFaellige in abende.js.
+    try { localStorage.setItem('fusta_letzte_eingabe', new Date().toISOString()); } catch { /* Quota */ }
+
+    // Eine ausdruecklich genannte Saison bleibt stehen: wer ein altes Spiel
+    // bearbeitet, darf es nicht in die laufende Saison verschieben.
+    const zeile = shouldFilterByFifaVersion(table) && !data.fifa_version
+      ? addFifaVersionToData(data) : data;
+
+    if (usingFallback) {
+      const neu = { ...zeile, id: Date.now() + Math.floor(Math.random() * 1000), created_at: new Date().toISOString() };
+      fallbackData[table] = [neu, ...(fallbackData[table] || [])];
+      return { data: neu, error: null };
+    }
+    try {
+      await angemeldet();
+      return await supabase.from(table).insert(zeile).select().single();
+    } catch (e) {
+      return { data: null, error: alsFehler(e) };
+    }
+  },
+
+  async update(table, data, id) {
+    if (usingFallback) {
+      const i = (fallbackData[table] || []).findIndex((z) => z.id === id);
+      if (i === -1) return { data: { ...data, id }, error: null };
+      fallbackData[table][i] = { ...fallbackData[table][i], ...data };
+      return { data: fallbackData[table][i], error: null };
+    }
+    try {
+      await angemeldet();
+      return await supabase.from(table).update(data).eq('id', id).select().single();
+    } catch (e) {
+      return { data: null, error: alsFehler(e) };
+    }
+  },
+
+  async delete(table, id) {
+    if (usingFallback) {
+      const i = (fallbackData[table] || []).findIndex((z) => z.id === id);
+      return { data: i === -1 ? { id } : fallbackData[table].splice(i, 1)[0], error: null };
+    }
+    try {
+      await angemeldet();
+      // Mit select: fehlt das Recht, loescht die Datenbank null Zeilen und
+      // meldet KEINEN Fehler. Ohne Nachsehen hiesse das "geloescht".
+      const r = await supabase.from(table).delete().eq('id', id).select('id');
+      if (!r.error && r.data.length === 0) {
+        return { data: null, error: new Error('Nichts gelöscht: Eintrag nicht vorhanden oder keine Berechtigung.') };
+      }
+      return r;
+    } catch (e) {
+      return { data: null, error: alsFehler(e) };
+    }
+  },
 };
 
-export const supabaseDb = createDatabaseOperations(supabase);
-// Initialize and detect if CDN is blocked immediately
-const initializeSupabase = async () => {
-  // Local dev runs in demo/fallback mode (no live Supabase). In production the
-  // real bundled client is used; genuine connection failures fall back later
-  // via the 'Failed to fetch' handling.
-  const localDev = window.location.hostname === 'localhost' ||
-                   window.location.hostname.includes('127.0.0.1');
-
-  if (localDev) {
-    console.warn('🧪 Local dev detected, switching to demo/fallback mode');
-    switchToFallbackMode();
+/**
+ * Alle Schritte in einer Transaktion, siehe utils/stapel.js und db/35.
+ * @returns {Promise<{data: {ids: object}|null, error: Error|null}>}
+ */
+supabaseDb.stapel = async (schritte, vorgang) => {
+  try { localStorage.setItem('fusta_letzte_eingabe', new Date().toISOString()); } catch { /* Quota */ }
+  if (usingFallback) {
+    const ids = {};
+    schritte.forEach(({ art, tabelle, id, daten, ref }, i) => {
+      const zeilen = (fallbackData[tabelle] ||= []);
+      const stelle = zeilen.findIndex((z) => z.id === id);
+      if (art === 'neu') {
+        const neu = { id: Date.now() + i, created_at: new Date().toISOString(), ...daten };
+        for (const f of Object.keys(neu)) if (/^neu:\d+$/.test(neu[f])) neu[f] = ids[neu[f]];
+        ids[ref] = neu.id;
+        zeilen.unshift(neu);
+      } else if (art === 'aendern') zeilen[stelle] = { ...zeilen[stelle], ...daten };
+      else zeilen.splice(stelle, 1);
+    });
+    return { data: { ids }, error: null };
+  }
+  try {
+    await angemeldet();
+    return await supabase.rpc('buche_stapel', { schritte, vorgang });
+  } catch (e) {
+    return { data: null, error: alsFehler(e) };
   }
 };
 
-// Initialize on load
-initializeSupabase();
+/** Ergebnis auspacken: liefert data oder wirft. Fuer alles, was weiterrechnet. */
+export async function oderWirf(versprechen) {
+  const { data, error } = await versprechen;
+  if (error) throw alsFehler(error);
+  return data;
+}
 
-export { supabase, usingFallback, switchToFallbackMode };
+export { supabase, usingFallback };

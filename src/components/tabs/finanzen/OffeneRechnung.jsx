@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import Icon from '../../icons/Icon';
-import { supabaseDb } from '../../../utils/supabase';
+import { mitStapel } from '../../../utils/stapel';
+import { getCurrentFifaVersion } from '../../../utils/fifaVersionManager';
+import { heuteLokal } from '../../../utils/datum';
 import { getTeamDisplay } from '../../../constants/teams';
 
 import { useIchBin } from '../../../hooks/useIchBin';
@@ -41,19 +43,24 @@ export default function OffeneRechnung({ aekFinances, realFinances, onChange }) 
       // Beide Seiten nullen, nicht nur die offene: ein Restbetrag auf der
       // anderen Seite waere sonst nach dem Begleichen ploetzlich die neue
       // offene Rechnung.
-      for (const fin of [aekFinances, realFinances]) {
-        if (fin?.id != null && (fin.debt || 0) !== 0) {
-          await supabaseDb.update('finances', { debt: 0 }, fin.id);
+      const { warnungen } = await mitStapel(async (st) => {
+        for (const fin of [aekFinances, realFinances]) {
+          if (fin?.id == null) continue;
+          const [zeile] = await st.lies('finances', { id: fin.id });
+          if ((zeile?.debt || 0) !== (fin.debt || 0)) throw new Error('Der Stand hat sich geändert. Bitte neu laden.');
+          st.aendere('finances', fin.id, { debt: 0 });
         }
-      }
-      // Als Buchung festhalten, damit im Verlauf steht, wann ausgeglichen wurde.
-      await supabaseDb.insert('transactions', {
-        team: r.schuldner,
-        type: 'Echtgeld-Ausgleich (bezahlt)',
-        amount: 0,
-        info: `${euroGanz(r.betrag)} an ${getTeamDisplay(r.glaeubiger)} gezahlt`,
-        date: new Date().toISOString().slice(0, 10),
+        // Als Buchung festhalten, damit im Verlauf steht, wann ausgeglichen wurde.
+        st.neu('transactions', {
+          team: r.schuldner,
+          type: 'Echtgeld-Ausgleich (bezahlt)',
+          amount: 0,
+          info: `${euroGanz(r.betrag)} an ${getTeamDisplay(r.glaeubiger)} gezahlt`,
+          date: heuteLokal(),
+          fifa_version: getCurrentFifaVersion(),
+        });
       });
+      if (warnungen.length) throw new Error(`Nur teilweise gebucht: ${warnungen.join(' · ')}`);
       toast.success('Rechnung als beglichen vermerkt');
       onChange?.();
     } catch (e) {

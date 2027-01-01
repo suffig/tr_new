@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../contexts/ThemeContext';
 import { getAvailableSeasons, switchToSeason, SEASONS } from '../utils/seasonManager.js';
 import { isPushSupported, getPushEnabled, enablePush, disablePush } from '../utils/notifications.js';
+import { hatAbo } from '../utils/push.js';
 import Icon from './icons/Icon';
 import { getVisibleTabs } from '../constants/navigation';
 import { useIchBin } from '../hooks/useIchBin';
@@ -46,8 +48,12 @@ export default function UserProfile({ onClose, onNavigate }) {
 
   const go = (tab) => { onNavigate(tab); onClose(); };
 
-  return (
-    <div className="fixed inset-0 modal-schleier z-50 flex items-end sm:items-center justify-center sm:p-4">
+  // Als Portal am <body>: im Kopfbereich gerendert lag der Dialog unter der
+  // Navigation, und „Abmelden" ganz unten war verdeckt.
+  return createPortal(
+    <div className="fixed inset-0 modal-schleier z-[70] flex items-end sm:items-center justify-center sm:p-4"
+         role="dialog" aria-modal="true" aria-label="Profil" data-ohne-schnellerfassung
+         onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="bg-bg-primary border border-border-light w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto safe-area-bottom">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 sticky top-0 bg-bg-primary/90 backdrop-blur z-10 border-b border-separator">
@@ -98,13 +104,13 @@ export default function UserProfile({ onClose, onNavigate }) {
             <div className="modern-card p-0 overflow-hidden divide-y divide-separator">
               {/* Dark mode */}
               <SettingRow icon="moon" iconClass="bg-system-indigo/12 text-system-indigo" title="Dunkler Modus" subtitle="Schont die Augen bei wenig Licht">
-                <AppleSwitch checked={isDark} onChange={(v) => setManualTheme(v ? 'dark' : 'light')} />
+                <AppleSwitch label="Dunkler Modus" checked={isDark} onChange={(v) => setManualTheme(v ? 'dark' : 'light')} />
               </SettingRow>
 
               {/* Push notifications */}
               {isPushSupported() && (
-                <SettingRow icon="bell" iconClass="bg-system-orange/12 text-system-orange" title="Push-Benachrichtigungen" subtitle="Bei neuen Spielen & Transaktionen">
-                  <AppleSwitch checked={pushOn} onChange={togglePush} />
+                <SettingRow icon="bell" iconClass="bg-system-orange/12 text-system-orange" title="Push-Benachrichtigungen" subtitle={!pushOn ? 'Bei neuen Spielen und Buchungen' : hatAbo() ? 'Auch bei geschlossener App' : 'Nur, solange die App offen ist'}>
+                  <AppleSwitch label="Push-Benachrichtigungen" checked={pushOn} onChange={togglePush} />
                 </SettingRow>
               )}
 
@@ -159,6 +165,7 @@ export default function UserProfile({ onClose, onNavigate }) {
             <div className="modern-card p-3">
               <input
                 type="date"
+                aria-label="Nächster Spieltag"
                 value={matchday}
                 onChange={(e) => saveMatchday(e.target.value)}
                 className="form-input"
@@ -219,7 +226,8 @@ export default function UserProfile({ onClose, onNavigate }) {
           </p>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -241,15 +249,16 @@ function SettingRow({ icon, iconClass, title, subtitle, children }) {
 }
 
 
-function AppleSwitch({ checked, onChange }) {
+function AppleSwitch({ checked, onChange, label }) {
   return (
     <button
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors focus:outline-none ${
+      className={`schalter relative inline-flex flex-shrink-0 items-center rounded-full transition-colors ${
         checked ? 'bg-system-green' : 'bg-border-strong'
       }`}
       role="switch"
       aria-checked={checked}
+      aria-label={label}
     >
       <span className={`inline-block h-5 w-5 transform rounded-full bg-bg-elevated transition-transform shadow ${checked ? 'translate-x-5' : 'translate-x-0.5'}`} />
     </button>

@@ -1,12 +1,15 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import Icon from '../icons/Icon';
 import TeamLogo from '../TeamLogo';
 import { getTeamShort } from '../../constants/teams';
 import { hapticLight } from '../../utils/feedback';
+import { beobachteLive, liveStatus, sendeLive } from '../../utils/liveSpiel';
+import { sendePush } from '../../utils/push';
 
 import useModal from '../../hooks/useModal';
 // Live capture for a running match: tap goals (with scorer) and cards as they
-// happen. Writes NOTHING to the DB — on finish it hands the collected data to
+// happen. Der Stand wird nur gespiegelt (utils/liveSpiel.js), damit der andere
+// zusehen kann; gebucht wird hier nichts — on finish it hands the collected data to
 // the normal AddMatch form (review + save via the existing, tested flow).
 // State is persisted to localStorage so a reload never loses a live match.
 
@@ -40,7 +43,17 @@ export default function LiveMatchModal({ players, onClose, onFinish }) {
   // persist every change (crash safe)
   useEffect(() => {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(live)); } catch { /* ignore */ }
+    sendeLive(live);
   }, [live]);
+
+  // Nur beim echten Anpfiff, nicht beim Fortsetzen nach einem Neuladen.
+  const gemeldet = useRef(live.goals.length > 0 || Date.now() - new Date(live.startedAt) > 5000);
+  useEffect(() => {
+    if (gemeldet.current) return;
+    gemeldet.current = true;
+    sendePush('live-start', {});
+  }, []);
+  const gespiegelt = useSyncExternalStore(beobachteLive, liveStatus);
 
   useEffect(() => {
     const tick = () => setElapsed(Math.max(0, Math.floor((Date.now() - new Date(live.startedAt).getTime()) / 1000)));
@@ -62,7 +75,10 @@ export default function LiveMatchModal({ players, onClose, onFinish }) {
   const undoGoal = () => setLive((l) => ({ ...l, goals: l.goals.slice(0, -1) }));
   const bump = (key, delta) => { hapticLight(); setLive((l) => ({ ...l, [key]: Math.max(0, (l[key] || 0) + delta) })); };
 
-  const clearStore = () => { try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ } };
+  const clearStore = () => {
+    try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ }
+    sendeLive(null);
+  };
 
   const cancel = () => {
     if (live.goals.length > 0 || live.yellowa + live.reda + live.yellowb + live.redb > 0) {
@@ -105,7 +121,7 @@ export default function LiveMatchModal({ players, onClose, onFinish }) {
       >
         + Tor
       </button>
-      <div className="w-full grid grid-cols-2 gap-1.5 text-[11px]">
+      <div className="w-full grid gap-1.5 text-footnote">
         <CardStepper label="bg-system-yellow" value={team === 'AEK' ? live.yellowa : live.yellowb} onChange={(d) => bump(team === 'AEK' ? 'yellowa' : 'yellowb', d)} />
         <CardStepper label="bg-system-red" value={team === 'AEK' ? live.reda : live.redb} onChange={(d) => bump(team === 'AEK' ? 'reda' : 'redb', d)} />
       </div>
@@ -121,6 +137,11 @@ export default function LiveMatchModal({ players, onClose, onFinish }) {
               <span className="w-2 h-2 rounded-full bg-system-red status-ping status-ping-rot" />
               <span className="text-footnote font-bold text-text-primary uppercase tracking-wide">Live</span>
               <span className="text-footnote tabular-nums text-text-secondary">{fmt(elapsed)}</span>
+              {gespiegelt !== 'aus' && (
+                <span className="text-caption2 text-text-tertiary">
+                  {gespiegelt === 'da' ? 'auf beiden Handys' : 'kein Netz, nur hier'}
+                </span>
+              )}
             </div>
             <button onClick={cancel} className="text-text-muted hover:text-text-primary text-2xl leading-none">×</button>
           </div>
@@ -173,14 +194,15 @@ export default function LiveMatchModal({ players, onClose, onFinish }) {
 }
 
 function CardStepper({ label, value, onChange }) {
+  const name = label.includes('yellow') ? 'Gelb' : 'Rot';
   return (
     <div className="flex items-center justify-between bg-bg-tertiary rounded-lg px-1.5 py-1">
-      <button onClick={() => onChange(-1)} className="w-6 h-6 rounded text-text-secondary font-bold">−</button>
+      <button onClick={() => onChange(-1)} aria-label={`${name} weniger`} className="w-11 h-11 rounded text-text-secondary font-bold">−</button>
       <span className="tabular-nums font-semibold inline-flex items-center gap-1.5">
         <span className={`inline-block w-2.5 h-3.5 rounded-[2px] ${label}`} aria-hidden="true" />
         {value}
       </span>
-      <button onClick={() => onChange(1)} className="w-6 h-6 rounded text-text-secondary font-bold">+</button>
+      <button onClick={() => onChange(1)} aria-label={`${name} mehr`} className="w-11 h-11 rounded text-text-secondary font-bold">+</button>
     </div>
   );
 }

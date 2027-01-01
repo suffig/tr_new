@@ -295,12 +295,16 @@
   /* iOS-style focus indicators */
   *:focus {
     @apply outline-none;
+  }
+
+  /* Nur bei Tastaturbedienung (und in Eingabefeldern): mit :focus blieb nach
+     jedem Antippen ein blauer Rahmen um den Knopf stehen. */
+  *:focus-visible {
     box-shadow: 0 0 0 3px var(--system-blue);
-    border-radius: 8px;
   }
   
   /* Dark mode focus adjustments */
-  .dark *:focus {
+  .dark *:focus-visible {
     box-shadow: 0 0 0 3px var(--system-blue);
   }
   

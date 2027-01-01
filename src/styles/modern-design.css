@@ -285,8 +285,13 @@ button {
   transform: translateY(-1px) scale(1.12);
 }
 
-/* Small screens: inactive tabs show icon only, the active tab keeps its label */
+/* Beschriftungen bleiben auf allen ueblichen Telefonen stehen — Symbole allein
+   muss man raten. Nur unter 360px fehlt der Platz fuer alle sechs. */
 @media (max-width: 480px) {
+  .nav-tab .nav-label { font-size: 10px; letter-spacing: -0.01em; }
+}
+
+@media (max-width: 359px) {
   .nav-tab:not([aria-current="page"]) .nav-label {
     display: none;
   }
@@ -628,7 +633,7 @@ button {
   font-size: max(16px, 1rem);            /* iOS Safari: ≥16px prevents focus zoom */
   line-height: 1.4;
   color: var(--text-primary);
-  background: var(--bg-secondary);
+  background-color: var(--bg-secondary);
   border: 1px solid var(--border-medium);
   border-radius: 12px;
   -webkit-appearance: none;
@@ -663,7 +668,8 @@ textarea.form-input {
   cursor: not-allowed;
 }
 
-.dark .form-input { background: var(--bg-tertiary); }
+/* background-color, nicht background: die Kurzform loeschte den Pfeil der Auswahlfelder. */
+.dark .form-input { background-color: var(--bg-tertiary); }
 
 /* --- Primary button: the one strong green action per screen ---------------- */
 .btn-primary {
@@ -674,7 +680,7 @@ textarea.form-input {
   padding: 0.7rem 1.15rem;
   font-weight: 600;
   line-height: 1.2;
-  color: #fff;
+  color: var(--brand-auf);               /* Weiß auf Gelb war kaum lesbar */
   background: var(--brand);
   border: 1px solid transparent;
   border-radius: 12px;
@@ -1326,4 +1332,27 @@ textarea.form-input {
 
 @media (prefers-reduced-motion: reduce) {
   .zahl-sprung { animation: none; }
+}
+
+/* Schalter: feste Masse. Die Mindestgroesse fuer Tippziele (44px) zog ihn
+   sonst zu einem unfoermigen Block auf; die Trefferflaeche liefert ::after. */
+button.schalter {
+  width: 2.75rem;
+  height: 1.5rem;
+  min-width: 2.75rem;
+  min-height: 1.5rem;
+  padding: 0;
+}
+button.schalter::after {
+  content: '';
+  position: absolute;
+  inset: -10px 0;
+}
+
+/* Auf grossen Bildschirmen nicht ueber die volle Breite ziehen. */
+@media (min-width: 1024px) {
+  main[role="main"] > * {
+    max-width: 72rem;
+    margin-inline: auto;
+  }
 }

@@ -7,19 +7,16 @@ export class ErrorHandler {
       toast.success(message, { duration });
     } else if (type === 'warning' || type === 'info') {
       // Use info style for warnings since react-hot-toast doesn't have warning
-      toast(message, { 
+      toast(message, {
         duration,
+        id: message,
         style: {
-          background: '#FEF3C7',
-          color: '#92400E',
-          border: '1px solid #FBBF24',
-          borderRadius: '12px',
-          padding: '16px',
-          fontSize: '14px',
+          border: '1px solid var(--system-orange)',
         }
       });
     } else {
-      toast.error(message, { duration });
+      // Dieselbe Meldung nur einmal: eine Seite stellt schnell fuenf Abfragen.
+      toast.error(message, { duration, id: message });
     }
   }
 
@@ -33,12 +30,12 @@ export class ErrorHandler {
       const message = error.message.toLowerCase();
       
       if (message.includes('failed to fetch') || message.includes('network')) {
-        userMessage = 'Verbindungsfehler. Bitte prüfen Sie Ihre Internetverbindung.';
+        userMessage = 'Verbindungsfehler. Prüfe dein Netz.';
         errorType = 'warning';
       } else if (message.includes('jwt expired') || message.includes('token')) {
-        userMessage = 'Sitzung abgelaufen. Bitte melden Sie sich erneut an.';
+        userMessage = 'Sitzung abgelaufen. Bitte melde dich erneut an.';
       } else if (error?.status === 401) {
-        userMessage = 'Nicht autorisiert. Bitte melden Sie sich an.';
+        userMessage = 'Nicht autorisiert. Bitte melde dich an.';
       } else if (error?.status === 403) {
         userMessage = 'Keine Berechtigung für diese Aktion.';
       } else if (message.includes('duplicate key') || message.includes('unique constraint')) {
@@ -48,10 +45,10 @@ export class ErrorHandler {
         userMessage = 'Die angeforderten Daten wurden nicht gefunden.';
         errorType = 'warning';
       } else if (message.includes('timeout')) {
-        userMessage = 'Anfrage-Timeout. Bitte versuchen Sie es erneut.';
+        userMessage = 'Anfrage-Timeout. Versuche es noch einmal.';
         errorType = 'warning';
       } else if (message.includes('server') || error?.status >= 500) {
-        userMessage = 'Server temporär nicht verfügbar. Bitte versuchen Sie es später erneut.';
+        userMessage = 'Server temporär nicht verfügbar. Versuche es später noch einmal.';
         errorType = 'warning';
       } else if (message.includes('validation') || message.includes('validierung')) {
         userMessage = error.message; // Use the actual validation message

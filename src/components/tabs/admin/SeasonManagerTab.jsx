@@ -104,7 +104,7 @@ const SeasonManagerTab = () => {
         </div>
         <div>
           <h2 className="text-3xl font-bold text-text-primary mb-1">Saison-Manager</h2>
-          <p className="text-text-secondary text-lg">Verwalten Sie Legacy- und FC26-Daten</p>
+          <p className="text-text-secondary text-lg">Zwischen den Saisons wechseln</p>
         </div>
       </div>
 

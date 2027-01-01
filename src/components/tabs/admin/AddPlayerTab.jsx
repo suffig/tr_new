@@ -280,7 +280,6 @@ export default function AddPlayerTab() {
               }`}>
                 {getTeamDisplay(team.value)}
               </span>
-              <div className="text-xs text-text-muted mt-1">({team.value})</div>
             </div>
           ))}
         </div>
@@ -306,7 +305,7 @@ export default function AddPlayerTab() {
           <div>
             <h4 className="karten-titel mb-1">Hinweis</h4>
             <p className="text-footnote text-text-secondary">
-              Nach dem Hinzufügen können Sie den Spieler in der Kader-Übersicht einsehen und verwalten.
+              Nach dem Hinzufügen findest du den Spieler in der Kader-Übersicht.
             </p>
           </div>
         </div>

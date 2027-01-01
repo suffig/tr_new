@@ -248,7 +248,7 @@ export default function AddBanTab() {
                       ))}
                     </select>
                     <p className="text-xs text-text-muted mt-1">
-                      Wählen Sie zwischen {selectedBanType.minDuration} und {selectedBanType.maxDuration} Spielen
+                      Wähle zwischen {selectedBanType.minDuration} und {selectedBanType.maxDuration} Spielen
                     </p>
                   </div>
                 )}
@@ -337,7 +337,7 @@ export default function AddBanTab() {
           <div>
             <h4 className="karten-titel mb-1">Hinweis</h4>
             <p className="text-footnote text-text-secondary">
-              Nach dem Hinzufügen können Sie die Sperre in der Sperren-Übersicht einsehen und verwalten.
+              Nach dem Hinzufügen findest du die Sperre in der Sperren-Übersicht.
             </p>
           </div>
         </div>

@@ -186,7 +186,7 @@ export const copyFinancialData = (fromVersion, toVersion, overwrite = false) => 
     const existingFinances = localStorage.getItem(targetFinancesKey);
 
     if ((existingTransactions || existingFinances) && !overwrite) {
-      throw new Error(`Version ${toVersion} enthält bereits Finanzdaten. Verwenden Sie 'Überschreiben' Option.`);
+      throw new Error(`Version ${toVersion} enthält bereits Finanzdaten. Nutze die Option „Überschreiben“.`);
     }
 
     // Copy data

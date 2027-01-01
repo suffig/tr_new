@@ -38,7 +38,7 @@ export default function NaechsterSchritt({ matches, players, bans, boersen, verk
         raus.push({
           id: 'pause', icon: 'football', farbe: 'text-system-orange',
           titel: `Seit ${tage} Tagen kein Spiel`,
-          text: 'Das letzte eingetragene Spiel liegt zwei Wochen zurück.',
+          text: `Zuletzt am ${new Date(Math.max(...letzte)).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}.`,
           knopf: 'Zu den Spielen', ziel: 'spielbetrieb',
         });
       }

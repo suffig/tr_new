@@ -87,7 +87,7 @@ const FifaVersionManagerTab = () => {
       
       // Validate format
       if (!/^[A-Za-z]+\d*$/.test(versionId)) {
-        throw new Error('Version Format ungültig. Verwenden Sie Formate wie FC27, EA25, etc.');
+        throw new Error('Version Format ungültig. Nutze Formate wie FC27, EA25, etc.');
       }
 
       const metadata = {
@@ -124,7 +124,7 @@ const FifaVersionManagerTab = () => {
   };
 
   const handleRemoveVersion = async (version) => {
-    if (!window.confirm(`Sind Sie sicher, dass Sie Version "${version}" löschen möchten?`)) {
+    if (!window.confirm(`Version "${version}" wirklich löschen?`)) {
       return;
     }
 
@@ -194,7 +194,7 @@ const FifaVersionManagerTab = () => {
           </div>
           <div>
             <h2 className="text-2xl font-bold text-text-primary">FIFA Versionen-Manager</h2>
-            <p className="text-text-secondary">Verwalten und erstellen Sie FIFA Versionen für zukunftssichere Datenorganisation</p>
+            <p className="text-text-secondary">FIFA-Versionen anlegen und verwalten</p>
           </div>
         </div>
         
@@ -413,10 +413,10 @@ const FifaVersionManagerTab = () => {
             <h4 className="karten-titel text-system-orange mb-2">FIFA Versionen-System</h4>
             <div className="space-y-2 text-sm text-system-orange">
               <p>• <strong>Built-in Versionen:</strong> FC25 (Legacy) und FC26 (Standard) sind vorinstalliert</p>
-              <p>• <strong>Custom Versionen:</strong> Erstellen Sie eigene Versionen für zukünftige FIFA-Editionen</p>
+              <p>• <strong>Custom Versionen:</strong> Lege eigene Versionen für zukünftige FIFA-Editionen an</p>
               <p>• <strong>Datenisolation:</strong> Jede Version hat separate Datenbanken</p>
               <p>• <strong>Zukunftssicher:</strong> System ist bereit für FC27, FC28 und weitere Versionen</p>
-              <p>• <strong>Flexibilität:</strong> Wechseln Sie beliebig zwischen Versionen</p>
+              <p>• <strong>Flexibilität:</strong> Wechsle beliebig zwischen Versionen</p>
             </div>
           </div>
         </div>

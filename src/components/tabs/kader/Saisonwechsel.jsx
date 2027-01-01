@@ -6,7 +6,7 @@ import TeamLogo from '../../TeamLogo';
 import LoadingSpinner from '../../LoadingSpinner';
 import SaisonDraft from './SaisonDraft';
 import { useSupabaseQuery } from '../../../hooks/useSupabase';
-import { supabaseDb } from '../../../utils/supabase';
+import { mitStapel } from '../../../utils/stapel';
 import { getCurrentFifaVersion } from '../../../utils/fifaVersionManager';
 import { getTeamDisplay } from '../../../constants/teams';
 import { WAPPEN, wappenPfad } from '../../../constants/wappenKatalog';
@@ -187,16 +187,12 @@ function Abschluss({ stand, version, onAktualisieren, onWeiter }) {
     try {
       // Beide Seiten nullen, nicht nur die offene — ein Restbetrag auf der
       // anderen Seite waere sonst gleich die naechste offene Rechnung.
-      const konten = ['AEK', 'Real'];
-      for (const team of konten) {
-        const { data } = await supabaseDb.select('finances', '*', {
-          eq: { team, fifa_version: version }, skipFifaFilter: true,
-        });
-        const f = (data || [])[0];
-        if (f?.id != null && (f.debt || 0) !== 0) {
-          await supabaseDb.update('finances', { debt: 0 }, f.id);
+      const { warnungen } = await mitStapel(async (st) => {
+        for (const f of await st.lies('finances', { fifa_version: version })) {
+          if (f.debt) st.aendere('finances', f.id, { debt: 0 });
         }
-      }
+      });
+      if (warnungen.length) throw new Error(warnungen.join(' · '));
       toast.success('Rechnung beglichen.');
       setErledigt((e) => [...e, OFFEN_SCHULDEN]);
       onAktualisieren();
@@ -250,7 +246,7 @@ function Abschluss({ stand, version, onAktualisieren, onWeiter }) {
           <Kraefteverhaeltnis
             label="Konto" klein
             aek={stand.aek.konto} real={stand.real.konto}
-            anzeige={(n) => mio(n)}
+            anzeige={(n) => (Math.abs(n) < 1e6 ? `${Math.round(n).toLocaleString('de-DE')} €` : mio(n))}
             aekName={getTeamDisplay('AEK', version)} realName={getTeamDisplay('Real', version)} />
           <Kraefteverhaeltnis
             label="Kaderwert" klein

@@ -13,19 +13,19 @@ const ManagerTab = () => {
       id: 'season', 
       label: 'Saison-Manager',
       icon: 'calendar',
-      description: 'Verwalten Sie Legacy- und FC26-Daten'
+      description: 'Zwischen den Saisons wechseln'
     },
     { 
       id: 'fifa-versions', 
       label: 'FIFA Versionen',
       icon: 'football',
-      description: 'Verwalten und erstellen Sie FIFA Versionen'
+      description: 'FIFA-Versionen anlegen und verwalten'
     },
     { 
       id: 'version-teams', 
       label: 'Versions-Teams',
       icon: 'users',
-      description: 'Konfigurieren Sie Team-Namen und Icons pro Version'
+      description: 'Vereinsnamen und Wappen je Saison'
     },
     { 
       id: 'data-export', 

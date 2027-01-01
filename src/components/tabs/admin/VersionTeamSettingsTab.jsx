@@ -102,7 +102,7 @@ const VersionTeamSettingsTab = () => {
 
   const handleVersionSelect = (version) => {
     if (hasChanges) {
-      const confirm = window.confirm('Sie haben ungespeicherte Änderungen. Möchten Sie trotzdem die Version wechseln?');
+      const confirm = window.confirm('Du hast ungespeicherte Änderungen. Trotzdem die Version wechseln?');
       if (!confirm) return;
     }
     
@@ -126,7 +126,7 @@ const VersionTeamSettingsTab = () => {
     
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      toast.error('Bitte wählen Sie eine Bilddatei aus');
+      toast.error('Bitte wähle eine Bilddatei aus');
       return;
     }
     
@@ -197,7 +197,7 @@ const VersionTeamSettingsTab = () => {
 
   const handleCopyFromVersion = async () => {
     if (!copyFromVersion) {
-      toast.error('Bitte wählen Sie eine Quell-Version aus');
+      toast.error('Bitte wähle eine Quell-Version aus');
       return;
     }
     
@@ -223,7 +223,7 @@ const VersionTeamSettingsTab = () => {
   };
 
   const handleReset = async () => {
-    const confirm = window.confirm('Möchten Sie die Team-Einstellungen für diese Version auf die Standardwerte zurücksetzen?');
+    const confirm = window.confirm('Möchtest du die Team-Einstellungen für diese Version auf die Standardwerte zurücksetzen?');
     if (!confirm) return;
     
     try {
@@ -253,7 +253,7 @@ const VersionTeamSettingsTab = () => {
           <div>
             <h3 className="karten-titel">Versions-spezifische Team-Einstellungen</h3>
             <p className="text-text-secondary mt-1">
-              Konfigurieren Sie Team-Namen und Icons für verschiedene FIFA Versionen
+              Vereinsnamen und Wappen je Saison
             </p>
           </div>
           <div className="text-text-tertiary"><Icon name="football" size={32} strokeWidth={2.1} /></div>
@@ -471,7 +471,7 @@ const VersionTeamSettingsTab = () => {
           <div className="bg-bg-secondary rounded-xl p-6 max-w-md w-full mx-4">
             <h4 className="karten-titel mb-4">Team-Einstellungen kopieren</h4>
             <p className="text-text-secondary mb-4">
-              Von welcher Version möchten Sie die Team-Einstellungen kopieren?
+              Von welcher Version möchtest du die Team-Einstellungen kopieren?
             </p>
             
             <select

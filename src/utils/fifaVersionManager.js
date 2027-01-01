@@ -239,13 +239,14 @@ export const setCurrentFifaVersion = (version) => {
       throw new Error(`Invalid FIFA version: ${version}`);
     }
     
+    const previousVersion = getCurrentFifaVersion();
     localStorage.setItem(FIFA_VERSION_STORAGE_KEY, version);
     
     // Dispatch event to notify components
     window.dispatchEvent(new CustomEvent('fifaVersionChanged', {
       detail: { 
         newVersion: version,
-        previousVersion: getCurrentFifaVersion()
+        previousVersion
       }
     }));
     
