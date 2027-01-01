@@ -3,6 +3,25 @@ import { supabaseDb, tabelleFehlt, usingFallback } from '../utils/supabase';
 import { getCurrentFifaVersion, shouldFilterByFifaVersion } from '../utils/fifaVersionManager';
 import { holeZwischenstand, merkeZwischenstand, meldeAusfall, meldeErfolg } from '../utils/zwischenstand';
 
+const saisonVon = (table, opt) => (shouldFilterByFifaVersion(table) && !opt.skipFifaFilter ? getCurrentFifaVersion() : '');
+const schluesselVon = (table, query, optionen, abhaengig, saison) => [table, query, optionen, abhaengig, saison].join('|');
+
+/**
+ * Was man zum Eintragen ohne Netz braucht, schon beim Start aufheben. Sonst
+ * fehlt im Funkloch die Spielerliste, wenn man das Formular vorher nie offen
+ * hatte. Muss zu den Abfragen in MatchesTab und AddMatchTab passen.
+ */
+export async function legeVorratAn() {
+  if (usingFallback) return;
+  const nachDatum = { order: { column: 'date', ascending: false } };
+  for (const [table, opt] of [['players', {}], ['finances', {}], ['matches', nachDatum]]) {
+    const schluessel = schluesselVon(table, '*', JSON.stringify(opt), '[]', saisonVon(table, opt));
+    const { data, error } = await supabaseDb.select(table, '*', opt);
+    if (error) return;
+    await merkeZwischenstand(schluessel, data);
+  }
+}
+
 export function useSupabaseQuery(table, query = '*', options = {}, dependencies = []) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -19,8 +38,7 @@ export function useSupabaseQuery(table, query = '*', options = {}, dependencies 
   const fetchData = useCallback(async () => {
     const opt = JSON.parse(optionen);
     const nr = ++laufNr.current;
-    const saison = shouldFilterByFifaVersion(table) && !opt.skipFifaFilter ? getCurrentFifaVersion() : '';
-    const schluessel = [table, query, optionen, abhaengig, saison].join('|');
+    const schluessel = schluesselVon(table, query, optionen, abhaengig, saisonVon(table, opt));
 
     // Beim Auffrischen derselben Daten bleibt die Ansicht stehen, statt kurz
     // durch einen Ladekreis ersetzt zu werden und die Scrollposition zu verlieren.

@@ -1,27 +1,24 @@
 // Einzelne Buchungen: eintragen und loeschen, jeweils MIT Kontostand.
-import { supabaseDb, oderWirf } from '../utils/supabase';
 import { SCHULD_ARTEN, mitVermerk, nichtGedeckt } from '../utils/spielBuchung';
 import { getCurrentFifaVersion } from '../utils/fifaVersionManager';
-
-export async function finanzZeile(team, saison) {
-  const [zeile] = await oderWirf(supabaseDb.select('finances', '*', {
-    eq: { team, fifa_version: saison }, skipFifaFilter: true,
-  }));
-  return zeile || null;
-}
+import { mitStapel } from '../utils/stapel';
+import { lege } from '../utils/papierkorb';
 
 /** Konten eines Teams verschieben. Unter null geht keines. */
-export async function verschiebeKonto(team, { balance = 0, debt = 0 }, saison) {
+export async function verschiebeKonto(stapel, team, { balance = 0, debt = 0 }, saison) {
   if (!balance && !debt) return;
-  const fin = await finanzZeile(team, saison);
+  const [fin] = await stapel.lies('finances', { team, fifa_version: saison });
   const neu = {
     balance: Math.max(0, (Number(fin?.balance) || 0) + balance),
     debt: Math.max(0, (Number(fin?.debt) || 0) + debt),
   };
-  await oderWirf(fin
-    ? supabaseDb.update('finances', neu, fin.id)
-    : supabaseDb.insert('finances', { team, ...neu, fifa_version: saison }));
+  if (fin) stapel.aendere('finances', fin.id, neu);
+  else stapel.neu('finances', { team, ...neu, fifa_version: saison });
 }
+
+const pruefe = (warnungen) => {
+  if (warnungen.length) throw new Error(`Nur teilweise gebucht, bitte Kontostand prüfen. ${warnungen.join(' · ')}`);
+};
 
 /**
  * @param {object} t Zeile fuer `transactions`; amount in ganzen Euro mit Vorzeichen
@@ -30,23 +27,36 @@ export async function verschiebeKonto(team, { balance = 0, debt = 0 }, saison) {
 export async function buche(t) {
   const saison = t.fifa_version || getCurrentFifaVersion();
   const schuld = SCHULD_ARTEN.includes(t.type);
-  // Erst lesen: ohne lesbares Konto wird gar nichts gebucht.
-  const fin = await finanzZeile(t.team, saison);
-  const gekappt = schuld ? 0 : Math.max(0, -((Number(fin?.balance) || 0) + t.amount));
-  const buchung = await oderWirf(supabaseDb.insert('transactions', {
-    ...t, fifa_version: saison, info: mitVermerk(t.info, gekappt),
-  }));
-  await verschiebeKonto(t.team, schuld ? { debt: t.amount } : { balance: t.amount }, saison);
-  return { buchung, gekappt };
+  const { wert, ids, warnungen } = await mitStapel(async (s) => {
+    const [fin] = await s.lies('finances', { team: t.team, fifa_version: saison });
+    const gekappt = schuld ? 0 : Math.max(0, -((Number(fin?.balance) || 0) + t.amount));
+    const buchung = s.neu('transactions', { ...t, fifa_version: saison, info: mitVermerk(t.info, gekappt) });
+    await verschiebeKonto(s, t.team, schuld ? { debt: t.amount } : { balance: t.amount }, saison);
+    return { buchung, gekappt };
+  });
+  pruefe(warnungen);
+  return { buchung: { ...wert.buchung, id: ids[wert.buchung.id] }, gekappt: wert.gekappt };
 }
 
-/** Loeschen nimmt zurueck, was das Eintragen am Konto geaendert hat. */
+/**
+ * Loeschen nimmt zurueck, was das Eintragen am Konto geaendert hat.
+ * @returns {Promise<number|undefined>} id im Papierkorb
+ */
 export async function loescheBuchung(t) {
-  const saison = t.fifa_version || getCurrentFifaVersion();
-  await finanzZeile(t.team, saison);
-  await oderWirf(supabaseDb.delete('transactions', t.id));
-  const betrag = Number(t.amount) || 0;
-  await verschiebeKonto(t.team,
-    SCHULD_ARTEN.includes(t.type) ? { debt: -betrag } : { balance: -(betrag + (nichtGedeckt(t) || 0)) },
-    saison);
+  const { wert, ids, warnungen } = await mitStapel(async (s) => {
+    const [zeile] = await s.lies('transactions', { id: t.id });
+    if (!zeile) throw new Error('Die Buchung ist schon gelöscht.');
+    const saison = zeile.fifa_version || getCurrentFifaVersion();
+    const betrag = Number(zeile.amount) || 0;
+    s.loesche('transactions', zeile.id);
+    await verschiebeKonto(s, zeile.team,
+      SCHULD_ARTEN.includes(zeile.type) ? { debt: -betrag } : { balance: -(betrag + (nichtGedeckt(zeile) || 0)) },
+      saison);
+    return lege(s, {
+      art: 'Buchung', saison,
+      titel: `${zeile.info || zeile.type}: ${betrag.toLocaleString('de-DE')} €`,
+    });
+  });
+  pruefe(warnungen);
+  return ids[wert];
 }

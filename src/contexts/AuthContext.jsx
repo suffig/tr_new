@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../utils/supabase';
+import { loescheAbo } from '../utils/push';
 import { leereZwischenstand } from '../utils/zwischenstand';
 
 /**
@@ -68,7 +69,12 @@ export function AuthProvider({ children }) {
 
   const wert = useMemo(() => ({
     user, session, loading,
-    signOut: () => supabase.auth.signOut(),
+    signOut: async () => {
+      // Sonst bekaeme dieses Geraet weiter Meldungen. Das Abmelden wartet
+      // darauf hoechstens kurz.
+      await Promise.race([loescheAbo(), new Promise((ok) => setTimeout(ok, 1500))]);
+      return supabase.auth.signOut();
+    },
   }), [user, session, loading]);
 
   return <AuthContext.Provider value={wert}>{children}</AuthContext.Provider>;

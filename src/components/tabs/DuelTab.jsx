@@ -11,6 +11,7 @@ import RecordsView from './RecordsView';
 import SpielerListe from './duell/SpielerListe';
 import SpielerVergleich from './duell/SpielerVergleich';
 import SperrenUebersicht from './duell/SperrenUebersicht';
+import SaisonBild from './duell/SaisonBild';
 import KaderVerlauf from './duell/KaderVerlauf';
 import VereinsBilanz from './duell/VereinsBilanz';
 import { useSupabaseQuery } from '../../hooks/useSupabase';
@@ -562,12 +563,11 @@ function WrappedView({ d, aekName, realName }) {
     <div className="space-y-4">
       <div className="modern-card p-4">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="karten-titel">Saison-Rückblick</span>
+          <span className="karten-titel">Alle Saisons</span>
           <span className="text-caption2 text-text-tertiary">{d.total} Spiele</span>
         </div>
         <p className="text-caption2 text-text-tertiary mt-0.5">
-          Die Saison als Bild zum Verschicken — Hochformat 1080 × 1350, das Maß,
-          das Messenger ohne Beschnitt zeigen.
+          Die ganze Bilanz als Bild zum Verschicken.
         </p>
       </div>
 
@@ -791,7 +791,9 @@ export default function DuelTab() {
       ) : view === 'vergleich' ? (
         <SpielerVergleich players={players} sds={sdsAlle} bans={sperrenAlle} loading={!players} />
       ) : view === 'rueckblick' ? (
-        <WrappedView d={d} aekName={aekName} realName={realName} />
+        <SaisonBild matches={matches} players={players} sds={sdsAlle} nummern={nummern}
+                    aekName={aekName} realName={realName}
+                    gesamt={<WrappedView d={d} aekName={aekName} realName={realName} />} />
       ) : (
         /* Übersicht: All-Time ↔ Saison */
         <>

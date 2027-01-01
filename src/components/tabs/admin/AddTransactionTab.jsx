@@ -2,6 +2,8 @@ import { useState } from 'react';
 import ZahlFeld from '../../ZahlFeld';
 import { zahl } from '../../../utils/zahlen';
 import Icon from '../../icons/Icon';
+import { markSelfInsert } from '../../../utils/selfActivity';
+import { sendePush } from '../../../utils/push';
 import { buche } from '../../../services/buchung';
 import { heuteLokal } from '../../../utils/datum';
 import { TEAMS, getTeamDisplay } from '../../../constants/teams';
@@ -79,6 +81,8 @@ export default function AddTransactionTab() {
         info: formData.info.trim(),
         match_id: null,
       });
+      markSelfInsert('transactions', buchung.id);
+      sendePush('transaction', buchung);
       if (gekappt > 0) {
         toast(`Das Konto reichte nicht: ${gekappt.toLocaleString('de-DE')} € sind nicht gedeckt.`, { duration: 7000 });
       }

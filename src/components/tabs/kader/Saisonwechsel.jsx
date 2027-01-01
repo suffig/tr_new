@@ -6,8 +6,7 @@ import TeamLogo from '../../TeamLogo';
 import LoadingSpinner from '../../LoadingSpinner';
 import SaisonDraft from './SaisonDraft';
 import { useSupabaseQuery } from '../../../hooks/useSupabase';
-import { supabaseDb, oderWirf } from '../../../utils/supabase';
-import { finanzZeile } from '../../../services/buchung';
+import { mitStapel } from '../../../utils/stapel';
 import { getCurrentFifaVersion } from '../../../utils/fifaVersionManager';
 import { getTeamDisplay } from '../../../constants/teams';
 import { WAPPEN, wappenPfad } from '../../../constants/wappenKatalog';
@@ -188,13 +187,12 @@ function Abschluss({ stand, version, onAktualisieren, onWeiter }) {
     try {
       // Beide Seiten nullen, nicht nur die offene — ein Restbetrag auf der
       // anderen Seite waere sonst gleich die naechste offene Rechnung.
-      const konten = ['AEK', 'Real'];
-      for (const team of konten) {
-        const f = await finanzZeile(team, version);
-        if (f?.id != null && (f.debt || 0) !== 0) {
-          await oderWirf(supabaseDb.update('finances', { debt: 0 }, f.id));
+      const { warnungen } = await mitStapel(async (st) => {
+        for (const f of await st.lies('finances', { fifa_version: version })) {
+          if (f.debt) st.aendere('finances', f.id, { debt: 0 });
         }
-      }
+      });
+      if (warnungen.length) throw new Error(warnungen.join(' · '));
       toast.success('Rechnung beglichen.');
       setErledigt((e) => [...e, OFFEN_SCHULDEN]);
       onAktualisieren();

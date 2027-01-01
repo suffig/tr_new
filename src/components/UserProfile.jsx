@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../contexts/ThemeContext';
 import { getAvailableSeasons, switchToSeason, SEASONS } from '../utils/seasonManager.js';
 import { isPushSupported, getPushEnabled, enablePush, disablePush } from '../utils/notifications.js';
+import { hatAbo } from '../utils/push.js';
 import Icon from './icons/Icon';
 import { getVisibleTabs } from '../constants/navigation';
 import { useIchBin } from '../hooks/useIchBin';
@@ -108,7 +109,7 @@ export default function UserProfile({ onClose, onNavigate }) {
 
               {/* Push notifications */}
               {isPushSupported() && (
-                <SettingRow icon="bell" iconClass="bg-system-orange/12 text-system-orange" title="Push-Benachrichtigungen" subtitle="Bei neuen Spielen & Transaktionen">
+                <SettingRow icon="bell" iconClass="bg-system-orange/12 text-system-orange" title="Push-Benachrichtigungen" subtitle={!pushOn ? 'Bei neuen Spielen und Buchungen' : hatAbo() ? 'Auch bei geschlossener App' : 'Nur, solange die App offen ist'}>
                   <AppleSwitch label="Push-Benachrichtigungen" checked={pushOn} onChange={togglePush} />
                 </SettingRow>
               )}

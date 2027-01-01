@@ -8,9 +8,13 @@ import { useKeyboardAvoidance } from './hooks/useKeyboardAvoidance.js';
 import { usePullToRefresh } from './hooks/usePullToRefresh.js';
 import { hydrateFifaVersionsFromDB } from './utils/fifaVersionsSync.js';
 import { onAbendFehler, synchronisiere } from './utils/abende.js';
+import { getPushEnabled } from './utils/notifications.js';
+import { meldeAbo } from './utils/push.js';
 import { usingFallback } from './utils/supabase.js';
 import { heuteLokal } from './utils/datum.js';
 import Verbindungshinweis from './components/Verbindungshinweis';
+import Wartende from './components/Wartende';
+import LiveKarte from './components/LiveKarte';
 import Fehlergrenze from './components/Fehlergrenze';
 import { ThemeProvider } from './contexts/ThemeContext';
 import Login from './components/Login';
@@ -83,6 +87,8 @@ function App() {
     if (!user) return undefined;
     // Erst die Saison, dann der Abend: der Abgleich holt die laufende Saison.
     hydrateFifaVersionsFromDB().finally(synchronisiere);
+    // Push-Adressen laufen ab, deshalb bei jedem Start erneuern.
+    if (getPushEnabled()) meldeAbo();
 
     // Schlägt das Speichern fehl, muss man es sehen — vorher stand es nur in
     // der Konsole. Eine Meldung, nicht eine je Eintrag.
@@ -339,6 +345,8 @@ function App() {
         <Header onNavigate={handleTabChange} />
         
         <Verbindungshinweis />
+        <Wartende />
+        <LiveKarte />
 
         {usingFallback && activeTab === 'admin' && (
           <p className="bg-system-yellow/20 text-text-primary text-footnote px-4 py-2 text-center" role="status">

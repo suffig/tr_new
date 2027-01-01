@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import Icon from '../../icons/Icon';
-import { useSupabaseQuery, useSupabaseMutation } from '../../../hooks/useSupabase';
+import { useSupabaseQuery } from '../../../hooks/useSupabase';
 import { getTeamDisplay } from '../../../constants/teams';
 import { deleteMatch } from '../../../services/matchService';
 import { loescheBuchung } from '../../../services/buchung';
+import { loescheSpieler, loescheSperre } from '../../../utils/papierkorb';
+import { tabelleFehlt } from '../../../utils/supabase';
+import { holeZurueck, meldeGeloescht } from '../../rueckgaengig';
 import TeamLogo from '../../TeamLogo';
 import LoadingSpinner from '../../LoadingSpinner';
 import toast from 'react-hot-toast';
@@ -28,15 +31,19 @@ export default function DeleteTab() {
     order: { column: 'date', ascending: false }
   });
 
-  // Mutations
-  const { remove: removePlayer } = useSupabaseMutation('players');
-  const { remove: removeBan } = useSupabaseMutation('bans');
+  const { data: papierkorb, error: korbFehler, loading: korbLaedt, refetch: refetchKorb } = useSupabaseQuery('papierkorb', '*', {
+    order: { column: 'id', ascending: false }
+  });
+  // Ohne db/35 gibt es keinen Papierkorb, und Loeschen ist endgueltig.
+  const ohneKorb = tabelleFehlt(korbFehler);
+  const endgueltig = ohneKorb ? '\n\nDas lässt sich nicht rückgängig machen!' : '';
 
   const sections = [
     { id: 'players', label: 'Spieler löschen', icon: 'users' },
     { id: 'matches', label: 'Spiele löschen (Einzel & Bulk)', icon: 'football' },
     { id: 'bans', label: 'Sperren löschen', icon: 'ban' },
     { id: 'transactions', label: 'Transaktionen löschen', icon: 'euro' },
+    { id: 'papierkorb', label: 'Papierkorb', icon: 'undo' },
   ];
 
   // Clear search when switching sections
@@ -83,20 +90,18 @@ export default function DeleteTab() {
     if (totalTransactions > 0) {
       confirmMessage += `\n\nAchtung: ${totalTransactions} zugehörige Transaktion(en) werden ebenfalls gelöscht.`;
     }
-    confirmMessage += '\n\nDieser Vorgang kann nicht rückgängig gemacht werden!';
-
-    if (!confirm(confirmMessage)) return;
+    if (!confirm(confirmMessage + endgueltig)) return;
 
     setLoading(true);
     let deletedCount = 0;
     let failedCount = 0;
+    const geloescht = [];
 
     try {
       // Delete matches one by one to handle individual errors
       for (const matchId of selectedMatches) {
         try {
-          console.log(`Deleting match ${matchId}`);
-          await deleteMatch(matchId);
+          geloescht.unshift(await deleteMatch(matchId)); // zuletzt geloescht, zuerst zurueck
           deletedCount++;
         } catch (error) {
           console.error(`Failed to delete match ${matchId}:`, error);
@@ -109,9 +114,9 @@ export default function DeleteTab() {
 
       // Show results
       if (deletedCount > 0 && failedCount === 0) {
-        toast.success(`Alle ${deletedCount} Spiele erfolgreich gelöscht`);
+        meldeGeloescht(`${deletedCount} ${deletedCount === 1 ? 'Spiel' : 'Spiele'} gelöscht`, geloescht);
       } else if (deletedCount > 0 && failedCount > 0) {
-        toast.success(`${deletedCount} Spiele gelöscht, ${failedCount} fehlgeschlagen`);
+        meldeGeloescht(`${deletedCount} Spiele gelöscht, ${failedCount} fehlgeschlagen`, geloescht);
       } else {
         toast.error(`Alle ${failedCount} Löschvorgänge fehlgeschlagen`);
       }
@@ -158,6 +163,8 @@ export default function DeleteTab() {
           total: transactions?.length || 0,
           filtered: filterTransactions(transactions).length
         };
+      case 'papierkorb':
+        return { total: papierkorb?.length || 0, filtered: filterKorb(papierkorb).length };
       default:
         return { total: 0, filtered: 0 };
     }
@@ -174,13 +181,13 @@ export default function DeleteTab() {
       confirmMessage += `\nDer Spieler hat ${player.goals} Tor(e) erzielt.`;
     }
     
-    if (!confirm(confirmMessage)) return;
+    if (!confirm(confirmMessage + endgueltig)) return;
     
     setLoading(true);
     try {
-      await removePlayer(player.id);
+      const eintrag = await loescheSpieler(player);
       window.dispatchEvent(new CustomEvent('fusta-refresh'));
-      toast.success(`Spieler ${player.name} erfolgreich gelöscht`);
+      meldeGeloescht(`${player.name} gelöscht`, [eintrag]);
       refetchPlayers();
       if (relatedBans.length > 0) {
         refetchBans(); // Refresh bans in case they were cascade deleted
@@ -204,15 +211,11 @@ export default function DeleteTab() {
       confirmMessage += `\nSpieler des Spiels: ${match.manofthematch}`;
     }
     
-    if (!confirm(confirmMessage)) return;
+    if (!confirm(confirmMessage + endgueltig)) return;
     
     setLoading(true);
     try {
-      // Use the modern deleteMatch service
-      console.log(`Attempting to delete match ${match.id}`);
-      await deleteMatch(match.id);
-      console.log(`Successfully deleted match ${match.id}`);
-      toast.success('Spiel erfolgreich gelöscht');
+      meldeGeloescht('Spiel gelöscht', [await deleteMatch(match.id)]);
       
       // Refresh all data to ensure UI is updated
       refetchMatches();
@@ -262,13 +265,13 @@ export default function DeleteTab() {
       confirmMessage += `\nGrund: ${ban.reason}`;
     }
     
-    if (!confirm(confirmMessage)) return;
+    if (!confirm(confirmMessage + endgueltig)) return;
     
     setLoading(true);
     try {
-      await removeBan(ban.id);
+      const eintrag = await loescheSperre(ban, playerName);
       window.dispatchEvent(new CustomEvent('fusta-refresh'));
-      toast.success(`Sperre für ${playerName} erfolgreich gelöscht`);
+      meldeGeloescht(`Sperre für ${playerName} gelöscht`, [eintrag]);
       refetchBans();
     } catch (error) {
       toast.error('Fehler beim Löschen der Sperre: ' + error.message);
@@ -294,13 +297,13 @@ export default function DeleteTab() {
       confirmMessage += `\nZugehöriges Spiel: ${new Date(matchContext.date).toLocaleDateString('de-DE')} (${getTeamDisplay('AEK')} ${matchContext.goalsa || 0} - ${matchContext.goalsb || 0} ${getTeamDisplay('Real')})`;
     }
     
-    if (!confirm(confirmMessage)) return;
+    if (!confirm(confirmMessage + endgueltig)) return;
     
     setLoading(true);
     try {
-      await loescheBuchung(transaction);
+      const eintrag = await loescheBuchung(transaction);
       window.dispatchEvent(new CustomEvent('fusta-refresh'));
-      toast.success('Transaktion erfolgreich gelöscht');
+      meldeGeloescht('Buchung gelöscht', [eintrag]);
       refetchTransactions();
     } catch (error) {
       toast.error('Fehler beim Löschen der Transaktion: ' + error.message);
@@ -317,6 +320,16 @@ export default function DeleteTab() {
       player.team?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       player.position?.toLowerCase().includes(searchQuery.toLowerCase())
     );
+  };
+
+  const filterKorb = (liste) => (liste || []).filter((e) =>
+    `${e.art} ${e.titel} ${e.saison || ''}`.toLowerCase().includes(searchQuery.toLowerCase()));
+
+  const handleZurueckholen = async (eintrag) => {
+    setLoading(true);
+    await holeZurueck([eintrag.id]);
+    refetchKorb();
+    setLoading(false);
   };
 
   const filterMatches = (matches) => {
@@ -597,6 +610,39 @@ export default function DeleteTab() {
     );
   };
 
+  const renderPapierkorb = () => {
+    if (ohneKorb) {
+      return (
+        <p className="text-text-muted text-center py-4">
+          Den Papierkorb gibt es erst, wenn <code>db/35_buchungen_am_stueck.sql</code> in Supabase ausgeführt ist.
+        </p>
+      );
+    }
+    if (korbLaedt) return <LoadingSpinner message="Lade Papierkorb…" />;
+    const liste = filterKorb(papierkorb);
+    if (!liste.length) {
+      return <p className="text-text-muted text-center py-4">{searchQuery ? 'Nichts gefunden' : 'Der Papierkorb ist leer'}</p>;
+    }
+    return (
+      <div className="space-y-2">
+        {liste.map((e) => (
+          <div key={e.id} className="flex items-center justify-between gap-3 p-3 bg-bg-tertiary rounded-lg">
+            <div className="min-w-0">
+              <h4 className="karten-titel truncate">{e.titel}</h4>
+              <p className="text-sm text-text-muted">
+                {[e.art, e.saison, e.geloescht_am && `gelöscht am ${new Date(e.geloescht_am).toLocaleDateString('de-DE')}`].filter(Boolean).join(' · ')}
+              </p>
+            </div>
+            <button onClick={() => handleZurueckholen(e)} disabled={loading} className="btn-secondary btn-sm flex-shrink-0 disabled:opacity-50">
+              <Icon name="undo" size={14} strokeWidth={2} className="flex-shrink-0" />
+              Zurückholen
+            </button>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   const renderSectionContent = () => {
     switch (activeSection) {
       case 'players':
@@ -607,6 +653,8 @@ export default function DeleteTab() {
         return renderBansList();
       case 'transactions':
         return renderTransactionsList();
+      case 'papierkorb':
+        return renderPapierkorb();
       default:
         return renderPlayersList();
     }
@@ -629,9 +677,9 @@ export default function DeleteTab() {
           <button
             key={section.id}
             onClick={() => handleSectionChange(section.id)}
-            className={`p-3 rounded-lg text-sm font-medium transition-colors ${
+            className={`p-3 rounded-lg text-sm font-medium transition-colors ${section.id === 'papierkorb' ? 'col-span-2' : ''} ${
               activeSection === section.id
-                ? 'bg-system-red text-white'
+                ? section.id === 'papierkorb' ? 'bg-system-blue text-white' : 'bg-system-red text-white'
                 : 'bg-bg-tertiary text-text-secondary hover:text-text-primary hover:bg-bg-hover'
             }`}
           >
@@ -685,25 +733,20 @@ export default function DeleteTab() {
 
       {/* Content */}
       <div className="modern-card">
-        {loading && <LoadingSpinner message="Lösche..." />}
+        {loading && <LoadingSpinner message={activeSection === 'papierkorb' ? 'Hole zurück…' : 'Lösche…'} />}
         {!loading && renderSectionContent()}
       </div>
 
-      {/* Warning */}
-      <div className="mt-6 modern-card bg-system-red/10 border-system-red/25">
-        <div className="flex items-start">
-          <div className="text-system-red mr-3 flex-shrink-0">
-            <Icon name="warning" size={18} strokeWidth={2} />
-          </div>
-          <div>
-            <h4 className="karten-titel text-system-red mb-1">Achtung</h4>
-            <p className="text-system-red text-sm">
-              Das Löschen von Daten ist permanent und kann nicht rückgängig gemacht werden. 
-              Bitte prüfe deine Auswahl, bevor du fortfährst.
-            </p>
-          </div>
+      {ohneKorb ? (
+        <div className="mt-6 modern-card bg-system-red/10 border-system-red/25 flex items-start gap-3">
+          <Icon name="warning" size={18} strokeWidth={2} className="text-system-red flex-shrink-0" />
+          <p className="text-system-red text-sm">Gelöschtes lässt sich nicht zurückholen. Bitte prüfe deine Auswahl.</p>
         </div>
-      </div>
+      ) : (
+        <p className="mt-4 text-caption1 text-text-tertiary">
+          Gelöschtes liegt im Papierkorb. Beim Zurückholen werden Geld, Tore und Spieler des Spiels wieder verbucht.
+        </p>
+      )}
     </div>
   );
 }

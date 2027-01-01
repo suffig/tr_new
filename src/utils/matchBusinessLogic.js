@@ -1,18 +1,12 @@
 // Ein Spiel speichern — mit allem, was daran haengt: Geld, Tore, SdS, Sperren.
-import { supabaseDb, oderWirf } from './supabase';
 import { addShotsFromNewMatch } from './alcoholCalculatorPersistence';
-import { deleteMatch } from '../services/matchService';
+import { nimmSpielZurueck, toreJeSpieler } from '../services/matchService';
 import { getCurrentFifaVersion } from './fifaVersionManager';
 import { berechneSpiel, echtgeldBetrag, preisgeld } from './spielBuchung';
+import { istNetzfehler, mitStapel, neuerVorgang } from './stapel';
 
 const TEAMS = ['AEK', 'Real'];
 const ganz = (x) => parseInt(x, 10) || 0;
-const istEigentor = (name) => String(name || '').startsWith('Eigentore_');
-
-/** Zeilen GENAU dieser Saison — auch wenn die App gerade eine andere zeigt. */
-const ausSaison = (tabelle, saison, eq = {}) => oderWirf(supabaseDb.select(tabelle, '*', {
-  eq: { ...eq, fifa_version: saison }, skipFifaFilter: true,
-}));
 
 export class MatchBusinessLogic {
   static calculatePrizeMoney = preisgeld;
@@ -23,137 +17,102 @@ export class MatchBusinessLogic {
    * @param {number|null} [matchData.editId] bestehendes Spiel ersetzen
    * @param {string|null} [matchData.editVersion] dessen Saison, falls die Zeile
    *   nach einem abgebrochenen Versuch schon weg ist
+   * @param {string} [matchData.saison] Saison eines neuen Spiels, sonst die laufende
+   * @param {string} [matchData.vorgang] Kennung; dieselbe beim Nachreichen benutzen
    * @returns {Promise<{success: true, matchId: number, message: string, warnungen: string[]}>}
+   *   Scheitert es am Netz, traegt der Fehler `netz: true`: es ist sicher, denselben
+   *   Vorgang spaeter noch einmal zu schicken.
    */
   static async submitMatch(matchData) {
     const {
       date, teama = 'AEK', teamb = 'Real',
       goalslista = [], goalslistb = [], ownGoalsA = 0, ownGoalsB = 0,
-      manofthematch, editId = null, editVersion = null,
+      manofthematch, editId = null, editVersion = null, vorgang = neuerVorgang(),
     } = matchData;
     const goalsa = ganz(matchData.goalsa), goalsb = ganz(matchData.goalsb);
     const karten = {
       yellowa: ganz(matchData.yellowa), reda: ganz(matchData.reda),
       yellowb: ganz(matchData.yellowb), redb: ganz(matchData.redb),
     };
+    const geld = preisgeld(goalsa, goalsb, karten.yellowa, karten.reda, karten.yellowb, karten.redb);
 
+    // Eigentore stehen in der Liste des GEGNERS, fuer den sie zaehlen.
+    const listeA = ownGoalsB > 0 ? [...goalslista, { player: 'Eigentore_Real', count: ownGoalsB }] : goalslista;
+    const listeB = ownGoalsA > 0 ? [...goalslistb, { player: 'Eigentore_AEK', count: ownGoalsA }] : goalslistb;
+
+    let ergebnis;
     try {
-      const geld = preisgeld(goalsa, goalsb, karten.yellowa, karten.reda, karten.yellowb, karten.redb);
-
-      let saison = editVersion || getCurrentFifaVersion();
-      if (editId) {
-        const [alt] = await oderWirf(supabaseDb.select('matches', '*', { eq: { id: editId }, skipFifaFilter: true }));
-        // Ein altes Spiel bleibt in seiner Saison.
-        if (alt) saison = alt.fifa_version || saison;
-        // Erst pruefen, ob alles lesbar ist. Danach wird geloescht.
-        await ausSaison('players', saison);
-        if (alt) await deleteMatch(editId);
-      }
-
-      // ALLES lesen, bevor etwas geschrieben wird: faellt das Netz hier aus,
-      // ist noch nichts passiert.
-      const spieler = await ausSaison('players', saison);
-      const finanzen = await ausSaison('finances', saison);
-
-      // Eigentore stehen in der Liste des GEGNERS, fuer den sie zaehlen.
-      // Sie wurden frueher berechnet, aber nie gespeichert.
-      const listeA = ownGoalsB > 0 ? [...goalslista, { player: 'Eigentore_Real', count: ownGoalsB }] : goalslista;
-      const listeB = ownGoalsA > 0 ? [...goalslistb, { player: 'Eigentore_AEK', count: ownGoalsA }] : goalslistb;
-
-      const match = await oderWirf(supabaseDb.insert('matches', {
-        date, teama, teamb, goalsa, goalsb,
-        goalslista: listeA, goalslistb: listeB, ...karten,
-        manofthematch: manofthematch || null,
-        prizeaek: geld.prizeaek, prizereal: geld.prizereal,
-        fifa_version: saison,
-      }));
-      const matchId = match?.id;
-
-      // Ab hier steht das Spiel. Ein Fehler darf jetzt nicht mehr "nicht
-      // gespeichert" heissen — wer es daraufhin noch einmal eintraegt, hat es
-      // doppelt. Jeder Schritt meldet sich einzeln.
-      const warnungen = [];
-      const schritt = async (name, fn) => {
-        try { await fn(); } catch (e) {
-          console.error(`${name}:`, e);
-          warnungen.push(`${name}: ${e.message}`);
+      ergebnis = await mitStapel(async (s) => {
+        let saison = editVersion || matchData.saison || getCurrentFifaVersion();
+        if (editId) {
+          const [alt] = await s.lies('matches', { id: editId });
+          // Ein altes Spiel bleibt in seiner Saison.
+          if (alt) {
+            saison = alt.fifa_version || saison;
+            await nimmSpielZurueck(s, alt);
+          }
         }
-      };
 
-      await schritt('Finanzen', () => this.bucheGeld({
-        geld, finanzen, spieler, manofthematch, matchId, date, saison,
-      }));
-      await schritt('Torschützen', async () => {
-        await this.zaehleTore(listeA, 'AEK', spieler);
-        await this.zaehleTore(listeB, 'Real', spieler);
-      });
-      if (manofthematch) {
-        await schritt('Spieler des Spiels', () => this.zaehleSds(manofthematch, spieler, saison));
-      }
-      // Nur ein NEUES Spiel sitzt eine Sperre ab. Vorher lief das auch beim
-      // Bearbeiten: wer einen Tippfehler korrigierte, verkuerzte jede Sperre.
-      if (!editId) {
-        await schritt('Sperren', () => this.sitzeSperrenAb(saison));
-        addShotsFromNewMatch({ id: matchId, goalsa, goalsb, date });
-      }
+        const match = s.neu('matches', {
+          date, teama, teamb, goalsa, goalsb,
+          goalslista: listeA, goalslistb: listeB, ...karten,
+          manofthematch: manofthematch || null,
+          prizeaek: geld.prizeaek, prizereal: geld.prizereal,
+          fifa_version: saison,
+        });
 
-      try { window.dispatchEvent(new CustomEvent('fusta-refresh')); } catch { /* kein DOM */ }
-      return {
-        success: true, matchId, warnungen,
-        message: `Spiel ${goalsa}:${goalsb} ${editId ? 'geändert' : 'eingetragen'}`,
-      };
+        const spieler = await s.lies('players', { fifa_version: saison });
+        const sdsTeam = spieler.find((p) => p.name === manofthematch)?.team ?? null;
+        await this.bucheGeld(s, { geld, sdsTeam, match });
+        for (const [team, liste] of [['AEK', listeA], ['Real', listeB]]) {
+          for (const [name, anzahl] of Object.entries(toreJeSpieler(liste))) {
+            const p = spieler.find((x) => x.name === name && x.team === team);
+            if (p) s.aendere('players', p.id, { goals: (p.goals || 0) + anzahl });
+          }
+        }
+        if (sdsTeam) {
+          const wer = { name: manofthematch, team: sdsTeam, fifa_version: saison };
+          const [z] = await s.lies('spieler_des_spiels', wer);
+          if (z) s.aendere('spieler_des_spiels', z.id, { count: (z.count || 0) + 1 });
+          else s.neu('spieler_des_spiels', { ...wer, count: 1 });
+        }
+        // Nur ein NEUES Spiel sitzt eine Sperre ab, sonst verkuerzte jede
+        // Tippfehler-Korrektur alle Sperren.
+        if (!editId) {
+          for (const b of await s.lies('bans', { fifa_version: saison })) {
+            if ((b.matchesserved || 0) < b.totalgames) {
+              s.aendere('bans', b.id, { matchesserved: (b.matchesserved || 0) + 1 });
+            }
+          }
+        }
+        return match.id;
+      }, vorgang);
     } catch (error) {
       console.error('Error in submitMatch:', error);
-      throw new Error(`Spiel nicht gespeichert: ${error.message}`);
+      throw Object.assign(new Error(`Spiel nicht gespeichert: ${error.message}`),
+        { netz: istNetzfehler(error) && !error.unklar });
     }
+
+    const matchId = ergebnis.ids[ergebnis.wert];
+    if (!editId) addShotsFromNewMatch({ id: matchId, goalsa, goalsb, date });
+    try { window.dispatchEvent(new CustomEvent('fusta-refresh')); } catch { /* kein DOM */ }
+    return {
+      success: true, matchId, warnungen: ergebnis.warnungen,
+      message: `Spiel ${goalsa}:${goalsb} ${editId ? 'geändert' : 'eingetragen'}`,
+    };
   }
 
-  static async bucheGeld({ geld, finanzen, spieler, manofthematch, matchId, date, saison }) {
+  static async bucheGeld(s, { geld, sdsTeam, match }) {
+    const saison = match.fifa_version;
+    const finanzen = await s.lies('finances', { fifa_version: saison });
     const zeilen = Object.fromEntries(TEAMS.map((t) => [t, finanzen.find((f) => f.team === t)]));
-    const sdsTeam = spieler.find((p) => p.name === manofthematch)?.team ?? null;
     const { buchungen, konten } = berechneSpiel({ ...geld, konten: zeilen, sdsTeam });
-
     for (const b of buchungen) {
-      await oderWirf(supabaseDb.insert('transactions', { ...b, date, match_id: matchId, fifa_version: saison }));
+      s.neu('transactions', { ...b, date: match.date, match_id: match.id, fifa_version: saison });
     }
     for (const team of TEAMS) {
-      const alt = zeilen[team];
-      if (!alt) {
-        await oderWirf(supabaseDb.insert('finances', { team, ...konten[team], fifa_version: saison }));
-      } else if (alt.balance !== konten[team].balance || (alt.debt || 0) !== konten[team].debt) {
-        await oderWirf(supabaseDb.update('finances', konten[team], alt.id));
-      }
-    }
-  }
-
-  static async zaehleTore(liste, team, spieler) {
-    const tore = {};
-    for (const g of liste) {
-      // Aeltere Spiele kennen blosse Namen statt { player, count }.
-      const name = typeof g === 'object' ? g?.player : g;
-      if (!name || istEigentor(name)) continue;
-      tore[name] = (tore[name] || 0) + (typeof g === 'object' ? g.count || 1 : 1);
-    }
-    for (const [name, anzahl] of Object.entries(tore)) {
-      const p = spieler.find((s) => s.name === name && s.team === team);
-      if (p) await oderWirf(supabaseDb.update('players', { goals: (p.goals || 0) + anzahl }, p.id));
-    }
-  }
-
-  static async zaehleSds(name, spieler, saison) {
-    const team = spieler.find((p) => p.name === name)?.team;
-    if (!team) return;
-    const [alt] = await ausSaison('spieler_des_spiels', saison, { name, team });
-    await oderWirf(alt
-      ? supabaseDb.update('spieler_des_spiels', { count: (alt.count || 0) + 1 }, alt.id)
-      : supabaseDb.insert('spieler_des_spiels', { name, team, count: 1, fifa_version: saison }));
-  }
-
-  static async sitzeSperrenAb(saison) {
-    for (const ban of await ausSaison('bans', saison)) {
-      if ((ban.matchesserved || 0) < ban.totalgames) {
-        await oderWirf(supabaseDb.update('bans', { matchesserved: (ban.matchesserved || 0) + 1 }, ban.id));
-      }
+      if (zeilen[team]) s.aendere('finances', zeilen[team].id, konten[team]);
+      else s.neu('finances', { team, ...konten[team], fifa_version: saison });
     }
   }
 }

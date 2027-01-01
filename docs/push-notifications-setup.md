@@ -1,66 +1,48 @@
-# Push-Benachrichtigungen (iOS) – Einrichtung
+# Push-Benachrichtigungen einrichten
 
-Benachrichtigt bei **neuen Spielen** und **neuen Transaktionen** mit kompakten
-Nachrichten, z. B.:
+Ohne diese Einrichtung kommen Meldungen nur, solange die App offen ist oder im
+Hintergrund läuft. Danach auch bei geschlossener App: bei neuen Spielen, beim
+Anpfiff im Live-Modus, bei Buchungen und entschiedenen Spielduellen.
 
-- ⚽ *Neues Spiel eingetragen* — „Schalke 04 4:3 Dynamo Dresden · SdS: …"
-- 💸 *Neue Transaktion* — „Schalke 04 · Preisgeld: +1.200 €"
+## 1. Tabellen anlegen
 
-## 1. Voraussetzung: App aufs iPhone installieren
+Im Supabase-Dashboard unter **SQL Editor** den Inhalt von `db/36_push.sql`
+einfügen und ausführen.
 
-iOS zeigt Web-Benachrichtigungen **nur bei einer zum Home-Bildschirm
-hinzugefügten PWA** (iOS 16.4+), nicht im Safari-Tab.
+## 2. Function anlegen
 
-1. App in Safari öffnen → Teilen-Symbol → **„Zum Home-Bildschirm"**.
-2. App vom Home-Bildschirm starten.
-3. Profil → **Push-Benachrichtigungen** einschalten → iOS-Dialog erlauben.
+1. Im Dashboard **Edge Functions** öffnen und eine neue Function im Editor anlegen.
+2. Name genau: `push`
+3. Den vorhandenen Text durch den Inhalt von `supabase/functions/push/index.ts`
+   ersetzen und veröffentlichen.
+4. In den Einstellungen der Function **Verify JWT** ausschalten. Die Function
+   prüft selbst, ob der Aufrufer angemeldet ist.
 
-## 2. Realtime aktivieren (Supabase) — für Benachrichtigungen bei geöffneter App
+Schlüssel müssen nicht eingetragen werden. Den Signaturschlüssel erzeugt die
+Function beim ersten Aufruf und legt ihn in `push_schluessel` ab.
 
-Die App hört per **Supabase Realtime** auf neue Einträge und zeigt sofort eine
-Benachrichtigung (funktioniert, solange die App geöffnet oder im Hintergrund
-aktiv ist). Dafür muss Realtime für die Tabellen an sein:
+## 3. Auf jedem Handy einschalten
+
+iPhone: Die App muss auf dem Home-Bildschirm liegen (ab iOS 16.4, Safari →
+Teilen → „Zum Home-Bildschirm“) und von dort gestartet sein.
+
+Profil → **Push-Benachrichtigungen** einschalten. Steht darunter „Auch bei
+geschlossener App“, ist alles eingerichtet. Steht dort „Nur, solange die App
+offen ist“, war Schritt 1 oder 2 nicht erfolgreich.
+
+## Wenn nichts ankommt
+
+- Man bekommt nie eine Meldung über eigene Einträge. Zum Testen braucht es
+  beide Zugänge auf zwei Geräten.
+- `select id, user_id, am from public.push_abos;` zeigt, welche Geräte
+  angemeldet sind.
+- Fehler stehen im Dashboard unter Edge Functions → `push` → Logs.
+
+## Meldungen bei geöffneter App
+
+Dafür muss Realtime für die Tabellen an sein:
 
 ```sql
--- Im Supabase SQL-Editor ausführen:
 alter publication supabase_realtime add table public.matches;
 alter publication supabase_realtime add table public.transactions;
 ```
-
-(In Supabase auch unter *Database → Replication* prüfbar.)
-
-Damit ist der Kern-Auftrag abgedeckt: Trägt eine Person ein Spiel/eine
-Transaktion ein, bekommt die andere (mit installierter PWA + erlaubten
-Benachrichtigungen) eine kompakte Meldung.
-
-## 3. Optional: echter Hintergrund-Push (App komplett geschlossen)
-
-Wenn die App **ganz geschlossen** ist, braucht es Web Push (Server). Schritte:
-
-1. **VAPID-Schlüssel** erzeugen: `npx web-push generate-vapid-keys`
-2. **Tabelle** für Abos:
-   ```sql
-   create table if not exists public.push_subscriptions (
-     id bigint generated always as identity primary key,
-     endpoint text not null unique,
-     p256dh text not null,
-     auth text not null,
-     created_at timestamptz not null default now()
-   );
-   alter table public.push_subscriptions enable row level security;
-   create policy "insert own" on public.push_subscriptions for insert with check (true);
-   ```
-3. **Client**: `PushManager.subscribe({ userVisibleOnly: true, applicationServerKey: <VAPID public> })`
-   und das Abo in `push_subscriptions` speichern. (Haken in
-   `src/utils/notifications.js` – dort kann `subscribeWebPush()` ergänzt werden.)
-4. **Supabase Edge Function** `notify` (Deno, mit `web-push`), ausgelöst per
-   *Database Webhook* auf INSERT von `matches`/`transactions`: baut dieselbe
-   kompakte Nachricht (siehe `getNotificationMessage` in
-   `src/components/NotificationSystem.jsx`) und sendet an alle Abos.
-5. **Service Worker**: `push`- und `notificationclick`-Handler. Da die PWA
-   `vite-plugin-pwa` (generateSW) nutzt, dafür auf `injectManifest` umstellen
-   oder `workbox.importScripts` mit einem kleinen Push-SW ergänzen.
-
-> Die Nachrichten-Texte sind bereits zentral in `NotificationSystem.jsx`
-> (`getNotificationTitle` / `getNotificationMessage`) definiert und werden
-> version-abhängig gerendert (FC25/FC26-Teamnamen).

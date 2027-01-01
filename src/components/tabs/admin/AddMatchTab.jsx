@@ -3,12 +3,12 @@ import { rekordeDesSpiels } from '../../../utils/rekorde';
 import { createPortal } from 'react-dom';
 import { useSupabaseQuery } from '../../../hooks/useSupabase';
 import { MatchBusinessLogic } from '../../../utils/matchBusinessLogic';
-import { triggerNotification } from '../../NotificationSystem';
 import toast from 'react-hot-toast';
 import { berechneSpiel } from '../../../utils/spielBuchung';
 import { heuteLokal } from '../../../utils/datum';
 import { hapticSuccess, hapticError, celebrate, hapticLight } from '../../../utils/feedback';
-import { markSelfInsert } from '../../../utils/selfActivity';
+import { meldeNeuesSpiel } from '../../../utils/melden';
+import { alsAuftrag, stelleAn, wartende } from '../../../utils/warteschlange';
 import { getTeamDisplay } from '../../../constants/teams';
 import Icon from '../../icons/Icon';
 import TeamLogo from '../../TeamLogo';
@@ -382,48 +382,42 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
     e.preventDefault();
     setLoading(true);
 
-    try {
-      // Convert new goal structure to format expected by business logic
-      // These variables are prepared for future use with business logic integration
-      // const convertedGoalsA = [];
-      // const convertedGoalsB = [];
-      
-/*      // Convert player goals to array format for business logic
-      formData.goalslista.forEach(scorer => {
-        for (let i = 0; i < scorer.count; i++) {
-          convertedGoalsA.push(scorer.player);
-        }
-      });
-      
-      formData.goalslistb.forEach(scorer => {
-        for (let i = 0; i < scorer.count; i++) {
-          convertedGoalsB.push(scorer.player);
-        }
-      });
-*/
-      // Use the comprehensive business logic
-      const result = await MatchBusinessLogic.submitMatch({
-        date: formData.date,
-        teama: formData.teama.trim(),
-        teamb: formData.teamb.trim(),
-        goalsa: formData.goalsa,
-        goalsb: formData.goalsb,
-        //goalslista: convertedGoalsA,
-        //goalslistb: convertedGoalsB,
-		goalslista: formData.goalslista,        // [{player, count}, ...]
-		goalslistb: formData.goalslistb,
-        ownGoalsA: formData.ownGoalsA,
-        ownGoalsB: formData.ownGoalsB,
-        yellowa: parseInt(formData.yellowa) || 0,
-        reda: parseInt(formData.reda) || 0,
-        yellowb: parseInt(formData.yellowb) || 0,
-        redb: parseInt(formData.redb) || 0,
-        manofthematch: formData.manofthematch || null,
-        editId: editingMatchId ?? null,
-        editVersion: editingMatchId ? editingVersion : null
-      });
+    const auftrag = alsAuftrag({
+      date: formData.date,
+      teama: formData.teama.trim(),
+      teamb: formData.teamb.trim(),
+      goalsa: formData.goalsa,
+      goalsb: formData.goalsb,
+      goalslista: formData.goalslista, // [{player, count}, ...]
+      goalslistb: formData.goalslistb,
+      ownGoalsA: formData.ownGoalsA,
+      ownGoalsB: formData.ownGoalsB,
+      yellowa: parseInt(formData.yellowa) || 0,
+      reda: parseInt(formData.reda) || 0,
+      yellowb: parseInt(formData.yellowb) || 0,
+      redb: parseInt(formData.redb) || 0,
+      manofthematch: formData.manofthematch || null,
+      editId: editingMatchId ?? null,
+      editVersion: editingMatchId ? editingVersion : null,
+    });
 
-      // Match is now on the DB — drop the draft it came from (if any)
+    try {
+      let result = null;
+      // Liegt schon eines in der Warteschlange, muss dieses dahinter: was das
+      // Konto hergibt, haengt von der Reihenfolge ab.
+      if (wartende().length) {
+        stelleAn(auftrag);
+        window.dispatchEvent(new Event('online'));
+      } else {
+        try {
+          result = await MatchBusinessLogic.submitMatch(auftrag);
+        } catch (e) {
+          if (!e.netz) throw e;
+          stelleAn(auftrag);
+        }
+      }
+
+      // Gespeichert oder in der Warteschlange: der Entwurf ist erledigt.
       if (editingDraftId) {
         setDrafts(prev => prev.filter(d => d.id !== editingDraftId));
         setEditingDraftId(null);
@@ -434,6 +428,12 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
       setFormData(makeEmptyForm());
       setShowModal(false);
       
+      if (!result) {
+        toast('Das Spiel ist auf diesem Gerät gesichert und wird gesendet, sobald das Netz da ist.', { duration: 7000 });
+        onBeendet?.();
+        return;
+      }
+
       // Show success message with comprehensive feedback
       toast.success(result.message);
       if (result.warnungen.length) {
@@ -464,19 +464,7 @@ export default function AddMatchTab({ eingebettet = false, startModus = null, on
         }
       }
       
-      // Eigenes Insert markieren, damit das Realtime-Echo nicht ein zweites
-      // Mal benachrichtigt (siehe utils/selfActivity.js).
-      markSelfInsert('matches', result.matchId);
-      // Trigger push notification for new match with correct match ID
-      triggerNotification('match-created', {
-        matchId: result.matchId || 'latest',
-        date: formData.date,
-        teama: formData.teama,
-        teamb: formData.teamb,
-        goalsa: formData.goalsa,
-        goalsb: formData.goalsb,
-        manofthematch: formData.manofthematch
-      });
+      if (!auftrag.editId) meldeNeuesSpiel(auftrag, result.matchId);
       // Eingebettet: der Aufrufer haengt uns aus. Ohne diese Meldung tat der
       // naechste Tipp auf "Spiel eintragen" gar nichts.
       onBeendet?.();

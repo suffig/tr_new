@@ -1,3 +1,5 @@
+import { loescheAbo, meldeAbo } from './push';
+
 // Push/OS notification helpers (iOS-friendly).
 // On iOS, real notifications only work when the app is installed to the Home
 // Screen (iOS 16.4+) and shown via the service worker registration.
@@ -27,11 +29,13 @@ export async function enablePush() {
   }
   const ok = perm === 'granted';
   try { localStorage.setItem('fusta_push_enabled', ok ? 'true' : 'false'); } catch { /* ignore */ }
+  if (ok) await meldeAbo();
   window.dispatchEvent(new CustomEvent('fusta-push-changed', { detail: { enabled: ok } }));
   return ok;
 }
 
 export function disablePush() {
+  loescheAbo();
   try { localStorage.setItem('fusta_push_enabled', 'false'); } catch { /* ignore */ }
   window.dispatchEvent(new CustomEvent('fusta-push-changed', { detail: { enabled: false } }));
 }

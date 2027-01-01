@@ -86,7 +86,7 @@ describe('Spiel eintragen', () => {
     lage.scheitert = (art, t) => art === 'update' && t === 'finances';
     const r = await MatchBusinessLogic.submitMatch(spiel());
     expect(r.success).toBe(true);
-    expect(r.warnungen).toHaveLength(1);
+    expect(r.warnungen).toHaveLength(2); // je Konto eine
   });
 });
 

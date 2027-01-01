@@ -545,6 +545,35 @@ export const supabaseDb = {
   },
 };
 
+/**
+ * Alle Schritte in einer Transaktion, siehe utils/stapel.js und db/35.
+ * @returns {Promise<{data: {ids: object}|null, error: Error|null}>}
+ */
+supabaseDb.stapel = async (schritte, vorgang) => {
+  try { localStorage.setItem('fusta_letzte_eingabe', new Date().toISOString()); } catch { /* Quota */ }
+  if (usingFallback) {
+    const ids = {};
+    schritte.forEach(({ art, tabelle, id, daten, ref }, i) => {
+      const zeilen = (fallbackData[tabelle] ||= []);
+      const stelle = zeilen.findIndex((z) => z.id === id);
+      if (art === 'neu') {
+        const neu = { id: Date.now() + i, created_at: new Date().toISOString(), ...daten };
+        for (const f of Object.keys(neu)) if (/^neu:\d+$/.test(neu[f])) neu[f] = ids[neu[f]];
+        ids[ref] = neu.id;
+        zeilen.unshift(neu);
+      } else if (art === 'aendern') zeilen[stelle] = { ...zeilen[stelle], ...daten };
+      else zeilen.splice(stelle, 1);
+    });
+    return { data: { ids }, error: null };
+  }
+  try {
+    await angemeldet();
+    return await supabase.rpc('buche_stapel', { schritte, vorgang });
+  } catch (e) {
+    return { data: null, error: alsFehler(e) };
+  }
+};
+
 /** Ergebnis auspacken: liefert data oder wirft. Fuer alles, was weiterrechnet. */
 export async function oderWirf(versprechen) {
   const { data, error } = await versprechen;
