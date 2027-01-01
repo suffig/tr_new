@@ -214,7 +214,7 @@ export default function Verlaufsgrafik({
           const amEnde = p.x > 88;
           return (
             <span key={`b${p.i}`}
-                  className={`absolute pointer-events-none num-tabular text-[10px] leading-none
+                  className={`absolute pointer-events-none num-tabular text-[0.625rem] leading-none
                               whitespace-nowrap px-1 py-0.5 rounded ${
                     aktiv === p.i
                       ? 'font-bold text-text-primary bg-bg-secondary shadow-sm'

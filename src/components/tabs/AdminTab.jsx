@@ -8,6 +8,8 @@ import SperreFormular from '../admin/SperreFormular';
 import SpielerFormular from '../admin/SpielerFormular';
 import BuchungFormular from '../admin/BuchungFormular';
 import AddMatchTab from './admin/AddMatchTab';
+import Ansichtswechsel from '../Ansichtswechsel';
+import Wischzeile from '../Wischzeile';
 import DatenTab from './admin/DatenTab';
 import DuellTeamsTab from './admin/DuellTeamsTab';
 import SaisonenTab from './admin/SaisonenTab';
@@ -32,7 +34,7 @@ function Liste({ titel, seiten, onWahl }) {
       <div className="modern-card p-0 overflow-hidden divide-y divide-separator">
         {seiten.map((id) => (
           <button key={id} type="button" onClick={() => onWahl(id)}
-                  className="w-full min-h-[60px] px-4 py-2 flex items-center gap-3 text-left active:bg-bg-tertiary/50">
+                  className="w-full min-h-[3.75rem] px-4 py-2 flex items-center gap-3 text-left active:bg-bg-tertiary/50">
             <Icon name={SEITEN[id].icon} size={20} strokeWidth={2} className="text-text-secondary flex-shrink-0" />
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-medium text-text-primary">{SEITEN[id].titel}</span>
@@ -80,7 +82,7 @@ export default function AdminTab({ viewRequest }) {
 
   const kachel = (art, icon, text) => (
     <button type="button" onClick={() => setEingabe({ art })}
-            className="modern-card p-3 min-h-[56px] flex items-center gap-2.5 text-left text-sm font-semibold text-text-primary active:bg-bg-tertiary/50">
+            className="modern-card p-3 min-h-[3.5rem] flex items-center gap-2.5 text-left text-sm font-semibold text-text-primary active:bg-bg-tertiary/50">
       <Icon name={icon} size={20} strokeWidth={2} className="text-text-secondary flex-shrink-0" />{text}
     </button>
   );
@@ -88,6 +90,7 @@ export default function AdminTab({ viewRequest }) {
 
   return (
     <div ref={oben}>
+      <Ansichtswechsel wert={seite}>
       {seite ? (
         <>
           <div className="px-2 pt-2 flex items-center gap-1">
@@ -110,7 +113,7 @@ export default function AdminTab({ viewRequest }) {
           <section>
             <h2 className="section-label">Eintragen</h2>
             <button type="button" onClick={() => setEingabe({ art: 'formular' })}
-                    className="btn-brand w-full min-h-[52px] inline-flex items-center justify-center gap-2 mb-2">
+                    className="btn-brand w-full min-h-[3.25rem] inline-flex items-center justify-center gap-2 mb-2">
               <Icon name="plus" size={18} strokeWidth={2.4} />Spiel
             </button>
             <div className="grid grid-cols-2 gap-2">
@@ -126,8 +129,9 @@ export default function AdminTab({ viewRequest }) {
               <h2 className="section-label">Angefangene Spiele</h2>
               <div className="modern-card p-0 overflow-hidden divide-y divide-separator">
                 {entwuerfe.map((d) => (
-                  <div key={d.id} className="flex items-center pr-2">
-                    <button type="button" onClick={() => setEingabe({ art: 'formular', entwurf: d })} className="flex-1 min-w-0 min-h-[60px] px-4 py-2 text-left">
+                  <Wischzeile key={d.id} links={{ text: 'Verwerfen', icon: 'trash', tun: () => verwerfe(d) }}>
+                  <div className="flex items-center pr-2">
+                    <button type="button" onClick={() => setEingabe({ art: 'formular', entwurf: d })} className="flex-1 min-w-0 min-h-[3.75rem] px-4 py-2 text-left">
                       <span className="block text-sm font-medium text-text-primary">
                         {getTeamShort('AEK')} {d.formData?.goalsa ?? 0}:{d.formData?.goalsb ?? 0} {getTeamShort('Real')}
                       </span>
@@ -139,6 +143,7 @@ export default function AdminTab({ viewRequest }) {
                       <Icon name="trash" size={18} strokeWidth={2} />
                     </button>
                   </div>
+                  </Wischzeile>
                 ))}
               </div>
             </section>
@@ -148,6 +153,7 @@ export default function AdminTab({ viewRequest }) {
           <Liste titel="Einstellungen" seiten={['saisons', 'personen', 'sicherung', 'push']} onWahl={gehe} />
         </div>
       )}
+      </Ansichtswechsel>
 
       {['formular', 'live', 'bearbeiten'].includes(art) && (
         <AddMatchTab startModus={art === 'bearbeiten' ? null : art} entwurf={eingabe.entwurf} onBeendet={fertig} />

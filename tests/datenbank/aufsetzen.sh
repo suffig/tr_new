@@ -14,6 +14,6 @@ lauf supabase_migrations/003_team_pull_triggers.sql
 lauf db/fifa_versions.sql
 lauf tests/datenbank/daten.sql
 for datei in 09_abende 18_draft 19_bierboerse 21_bierboerse_kategorien 25_spieler_wechsel 28_bier_kategorien 29_bierboerse_listen \
-             32_rls_nur_admin_schreibt 35_buchungen_am_stueck 36_push 37_sicherung_einspielen 38_automatische_sicherung; do
+             32_rls_nur_admin_schreibt 35_buchungen_am_stueck 36_push 37_sicherung_einspielen 38_automatische_sicherung 39_uhrzeit_und_live; do
   lauf "db/$datei.sql"
 done

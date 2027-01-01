@@ -10,7 +10,7 @@ export default function BilanzJeSaison({ alleBilanzen, nummern }) {
           const tot = s.aekW + s.realW + s.draws || 1;
           return (
             <div key={s.version}>
-              <div className="flex items-center justify-between text-[11px] mb-0.5">
+              <div className="flex items-center justify-between text-[0.6875rem] mb-0.5">
                 <span className="text-text-secondary font-medium flex items-center gap-1.5">
                   Saison {nummern.get(s.version) ?? '?'} · {s.version}
                   {/* Zwei verschiedene Aussagen: "Archiv" heisst
@@ -18,12 +18,12 @@ export default function BilanzJeSaison({ alleBilanzen, nummern }) {
                       Strichliste statt aus Einzelspielen. FC25 ist
                       Archiv, aber nicht gezaehlt. */}
                   {istArchiv(s.version) && (
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-bg-tertiary text-text-secondary">
+                    <span className="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded-full bg-bg-tertiary text-text-secondary">
                       Archiv
                     </span>
                   )}
                   {s.quelle === 'strichliste' && (
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-system-yellow/15 text-system-yellow">
+                    <span className="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded-full bg-system-yellow/15 text-system-yellow">
                       gezählt
                     </span>
                   )}
@@ -39,7 +39,7 @@ export default function BilanzJeSaison({ alleBilanzen, nummern }) {
                 )}
               </div>
               {s.quelle === 'ohne' ? (
-                <p className="text-[10px] text-text-tertiary">
+                <p className="text-[0.625rem] text-text-tertiary">
                   Nur Tore, Auszeichnungen und Sperren überliefert — keine Ergebnisse.
                 </p>
               ) : (
@@ -53,7 +53,7 @@ export default function BilanzJeSaison({ alleBilanzen, nummern }) {
                   Bilanz, FC16 nur Siege — dort bleibt die Zeile leer,
                   statt eine 0:0 zu behaupten. */}
               {s.aekG != null && s.realG != null && (
-                <div className="flex items-center justify-between text-[10px] text-text-tertiary mt-0.5 num-tabular">
+                <div className="flex items-center justify-between text-[0.625rem] text-text-tertiary mt-0.5 num-tabular">
                   <span className="text-text-secondary">
                     <span className="text-system-blue">{s.aekG}</span>
                     {' : '}

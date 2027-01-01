@@ -18,7 +18,7 @@ export default function Ansichtszeile({ gruppen, view, onView }) {
         onViewChange={(id) => { if (id !== gruppe.id) onView(gruppen.find((g) => g.id === id).views[0].id); }}
       />
       {gruppe.views.length > 1 && (
-        <Auswahlpille name="Ansicht" optionen={gruppe.views} wert={view} onWahl={onView} className="flex-auto !h-[50px]" />
+        <Auswahlpille name="Ansicht" optionen={gruppe.views} wert={view} onWahl={onView} className="flex-auto !h-[3.125rem]" />
       )}
     </div>
   );

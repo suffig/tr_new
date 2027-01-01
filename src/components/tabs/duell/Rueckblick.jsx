@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
 import { gesamtBilanz, toreJeSpiel } from '../../../utils/duell';
+import { heuteLokal } from '../../../utils/datum';
 import Icon from '../../icons/Icon';
 
 // Shareable season-recap image drawn on a canvas (portrait 1080x1350).
@@ -92,7 +93,7 @@ export function WrappedView({ d, aekName, realName }) {
     at('90PROOF', W - 90, H - 70, 34, '#F4B60B', '800', 'right'); // Markenbernstein (Canvas kennt keine CSS-Variablen)
   }, [d, aekName, realName]);
 
-  const filename = `fusta-rueckblick-${new Date().toISOString().slice(0, 10)}.png`;
+  const filename = `fusta-rueckblick-${heuteLokal()}.png`;
 
   const save = () => {
     const canvas = canvasRef.current;

@@ -49,6 +49,7 @@ export const LEGACY_TAB_MAP = {
   teams: { tab: 'abend', view: 'teams' },
   alcohol: { tab: 'abend', view: 'alkohol' },
   spielersaufen: { tab: 'abend', view: 'saufen' },
+  rueckblick: { tab: 'abend', view: 'rueckblick' },
   // Die Bierboerse hatte keinen Sprungnamen: ein onNavigate('abend') landete
   // im Bereich, aber auf der zuletzt benutzten Unteransicht. Die Karte
   // "Steht an" auf der Startseite meint aber genau diesen Reiter.

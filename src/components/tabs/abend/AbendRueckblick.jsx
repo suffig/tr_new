@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import Icon from '../../icons/Icon';
 import TeamLogo from '../../TeamLogo';
 import LoadingSpinner from '../../LoadingSpinner';
@@ -8,6 +8,8 @@ import { ladeLokal, standFuer, logischesDatum } from '../../../utils/abende';
 import { useAbendProtokoll } from '../../../hooks/useAbendProtokoll';
 import { loadPulls } from '../../../utils/teamCollection';
 import { boersenStatistik } from '../../../utils/bierboerse';
+import { dez } from '../../../utils/zahlen';
+import AbendAlsBild from './AbendAlsBild';
 
 // Der Abend als Einheit.
 //
@@ -41,7 +43,7 @@ function Wert({ icon, farbe, zahl, label }) {
       <div className={`flex justify-center mb-1 ${farbe}`}>
         <Icon name={icon} size={15} strokeWidth={2.2} />
       </div>
-      <div className="stat-display text-[15px] text-text-primary truncate">{zahl}</div>
+      <div className="stat-display text-[0.9375rem] text-text-primary truncate">{zahl}</div>
       <div className="text-caption2 text-text-tertiary truncate">{label}</div>
     </div>
   );
@@ -68,6 +70,16 @@ export default function AbendRueckblick() {
   const { data: verkostungen } = useSupabaseQuery('bier_verkostungen', '*', opt);
 
   const { data: bierKatalog } = useSupabaseQuery('bier_katalog', '*', opt);
+
+  const { data: manager } = useSupabaseQuery('manager', '*');
+  const [bild, setBild] = useState(null);
+  const zurPerson = useMemo(() => {
+    const m = (id) => (manager || []).find((x) => x.id === id);
+    return {
+      gewichte: { alexander: m(1)?.gewicht || 110, philip: m(2)?.gewicht || 105 },
+      namen: { AEK: m(1)?.name || 'Alexander', Real: m(2)?.name || 'Philip' },
+    };
+  }, [manager]);
 
   const protokollStand = useAbendProtokoll();
   const abende = useMemo(() => {
@@ -102,7 +114,7 @@ export default function AbendRueckblick() {
       const bStat = boersenBiere.length ? boersenStatistik(boersenBiere, bierKatalog) : null;
 
       return {
-        datum, spiele, ziehungen, stand, boerse, bStat,
+        datum, spiele, ziehungen, stand, ereignisse: ereignisse.filter((e) => e.datum === datum), boerse, bStat,
         bilanz: { aek, real, unentschieden: spiele.length - aek - real, toreA, toreB },
         getraenke: stand.bier.gesamt + stand.shot20.gesamt + stand.shot40.gesamt + stand.schnaps.gesamt,
       };
@@ -158,11 +170,15 @@ export default function AbendRueckblick() {
               {/* Ohne Spiele stand hier "0 Spiele" — eine Null, die nichts sagt.
                   "kein Spiel" statt einer Vermutung, was sonst passiert ist:
                   was es war, steht in den Kacheln darunter. */}
-              <span className="text-caption2 text-text-tertiary num-tabular flex-shrink-0">
+              <span className="text-caption2 text-text-tertiary num-tabular ml-auto flex-shrink-0">
                 {a.spiele.length > 0
                   ? `${a.spiele.length} ${a.spiele.length === 1 ? 'Spiel' : 'Spiele'}`
                   : 'kein Spiel'}
               </span>
+              <button type="button" onClick={() => setBild(a)} aria-label={`${datumLabel(a.datum)} als Bild`}
+                      className="w-11 h-11 -my-2.5 -mr-1 rounded-xl text-system-blue flex items-center justify-center flex-shrink-0 self-center">
+                <Icon name="share" size={17} strokeWidth={2.2} />
+              </button>
             </div>
 
             {/* Wie die Spiele ausgingen */}
@@ -259,7 +275,7 @@ export default function AbendRueckblick() {
             )}
 
             {/* Wer wie viel — nur, wenn es etwas zu unterscheiden gibt */}
-            {(a.stand.sterne.gesamt > 0 || a.getraenke > 0) && (
+            {(a.stand.sterne.gesamt > 0 || a.getraenke > 0 || a.stand.bj.gesamt > 0) && (
               <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2.5 border-t border-border-light">
                 {/* Einzahl bei genau einem Stern — hier stand „+1 Sterne". */}
                 {a.stand.sterne.alexander > 0 && (
@@ -292,11 +308,22 @@ export default function AbendRueckblick() {
                 {kurze.philip > 0 && (
                   <span className="chip chip-sm chip-red">Philip {kurze.philip} Kurze</span>
                 )}
+                {a.stand.bj.gesamt > 0 && (() => {
+                  const vorsprung = a.stand.bj.alexander - a.stand.bj.philip;
+                  return (
+                    <span className={`chip chip-sm ${vorsprung > 0 ? 'chip-blue' : vorsprung < 0 ? 'chip-red' : 'chip-gray'}`}>
+                      Blackjack: {vorsprung === 0 ? 'unentschieden'
+                        : `${vorsprung > 0 ? 'Alexander' : 'Philip'} +${dez(Math.abs(vorsprung), 2)} €`}
+                    </span>
+                  );
+                })()}
               </div>
             )}
           </div>
         );
       })}
+
+      {bild && <AbendAlsBild abend={bild} getrunken={bild.ereignisse} {...zurPerson} onClose={() => setBild(null)} />}
 
       <p className="text-caption2 text-text-tertiary text-center px-4">
         Ein Abend läuft bis 6 Uhr morgens — was danach passiert, zählt zum nächsten.

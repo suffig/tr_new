@@ -39,7 +39,7 @@ export default function Verbindungshinweis() {
       </p>
       {online && (
         <button type="button" onClick={nochmal} disabled={laedt}
-                className="flex-shrink-0 min-h-[36px] px-3 rounded-lg bg-bg-elevated text-caption1 font-semibold text-text-primary disabled:opacity-60">
+                className="flex-shrink-0 min-h-[2.25rem] px-3 rounded-lg bg-bg-elevated text-caption1 font-semibold text-text-primary disabled:opacity-60">
           {laedt ? 'Lädt…' : 'Neu laden'}
         </button>
       )}

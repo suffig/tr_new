@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { supabase, usingFallback } from '../utils/supabase';
 import { triggerNotification } from '../components/NotificationSystem';
 import { wasSelfInsert } from '../utils/selfActivity';
+import { ladeLokal, synchronisiereBald } from '../utils/abende';
 
 // Meldungen zwischen den Geraeten: horcht auf Supabase Realtime und meldet,
 // wenn der andere etwas eintraegt.
@@ -41,11 +42,20 @@ export function useRealtimeNotifications() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'abend_ereignisse' }, (payload) => {
         const row = payload.new || {};
         if (wasSelfInsert('abend_ereignisse', row.id)) return;
+        synchronisiereBald();
         // Bewusst NUR das entschiedene Spielduell. Jedes Bier und jeden Shot zu
         // melden waere an einem Abend ein Dauerfeuer — und niemand muss wissen,
         // dass der andere gerade nachgeschenkt hat.
         if (row.art !== 'stern' || !row.info?.duell) return;
         triggerNotification('duell-entschieden', row);
+      })
+      // Was hier schon so steht, kam von diesem Geraet: kein zweites Mal lesen.
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'abend_ereignisse' }, ({ new: z }) => {
+        const hier = ladeLokal().find((e) => e.dbId === z?.id);
+        if (!hier || new Date(hier.ts).getTime() !== new Date(z.created_at).getTime()) synchronisiereBald();
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'abend_ereignisse' }, ({ old: z }) => {
+        if (ladeLokal().some((e) => e.dbId === z?.id)) synchronisiereBald();
       })
       .subscribe();
 

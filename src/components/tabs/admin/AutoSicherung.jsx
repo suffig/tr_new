@@ -29,7 +29,7 @@ export default function AutoSicherung({ onZurueckholen }) {
   };
   const ueberfaellig = staende && (!staende.length || Date.now() - new Date(staende[0].erstellt) > 8 * TAG);
   const nochmal = (
-    <button type="button" onClick={laden} disabled={laeuft} className="btn-primary w-full min-h-[48px] disabled:opacity-50">
+    <button type="button" onClick={laden} disabled={laeuft} className="btn-primary w-full min-h-[3rem] disabled:opacity-50">
       {laeuft ? 'Wird geprüft …' : 'Noch einmal prüfen'}
     </button>
   );

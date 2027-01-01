@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { dez } from '../../utils/zahlen';
 import Icon from '../icons/Icon';
 import { chronoAsc } from '../../utils/matchChronology';
 import { aggregatePlayers } from '../../utils/playerIdentity';
@@ -88,7 +89,7 @@ function Record({ icon, iconClass, label, value, sub }) {
         {label}
       </div>
       <div className="text-title3 font-bold text-text-primary leading-tight">{value}</div>
-      {sub && <div className="text-[11px] text-text-tertiary mt-0.5">{sub}</div>}
+      {sub && <div className="text-[0.6875rem] text-text-tertiary mt-0.5">{sub}</div>}
     </div>
   );
 }
@@ -159,7 +160,7 @@ export default function RecordsView({ matches, players, aekName, realName }) {
         )}
         {r.richestSeason && (
           <Record icon="chart" iconClass="text-system-green" label="Torreichste Saison"
-            value={`Saison ${r.richestSeason.number}`} sub={`${r.richestSeason.avg.toFixed(1)} Tore/Spiel · ${r.richestSeason.version}`} />
+            value={`Saison ${r.richestSeason.number}`} sub={`${dez(r.richestSeason.avg, 1)} Tore/Spiel · ${r.richestSeason.version}`} />
         )}
         {r.tightestSeason && (
           <Record icon="chart" iconClass="text-system-blue" label="Ausgeglichenste Saison"
@@ -171,10 +172,10 @@ export default function RecordsView({ matches, players, aekName, realName }) {
         <div className="modern-card p-4">
           <div className="text-footnote font-medium text-text-muted mb-2">Saison-Vergleich</div>
           <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-3 gap-y-1.5 text-sm">
-            <span className="text-[10px] uppercase tracking-wide text-text-tertiary">Saison</span>
-            <span className="text-[10px] uppercase tracking-wide text-text-tertiary text-right">Spiele</span>
-            <span className="text-[10px] uppercase tracking-wide text-text-tertiary text-right">Tore</span>
-            <span className="text-[10px] uppercase tracking-wide text-text-tertiary text-right">Ø</span>
+            <span className="text-[0.625rem] uppercase tracking-wide text-text-tertiary">Saison</span>
+            <span className="text-[0.625rem] uppercase tracking-wide text-text-tertiary text-right">Spiele</span>
+            <span className="text-[0.625rem] uppercase tracking-wide text-text-tertiary text-right">Tore</span>
+            <span className="text-[0.625rem] uppercase tracking-wide text-text-tertiary text-right">Ø</span>
             {r.seasons.map((s) => (
               <FragmentRow key={s.version} s={s} />
             ))}
@@ -191,7 +192,7 @@ function FragmentRow({ s }) {
       <span className="font-medium text-text-primary">Saison {s.number} · {s.version}</span>
       <span className="text-right tabular-nums text-text-secondary">{s.games}</span>
       <span className="text-right tabular-nums text-text-secondary">{s.total}</span>
-      <span className="text-right tabular-nums font-semibold">{s.avg.toFixed(1)}</span>
+      <span className="text-right tabular-nums font-semibold">{dez(s.avg, 1)}</span>
     </>
   );
 }

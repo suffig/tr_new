@@ -74,18 +74,18 @@ export default function HistorieView() {
             <div className="flex items-end justify-center gap-4 mb-3">
               <div className="text-center">
                 <TeamLogo team="aek" size="sm" />
-                <div className="stat-display text-[30px] num-tabular text-system-blue leading-none mt-1">
+                <div className="stat-display text-[1.875rem] num-tabular text-system-blue leading-none mt-1">
                   {stand.aekSiege}
                 </div>
                 <div className="text-caption2 text-text-tertiary">Siege</div>
               </div>
               <div className="text-center pb-1">
-                <div className="stat-display text-[17px] num-tabular text-text-tertiary">{stand.remis}</div>
+                <div className="stat-display text-[1.0625rem] num-tabular text-text-tertiary">{stand.remis}</div>
                 <div className="text-caption2 text-text-tertiary">Remis</div>
               </div>
               <div className="text-center">
                 <TeamLogo team="real" size="sm" />
-                <div className="stat-display text-[30px] num-tabular text-system-red leading-none mt-1">
+                <div className="stat-display text-[1.875rem] num-tabular text-system-red leading-none mt-1">
                   {stand.realSiege}
                 </div>
                 <div className="text-caption2 text-text-tertiary">Siege</div>
@@ -243,7 +243,7 @@ export default function HistorieView() {
                     <div className="grid grid-cols-3 gap-2">
                       {[['Spieler', b.spieler], ['Tore', b.tore], ['Sperren', b.sperren]].map(([label, wert]) => (
                         <div key={label} className="panel-gray rounded-xl p-2.5 text-center">
-                          <div className="stat-display text-[17px] num-tabular text-text-primary">{wert}</div>
+                          <div className="stat-display text-[1.0625rem] num-tabular text-text-primary">{wert}</div>
                           <div className="text-caption2 text-text-tertiary">{label}</div>
                         </div>
                       ))}

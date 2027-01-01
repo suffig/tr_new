@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useSupabaseQuery } from '../../hooks/useSupabase';
 import { supabaseDb } from '../../utils/supabase';
 import toast from 'react-hot-toast';
+import { loescheSperre } from '../../utils/papierkorb';
+import { meldeEingetragen } from '../rueckgaengig';
 import { BAN_TYPES } from '../../constants/banTypes';
 
 import Dialog, { Feld, Speichern, TeamWahl } from './Dialog';
@@ -87,7 +89,10 @@ export default function SperreFormular({ onClose }) {
       
       // Show success message
       window.dispatchEvent(new CustomEvent('fusta-refresh'));
-      toast.success(`Sperre für "${selectedPlayer.name}" erfolgreich hinzugefügt!`);
+      meldeEingetragen(`Sperre für ${selectedPlayer.name} eingetragen`, async () => {
+        await loescheSperre(result.data, selectedPlayer.name);
+        window.dispatchEvent(new CustomEvent('fusta-refresh'));
+      });
     } catch (error) {
       console.error('Ban submission error:', error);
       toast.error(error.message || 'Fehler beim Hinzufügen der Sperre');

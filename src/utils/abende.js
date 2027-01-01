@@ -17,6 +17,7 @@ import { getCurrentFifaVersion } from './fifaVersionManager';
 import { fuehreZusammen } from './abendAbgleich';
 import { beendeRuhende, nurOffene, uebernimmAbschluesse } from './abendAbschluss';
 import { loadPulls } from './teamCollection';
+import { glasFuer } from './glas';
 
 const SPEICHER = 'fusta_abend_ereignisse_v1';
 
@@ -115,16 +116,32 @@ function zeileZuLokal(z) {
 
 // Direkt am Client und nicht ueber supabaseDb.select(): das filtert auf die
 // angesehene Saison, der Abgleich braucht alle.
-async function alleZeilen(tabelle) {
+async function alleZeilen(tabelle, filter = {}) {
   const SEITE = 1000;
   const raus = [];
   for (let von = 0; ; von += SEITE) {
-    const { data, error } = await supabase.from(tabelle).select('*')
-      .order('id', { ascending: true }).range(von, von + SEITE - 1);
+    let q = supabase.from(tabelle).select('*');
+    for (const [spalte, wert] of Object.entries(filter)) q = Array.isArray(wert) ? q.in(spalte, wert) : q.eq(spalte, wert);
+    const { data, error } = await q.order('id', { ascending: true }).range(von, von + SEITE - 1);
     if (error) throw error;
     raus.push(...data);
     if (data.length < SEITE) return raus;
   }
+}
+
+/**
+ * Alle Ereignisse einer oder mehrerer Arten, ueber alle Saisons. Das Protokoll auf dem Geraet
+ * haelt nur die laufende; ohne Netz gibt es deshalb nur die.
+ * @returns {Promise<{liste: Array, vollstaendig: boolean}>}
+ */
+export async function ladeAlle(art) {
+  const lokal = ladeLokal().filter((e) => [art].flat().includes(e.art));
+  if (usingFallback) return { liste: lokal, vollstaendig: false };
+  try {
+    const zeilen = (await alleZeilen('abend_ereignisse', { art })).map(zeileZuLokal);
+    const saison = getCurrentFifaVersion();
+    return { liste: [...zeilen.filter((z) => z.fifa_version !== saison), ...lokal], vollstaendig: true };
+  } catch { return { liste: lokal, vollstaendig: false }; }
 }
 
 /* --------------------------------------------------------------------------
@@ -134,6 +151,13 @@ async function alleZeilen(tabelle) {
 /** ids, deren Upload gerade laeuft, und dbIds, die hier geloescht wurden. */
 const unterwegs = new Set();
 const geloescht = new Set();
+/** Aus tmp-id wird beim naechsten Abgleich eine db-id. Wer noch die alte hat, findet so den Eintrag. */
+const nachfolger = new Map();
+
+const finde = (liste, ereignis) => {
+  const dbId = ereignis.dbId ?? nachfolger.get(ereignis.id);
+  return liste.find((e) => e.id === ereignis.id || (dbId != null && e.dbId === dbId));
+};
 
 async function loescheZeile(dbId) {
   geloescht.add(dbId);
@@ -187,10 +211,15 @@ async function ladeHoch(e) {
     markSelfInsert('abend_ereignisse', zeile.id);
     if (e.art === 'stern' && e.info?.duell) sendePush('duell-entschieden', e);
 
+    nachfolger.set(e.id, zeile.id);
+
     const liste = ladeLokal();
-    if (liste.some((x) => x.id === e.id)) {
+    const hier = liste.find((x) => x.id === e.id);
+    if (hier) {
       const fertig = { dbId: zeile.id, fifa_version: version, hoch: Date.now() };
       speichereLokal(liste.map((x) => (x.id === e.id ? { ...x, ...fertig } : x)));
+      // Waehrend des Hochladens auf eine andere Uhrzeit gesetzt.
+      if (hier.ts !== e.ts) await schreibeZeit({ ...hier, ...fertig });
     } else {
       // Waehrend des Hochladens zurueckgenommen — dann auch oben weg.
       await loescheZeile(zeile.id);
@@ -211,19 +240,30 @@ async function ladeHoch(e) {
  * @param {number} e.menge  Stueckzahl bzw. Gutschrift
  * @param {object} [e.info] Zusatzangaben (z. B. Duell-Details)
  * @param {string} [e.datum] Abend-Datum, Standard heute
+ * @param {string} [e.ts] Uhrzeit, Standard jetzt
  */
-export async function erfasse({ person, art, menge = 1, info = null, datum = null }) {
+export async function erfasse(e) {
+  return erfasseSofort(e).fertig;
+}
+
+/** Wie erfasse(), gibt aber sofort das Ereignis zurueck, fuer „Rueckgaengig". */
+export function erfasseSofort({ person, art, menge = 1, info = null, datum = null, ts = null }) {
   if (!ARTEN.includes(art)) throw new Error(`Unbekannte Art: ${art}`);
 
+  const glas = glasFuer(art);
   const lokal = {
     id: `tmp_${Date.now()}_${Math.random().toString(36).slice(2)}`,
-    person, art, menge: Number(menge) || 0, info,
-    datum: datum || logischesDatum(),
-    ts: new Date().toISOString(),
+    person, art, menge: Number(menge) || 0,
+    info: glas ? { ...glas, ...info } : info,
+    datum: datum || logischesDatum(ts || undefined),
+    ts: ts || new Date().toISOString(),
     fifa_version: getCurrentFifaVersion(),
   };
   speichereLokal([...ladeLokal(), lokal]);
+  return { ereignis: lokal, fertig: reicheHoch(lokal) };
+}
 
+async function reicheHoch(lokal) {
   if (usingFallback) return { ok: true, offline: true };
   try {
     await ladeHoch(lokal);
@@ -239,8 +279,8 @@ export async function entferne(ereignis) {
   // Frisch nachsehen: die Oberflaeche kann es aus der Zeit vor dem Hochladen
   // kennen, dann fehlt ihr die dbId und die Zeile bliebe oben stehen.
   const liste = ladeLokal();
-  const aktuell = liste.find((e) => e.id === ereignis.id) || ereignis;
-  speichereLokal(liste.filter((e) => e.id !== ereignis.id));
+  const aktuell = finde(liste, ereignis) || ereignis;
+  speichereLokal(liste.filter((e) => e.id !== aktuell.id));
 
   if (usingFallback || !aktuell.dbId) return { ok: true };
   try {
@@ -252,7 +292,54 @@ export async function entferne(ereignis) {
   }
 }
 
+/** Eine geaenderte Uhrzeit hochladen und den Vermerk loeschen. Wirft bei Fehlern. */
+async function schreibeZeit(e) {
+  const { error } = await supabase.from('abend_ereignisse').update({ created_at: e.ts }).eq('id', e.dbId);
+  if (error) throw error;
+  speichereLokal(ladeLokal().map((x) => {
+    if (x.dbId !== e.dbId || x.ts !== e.ts) return x;
+    const { zeitOffen, ...rest } = x; // eslint-disable-line no-unused-vars
+    return { ...rest, geaendert: Date.now() };
+  }));
+}
+
+/** Uhrzeit eines Eintrags aendern. Er bleibt an seinem Abend. */
+export async function aendereZeit(ereignis, ts) {
+  const liste = ladeLokal();
+  const aktuell = finde(liste, ereignis);
+  if (!aktuell) return { ok: false, error: new Error('Der Eintrag ist nicht mehr da.') };
+  const neu = { ...aktuell, ts: new Date(ts).toISOString(), zeitOffen: true };
+  speichereLokal(liste.map((e) => (e.id === aktuell.id ? neu : e)));
+  // Ohne dbId nimmt das Hochladen die neue Zeit mit.
+  if (usingFallback || !neu.dbId) return { ok: true };
+  try {
+    await schreibeZeit(neu);
+    return { ok: true };
+  } catch (error) {
+    melde('Uhrzeit', error);
+    return { ok: false, error };
+  }
+}
+
+/** Uhrzeit „23:40" an einem Abend. Vor sechs Uhr ist der naechste Morgen gemeint. */
+export function uhrzeitAmAbend(datum, hhmm) {
+  const d = new Date(`${datum}T${hhmm}:00`);
+  if (d.getHours() < TAGESWECHSEL_STUNDE) d.setDate(d.getDate() + 1);
+  return d;
+}
+
 let laeuft = null;
+let wecker = null;
+
+/** Das andere Handy hat etwas geaendert: gleich nachsehen, aber nicht je Zeile einmal. */
+export function synchronisiereBald() {
+  clearTimeout(wecker);
+  wecker = setTimeout(async () => {
+    // Ein laufender Abgleich hat womoeglich schon vor der Aenderung gelesen.
+    await laeuft;
+    synchronisiere();
+  }, 400);
+}
 
 /**
  * Geraet und Datenbank auf denselben Stand bringen: fehlende Ereignisse
@@ -295,6 +382,11 @@ async function abgleich() {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return { ok: false, offline: true };
 
+    // Geaenderte Uhrzeiten zuerst, sonst liest man gleich die alten.
+    for (const e of ladeLokal().filter((x) => x.dbId && x.zeitOffen)) {
+      await schreibeZeit(e).catch((fehler) => console.warn('[Abend] Uhrzeit bleibt vorgemerkt:', fehler?.message || fehler));
+    }
+
     const start = Date.now();
     const saison = getCurrentFifaVersion();
     const [abende, zeilen] = await Promise.all([alleZeilen('abende'), alleZeilen('abend_ereignisse')]);
@@ -333,7 +425,8 @@ const summe = (liste, art, person) => liste
 
 /** Stand eines Abends (oder aller Ereignisse, wenn datum fehlt). */
 export function standFuer(ereignisse, datum = null) {
-  const l = datum ? ereignisse.filter((e) => e.datum === datum) : ereignisse;
+  // Der Strich unter einem Blackjack-Abend ist kein Eintrag, den man zaehlt.
+  const l = ereignisse.filter((e) => (!datum || e.datum === datum) && !e.info?.abrechnung);
   const je = (art) => ({
     alexander: summe(l, art, 'alexander'),
     philip: summe(l, art, 'philip'),

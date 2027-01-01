@@ -43,7 +43,7 @@ export default function SterneVerlauf({ history, namen }) {
           <Icon name="trendingUp" size={17} strokeWidth={2.2} className="text-system-yellow" />
           Sterne-Verlauf
         </h4>
-        <span className="text-[11px] text-text-tertiary whitespace-nowrap">
+        <span className="text-[0.6875rem] text-text-tertiary whitespace-nowrap">
           {reihe.length} Einträge
         </span>
       </div>
@@ -59,7 +59,7 @@ export default function SterneVerlauf({ history, namen }) {
         <circle cx={x(reihe.length - 1)} cy={y(letzte.philip)} r="3" fill="var(--system-red)" />
       </svg>
 
-      <div className="flex items-center justify-between text-[11px] text-text-tertiary mt-1">
+      <div className="flex items-center justify-between text-[0.6875rem] text-text-tertiary mt-1">
         <span>{fmtDatum(reihe[0].timestamp)}</span>
         <span>{fmtDatum(letzte.timestamp)}</span>
       </div>
@@ -85,16 +85,16 @@ export default function SterneVerlauf({ history, namen }) {
           <div className="stat-display text-base text-text-primary">
             {summeGesamt > 0 ? `${Math.round((summeDuell / summeGesamt) * 100)}%` : '—'}
           </div>
-          <div className="text-[11px] text-text-tertiary">aus Spielduellen</div>
+          <div className="text-[0.6875rem] text-text-tertiary">aus Spielduellen</div>
         </div>
         <div className="bg-bg-tertiary rounded-xl p-3 text-center">
           <div className="stat-display text-base text-text-primary">
             {groesste ? `+${fmtZahl(groesste.gained)}` : '—'}
           </div>
-          <div className="text-[11px] text-text-tertiary">größte Gutschrift</div>
+          <div className="text-[0.6875rem] text-text-tertiary">größte Gutschrift</div>
         </div>
       </div>
-      <p className="mt-2 text-[11px] text-text-tertiary">
+      <p className="mt-2 text-[0.6875rem] text-text-tertiary">
         {ausDuell} von {reihe.length} Einträgen stammen aus einem Spielduell, der Rest wurde von Hand eingetragen.
       </p>
     </div>

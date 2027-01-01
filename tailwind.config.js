@@ -164,7 +164,7 @@ export default {
         'success-flash': 'successFlash 0.6s ease-out',
         'error-shake': 'errorShake 0.5s ease-out',
         'shimmer': 'shimmer 2s infinite',
-        'mobile-slide-in': 'mobileSlideIn 0.5s cubic-bezier(0.23, 1, 0.32, 1) forwards',
+        'mobile-slide-in': 'sanft-auf 0.2s cubic-bezier(0.2, 0, 0, 1) backwards',
         'spin': 'spin 1s linear infinite',
         'ripple': 'ripple 0.3s ease-out',
       },
@@ -206,10 +206,6 @@ export default {
         shimmer: {
           '0%': { transform: 'translateX(-100%)' },
           '100%': { transform: 'translateX(100%)' },
-        },
-        mobileSlideIn: {
-          '0%': { opacity: '0', transform: 'translateY(20px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' },
         },
         spin: {
           '0%': { transform: 'rotate(0deg)' },

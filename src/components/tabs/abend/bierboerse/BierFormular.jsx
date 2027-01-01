@@ -10,6 +10,7 @@ import { alsText, zahl } from '../../../../utils/zahlen';
 import Icon from '../../../icons/Icon';
 import TeamLogo from '../../../TeamLogo';
 import ZahlFeld from '../../../ZahlFeld';
+import { meldeEingetragen } from '../../../rueckgaengig';
 import { AuswahlMitNeu, Modal } from './Bausteine';
 import { BewertungsBlock } from './Bewertung';
 import { euro } from './formate';
@@ -227,11 +228,18 @@ export function BierFormular({ boerse, verkostung, katalog, verkostungen, einste
         wieder_aek: wiederAek,
         wieder_real: wiederReal,
       };
-      const { error } = verkostung
+      const { data, error } = verkostung
         ? await supabaseDb.update('bier_verkostungen', daten, verkostung.id)
         : await supabaseDb.insert('bier_verkostungen', daten);
       if (error) throw error;
-      toast.success(verkostung ? 'Geändert.' : 'Eingetragen.');
+      if (verkostung) toast.success('Geändert.');
+      else {
+        meldeEingetragen(`${bier.name || name.trim()} eingetragen`, async () => {
+          const weg = await supabaseDb.delete('bier_verkostungen', data.id);
+          if (weg.error) throw weg.error;
+          window.dispatchEvent(new CustomEvent('fusta-refresh'));
+        });
+      }
       onFertig();
     } catch (err) {
       // Der eindeutige Schluessel (boerse_id, bier_id) schlaegt zu, wenn das

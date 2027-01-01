@@ -45,9 +45,9 @@ export default function Vergleich({ headToHead, getCurrentStreak, recentForm }) 
         <div className="flex items-center justify-between gap-3">
           <TeamLogo team="aek" size="lg" />
           <div className="text-center flex-shrink-0">
-            <div className="stat-display text-[38px] flex items-baseline justify-center gap-2">
+            <div className="stat-display text-[2.375rem] flex items-baseline justify-center gap-2">
               <CountUp value={h2h.aekWins} className="text-system-blue" />
-              <span className="text-[22px] font-semibold text-text-quaternary">:</span>
+              <span className="text-[1.375rem] font-semibold text-text-quaternary">:</span>
               <CountUp value={h2h.realWins} className="text-system-red" />
             </div>
             <div className="text-caption2 text-text-tertiary mt-1.5">Siege</div>
@@ -81,11 +81,11 @@ export default function Vergleich({ headToHead, getCurrentStreak, recentForm }) 
         {/* Recent form */}
         <div className="mt-4 grid grid-cols-2 gap-3">
           <div className="bg-bg-tertiary rounded-xl p-3">
-            <div className="text-[11px] text-text-tertiary mb-1.5">Form {getTeamDisplay('AEK')}</div>
+            <div className="text-[0.6875rem] text-text-tertiary mb-1.5">Form {getTeamDisplay('AEK')}</div>
             <Formkette form={recentForm.aek} />
           </div>
           <div className="bg-bg-tertiary rounded-xl p-3">
-            <div className="text-[11px] text-text-tertiary mb-1.5">Form {getTeamDisplay('Real')}</div>
+            <div className="text-[0.6875rem] text-text-tertiary mb-1.5">Form {getTeamDisplay('Real')}</div>
             <Formkette form={recentForm.real} />
           </div>
         </div>

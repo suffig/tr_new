@@ -46,7 +46,7 @@ export function BierDetail({ bier, verkostungen, boersen, katalog, onSchliessen 
             {[bier.brauerei, bier.art, bier.alkohol ? prozent(bier.alkohol) : null,
               bier.land].filter(Boolean).join(' · ') || 'Keine weiteren Angaben'}
           </div>
-          <div className="stat-display text-[34px] num-tabular text-text-primary mt-2 leading-none">
+          <div className="stat-display text-[2.125rem] num-tabular text-text-primary mt-2 leading-none">
             {note(v.schnitt)}
           </div>
           <div className="mt-1.5"><Kruege note={v.schnitt} groesse={20} /></div>
@@ -62,7 +62,7 @@ export function BierDetail({ bier, verkostungen, boersen, katalog, onSchliessen 
             ['Ø Preis', v.preisSchnitt == null ? '—' : euro(v.preisSchnitt)],
           ].map(([label, wert]) => (
             <div key={label} className="panel-gray rounded-xl p-2.5 text-center">
-              <div className="stat-display text-[15px] num-tabular text-text-primary truncate">{wert}</div>
+              <div className="stat-display text-[0.9375rem] num-tabular text-text-primary truncate">{wert}</div>
               <div className="text-caption2 text-text-tertiary">{label}</div>
             </div>
           ))}
@@ -79,7 +79,7 @@ export function BierDetail({ bier, verkostungen, boersen, katalog, onSchliessen 
                   <span className={`text-footnote font-semibold truncate ${p.farbe}`}>{p.name}</span>
                 </div>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="stat-display text-[17px] num-tabular text-text-primary">
+                  <span className="stat-display text-[1.0625rem] num-tabular text-text-primary">
                     {note(s.schnitt)}
                   </span>
                   <span className="text-caption2 text-text-tertiary">

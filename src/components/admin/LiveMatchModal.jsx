@@ -115,7 +115,7 @@ export default function LiveMatchModal({ players, onClose, onFinish }) {
       <div className={`text-footnote font-semibold ${team === 'AEK' ? 'text-system-blue' : 'text-system-red'}`}>
         {getTeamShort(team)}
       </div>
-      <div className="text-[44px] leading-none font-black tabular-nums text-text-primary">{score}</div>
+      <div className="text-[2.75rem] leading-none font-black tabular-nums text-text-primary">{score}</div>
       <button
         onClick={() => setPicker(picker === team ? null : team)}
         className={`w-full py-2.5 rounded-xl font-semibold text-white ${team === 'AEK' ? 'bg-system-blue' : 'bg-system-red'} active:scale-95 transition-transform`}
@@ -160,7 +160,7 @@ export default function LiveMatchModal({ players, onClose, onFinish }) {
 
           {picker && (
             <div className="modern-card p-3">
-              <div className="text-[11px] font-semibold text-text-muted mb-2">Torschütze ({getTeamShort(picker)})</div>
+              <div className="text-[0.6875rem] font-semibold text-text-muted mb-2">Torschütze ({getTeamShort(picker)})</div>
               <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto">
                 {teamPlayers(picker).map((p) => (
                   <button key={p.id} onClick={() => addGoal(picker, p.name)}
@@ -191,7 +191,7 @@ export default function LiveMatchModal({ players, onClose, onFinish }) {
             Beenden &amp; übernehmen
           </button>
           {scoreA === scoreB && (
-            <p className="text-[11px] text-text-tertiary text-center -mt-2">Kein Remis möglich — ein Team muss führen.</p>
+            <p className="text-[0.6875rem] text-text-tertiary text-center -mt-2">Kein Remis möglich — ein Team muss führen.</p>
           )}
         </div>
       </div>

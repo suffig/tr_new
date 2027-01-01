@@ -166,12 +166,12 @@ export default function SaisonWechsler({ className = '' }) {
                       </span>
                       <span className="text-caption2 text-text-tertiary">Saison {s.nr}</span>
                       {s.laeuft && (
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-system-green/15 text-system-green">
+                        <span className="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded-full bg-system-green/15 text-system-green">
                           läuft
                         </span>
                       )}
                       {s.legacy && (
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-system-yellow/15 text-system-yellow">
+                        <span className="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded-full bg-system-yellow/15 text-system-yellow">
                           Archiv
                         </span>
                       )}

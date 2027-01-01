@@ -50,14 +50,13 @@ vi.mock('../src/utils/supabase', () => {
     },
   };
 });
-vi.mock('../src/utils/alcoholCalculatorPersistence', () => ({ addShotsFromNewMatch: () => {} }));
 vi.mock('../src/utils/fifaVersionManager', () => ({ getCurrentFifaVersion: () => 'FC27' }));
 vi.mock('../src/constants/teams', () => ({ getTeamDisplay: (t) => t }));
 vi.stubGlobal('window', { dispatchEvent() {} });
 
 const { MatchBusinessLogic } = await import('../src/utils/matchBusinessLogic');
 const { deleteMatch } = await import('../src/services/matchService');
-const { buche, loescheBuchung } = await import('../src/services/buchung');
+const { buche, bucheSchuld, loescheBuchung } = await import('../src/services/buchung');
 const { loescheSpieler, stelleWiederHer } = await import('../src/utils/papierkorb');
 
 const TABELLEN = ['finances', 'players', 'bans', 'matches', 'transactions', 'spieler_des_spiels'];
@@ -105,6 +104,45 @@ describe.skipIf(!ORT)('gegen echtes Postgres', () => {
     await stelleWiederHer(eintrag);
     expect(await alles()).toEqual(vorher);
     await expect(stelleWiederHer(eintrag)).rejects.toThrow('nicht mehr im Papierkorb');
+  });
+
+  it('Rückgängig direkt nach dem Eintragen gibt auch abgesessene Sperren zurück', async () => {
+    const vorher = await alles();
+    const { matchId, sperren } = await MatchBusinessLogic.submitMatch(spiel());
+    expect(sperren).toHaveLength(1);
+    await deleteMatch(matchId, sperren);
+    const danach = await alles();
+    for (const t of ['finances', 'players', 'bans', 'matches', 'transactions']) expect(danach[t]).toEqual(vorher[t]);
+  });
+
+  it('merkt sich die Uhrzeit; Bearbeiten ändert sie nicht, auch wenn sie fehlt', async () => {
+    const { matchId } = await MatchBusinessLogic.submitMatch(spiel());
+    const zeile = async () => (await c.k.query('select id, eingetragen_am from matches')).rows[0];
+    expect(Math.abs(Date.now() - new Date((await zeile()).eingetragen_am))).toBeLessThan(60_000);
+    await c.k.query("update matches set eingetragen_am = '2026-12-31T21:00:00Z'");
+    const zweite = await MatchBusinessLogic.submitMatch(spiel({ editId: matchId, goalsb: 4 }));
+    expect(new Date((await zeile()).eingetragen_am).toISOString()).toBe('2026-12-31T21:00:00.000Z');
+    await c.k.query('update matches set eingetragen_am = null');
+    await MatchBusinessLogic.submitMatch(spiel({ editId: zweite.matchId }));
+    expect((await zeile()).eingetragen_am).toBe(null);
+  });
+
+  it('ein ohne Netz eingetragenes Spiel behält seine Uhrzeit', async () => {
+    await MatchBusinessLogic.submitMatch(spiel());
+    const { matchId } = await MatchBusinessLogic.submitMatch(spiel({ am: '2026-12-31T20:15:00.000Z' }));
+    const { rows } = await c.k.query('select eingetragen_am from matches where id = $1', [matchId]);
+    expect(new Date(rows[0].eingetragen_am).toISOString()).toBe('2026-12-31T20:15:00.000Z');
+  });
+
+  it('Blackjack als Rechnung: erst verrechnen, dann schulden, und wieder zurück', async () => {
+    await c.k.query("update finances set debt = 5 where team = 'AEK' and fifa_version = 'FC27'");
+    const schulden = async () => Object.fromEntries((await c.k.query("select team, debt from finances where fifa_version = 'FC27'")).rows.map((r) => [r.team, r.debt]));
+    const start = await schulden();
+    const b = await bucheSchuld({ schuldner: 'Real', betrag: 8, info: 'Blackjack', date: '2026-12-31' });
+    expect(await schulden()).toEqual({ AEK: 0, Real: start.Real + 3 });
+    expect(b.map((x) => [x.team, x.amount])).toEqual([['Real', 3], ['AEK', -5]]);
+    for (const x of b) await loescheBuchung(x);
+    expect(await schulden()).toEqual(start);
   });
 
   it('Bearbeiten ohne Änderung lässt Konten, Tore und Sperren stehen', async () => {

@@ -22,10 +22,10 @@ export default function Kopierschritt({ lade, ziel = '/sql/new', was = 'SQL', ch
     <div className="space-y-2">
       <div className="text-footnote text-text-secondary">{children}</div>
       <div className="flex gap-2">
-        <button type="button" onClick={kopieren} disabled={!text} className="btn-secondary flex-1 min-w-0 !px-2 !text-footnote whitespace-nowrap min-h-[44px] inline-flex items-center justify-center gap-2 disabled:opacity-50">
+        <button type="button" onClick={kopieren} disabled={!text} className="btn-secondary flex-1 min-w-0 !px-2 !text-footnote whitespace-nowrap min-h-[2.75rem] inline-flex items-center justify-center gap-2 disabled:opacity-50">
           <Icon name="copy" size={16} strokeWidth={2.2} className="flex-shrink-0" />{was} kopieren
         </button>
-        <a href={PROJEKT + ziel} target="_blank" rel="noreferrer" className="btn-secondary flex-1 min-w-0 !px-2 !text-footnote whitespace-nowrap min-h-[44px] inline-flex items-center justify-center">
+        <a href={PROJEKT + ziel} target="_blank" rel="noreferrer" className="btn-secondary flex-1 min-w-0 !px-2 !text-footnote whitespace-nowrap min-h-[2.75rem] inline-flex items-center justify-center">
           Supabase öffnen
         </a>
       </div>

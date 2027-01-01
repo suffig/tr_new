@@ -371,7 +371,7 @@
   /* iOS 26 Button Styles */
   .btn-ios {
     @apply relative inline-flex items-center justify-center px-6 py-3 text-base font-medium rounded-xl transition-all duration-200 touch-manipulation;
-    min-height: 44px;
+    min-height: 2.75rem;
     background: var(--gradient-glass);
     backdrop-filter: var(--blur-md);
     border: 1px solid var(--border-light);
@@ -436,7 +436,7 @@
   
   .list-item-ios {
     @apply px-4 py-3 border-b border-separator last:border-b-0 transition-colors duration-200;
-    min-height: 44px;
+    min-height: 2.75rem;
     background: var(--bg-secondary);
   }
   
@@ -446,8 +446,8 @@
   
   /* Enhanced Touch Targets */
   .touch-target {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
@@ -1133,14 +1133,14 @@
   .input-ios {
     font-size: max(16px, 1rem); /* Prevent zoom on iOS */
     padding: 16px;
-    min-height: 52px;
+    min-height: 3.25rem;
   }
   
   /* Enhanced mobile buttons */
   .btn-primary-ios,
   .btn-secondary-ios,
   .btn-destructive-ios {
-    min-height: 52px;
+    min-height: 3.25rem;
     padding: 16px 24px;
     font-size: 1rem;
     border-radius: 14px;
@@ -1160,8 +1160,8 @@
   
   /* Enhanced mobile navigation */
   .nav-ios-item {
-    min-width: 60px;
-    min-height: 60px;
+    min-width: 3.75rem;
+    min-height: 3.75rem;
     padding: 12px;
   }
   
@@ -1213,14 +1213,14 @@
   .btn-primary-ios,
   .btn-secondary-ios,
   .btn-destructive-ios {
-    min-height: 48px;
+    min-height: 3rem;
     padding: 14px 20px;
     font-size: 0.9375rem;
   }
   
   .nav-ios-item {
-    min-width: 50px;
-    min-height: 50px;
+    min-width: 3.125rem;
+    min-height: 3.125rem;
     padding: 10px;
   }
   
@@ -1291,7 +1291,7 @@
 }
 
 .push-notification {
-  animation: pushNotificationSlide 0.4s cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: sanft-auf 0.2s cubic-bezier(0.2, 0, 0, 1) backwards;
 }
 
 .push-notification-exit {
@@ -1371,17 +1371,6 @@
   100% {
     opacity: 1;
     transform: scale(1) rotate(0deg);
-  }
-}
-
-@keyframes pushNotificationSlide {
-  0% {
-    opacity: 0;
-    transform: translateY(-100%) scale(0.95);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 

@@ -74,7 +74,7 @@ export default function SaisonZeitstrahl({ matches, aekName, realName, onMatchWa
       </div>
 
       {/* Feste Höhe, damit die Zeile beim Streichen nicht springt. */}
-      <div className="h-[34px] mb-1.5">
+      <div className="h-[2.125rem] mb-1.5">
         {gewaehlt ? (
           <div className="flex items-baseline gap-2 min-w-0">
             <span className={`text-title3 font-bold num-tabular leading-none flex-shrink-0 ${

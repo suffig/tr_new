@@ -119,7 +119,7 @@ export function SpielduellModal({ catalog, entwurf, onClose, onConfirm, onEntwur
                 {t && (
                   <button type="button" onClick={() => setSterneFuer(sterneFuer === p.id ? null : p.id)}
                     aria-expanded={sterneFuer === p.id} aria-label={`${t.name}: Sterne ändern`}
-                    className="mt-1 w-full min-h-[40px] flex items-center justify-end gap-2">
+                    className="mt-1 w-full min-h-[2.5rem] flex items-center justify-end gap-2">
                     <Sterne rating={t.rating} national={t.national} size={15} />
                     <span className="text-caption1 font-semibold text-system-blue">{t.rating == null ? 'Sterne vergeben' : 'Ändern'}</span>
                   </button>

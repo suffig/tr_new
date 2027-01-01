@@ -62,8 +62,12 @@ export async function nimmSpielZurueck(s, match) {
   s.loesche('matches', match.id);
 }
 
-/** @returns {Promise<number|undefined>} id im Papierkorb, falls es einen gibt */
-export async function deleteMatch(id) {
+/**
+ * @param {number[]} [sperren] Sperren, die dieses Spiel abgesessen haben. Nur das
+ *   Zurücknehmen direkt nach dem Eintragen kennt sie noch.
+ * @returns {Promise<number|undefined>} id im Papierkorb, falls es einen gibt
+ */
+export async function deleteMatch(id, sperren = []) {
   const nr = Number(id);
   if (!Number.isInteger(nr) || nr <= 0) throw new Error(`Ungültige Spiel-ID: ${id}`);
 
@@ -71,6 +75,10 @@ export async function deleteMatch(id) {
     const [match] = await s.lies('matches', { id: nr });
     if (!match) throw new Error('Das Spiel gibt es nicht mehr. Vielleicht wurde es schon gelöscht.');
     await nimmSpielZurueck(s, match);
+    for (const sperre of sperren) {
+      const [b] = await s.lies('bans', { id: sperre });
+      if (b?.matchesserved > 0) s.aendere('bans', b.id, { matchesserved: b.matchesserved - 1 });
+    }
     const v = match.fifa_version || 'FC25';
     return lege(s, {
       art: 'Spiel', saison: v,

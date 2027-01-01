@@ -401,8 +401,9 @@ export default function Icon({ name, size = 24, strokeWidth = 1.8, className = '
 
   return (
     <svg
-      width={size}
-      height={size}
+      // rem, damit Symbole in der großen Ansicht mitwachsen.
+      width={`${size / 16}rem`}
+      height={`${size / 16}rem`}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

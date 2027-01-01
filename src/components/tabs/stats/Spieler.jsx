@@ -137,7 +137,7 @@ export default function Spieler({ stats, playerStats, bans, alleSpielerZeigen, f
                 ['Wert (Mio €)', dez(player.value, 1)],
               ].map(([label, wert]) => (
                 <div key={label} className="min-w-0">
-                  <div className="stat-display text-[15px] text-text-primary truncate">{wert}</div>
+                  <div className="stat-display text-[0.9375rem] text-text-primary truncate">{wert}</div>
                   <div className="text-caption2 text-text-tertiary truncate">{label}</div>
                 </div>
               ))}

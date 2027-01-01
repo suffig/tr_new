@@ -334,7 +334,7 @@ export default function MatchesTab({ onNavigate }) {
                 <Icon name="filter" size={16} strokeWidth={2.2} />
                 Filter
                 {activeChips.length > 0 && (
-                  <span className="ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-system-green text-white text-[11px] font-bold flex items-center justify-center">{activeChips.length}</span>
+                  <span className="ml-0.5 min-w-[1.125rem] h-[1.125rem] px-1 rounded-full bg-system-green text-white text-[0.6875rem] font-bold flex items-center justify-center">{activeChips.length}</span>
                 )}
                 <span className={`transition-transform duration-200 ${filterExpanded ? 'rotate-90' : ''}`}>
                   <Icon name="chevronRight" size={16} strokeWidth={2.2} />
@@ -519,9 +519,9 @@ export default function MatchesTab({ onNavigate }) {
 
                           {/* Score — the anchor of the page: broadcast-style figures */}
                           <div className="flex-1 flex flex-col items-center">
-                            <div className="stat-display text-[32px] flex items-baseline justify-center gap-1.5">
+                            <div className="stat-display text-[2rem] flex items-baseline justify-center gap-1.5">
                               <span className={winner === 'aek' ? 'text-system-blue' : winner === 'draw' ? 'text-text-secondary' : 'text-text-tertiary'}>{aekGoals}</span>
-                              <span className="text-[19px] font-semibold text-text-quaternary">:</span>
+                              <span className="text-[1.1875rem] font-semibold text-text-quaternary">:</span>
                               <span className={winner === 'real' ? 'text-system-red' : winner === 'draw' ? 'text-text-secondary' : 'text-text-tertiary'}>{realGoals}</span>
                             </div>
                             {match.status && match.status !== 'finished' && (
@@ -628,7 +628,7 @@ export default function MatchesTab({ onNavigate }) {
                                     <span className="font-semibold"><span className="text-system-yellow-dark">{match.yellowb || 0}</span> / <span className="text-system-red">{match.redb || 0}</span></span>
                                   </div>
                                 </div>
-                                <div className="text-[11px] text-text-tertiary mt-1.5 flex items-center justify-center gap-3">
+                                <div className="text-[0.6875rem] text-text-tertiary mt-1.5 flex items-center justify-center gap-3">
                                   <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-system-yellow-dark" />gelb</span>
                                   <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-system-red" />rot</span>
                                 </div>
@@ -649,7 +649,7 @@ export default function MatchesTab({ onNavigate }) {
                                     <div className="flex items-center gap-1.5 text-xs text-text-secondary mb-0.5">
                                       <TeamLogo team={side.team} size="xs" /> {side.short}
                                     </div>
-                                    <div className={`stat-display text-[15px] ${side.prize > 0 ? 'text-system-green' : side.prize < 0 ? 'text-system-red' : 'text-text-secondary'}`}>
+                                    <div className={`stat-display text-[0.9375rem] ${side.prize > 0 ? 'text-system-green' : side.prize < 0 ? 'text-system-red' : 'text-text-secondary'}`}>
                                       {side.prize > 0 ? '+' : ''}{side.prize.toLocaleString('de-DE')} €
                                     </div>
                                   </div>

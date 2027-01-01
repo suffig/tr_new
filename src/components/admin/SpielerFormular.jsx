@@ -2,6 +2,8 @@ import { useState } from 'react';
 import ZahlFeld from '../ZahlFeld';
 import { zahl } from '../../utils/zahlen';
 import { supabaseDb } from '../../utils/supabase';
+import { loescheSpieler } from '../../utils/papierkorb';
+import { meldeEingetragen } from '../rueckgaengig';
 import { POSITIONS } from '../../utils/errorHandling';
 import toast from 'react-hot-toast';
 
@@ -81,7 +83,10 @@ export default function SpielerFormular({ onClose }) {
       onClose();
       
       // Show success message + refresh other views (Kader, Stats, Duell)
-      toast.success(`Spieler "${formData.name}" erfolgreich hinzugefügt!`);
+      meldeEingetragen(`${result.data?.name || formData.name} hinzugefügt`, async () => {
+        await loescheSpieler(result.data);
+        window.dispatchEvent(new CustomEvent('fusta-refresh'));
+      });
       window.dispatchEvent(new CustomEvent('fusta-refresh'));
     } catch (error) {
       console.error('Player submission error:', error);

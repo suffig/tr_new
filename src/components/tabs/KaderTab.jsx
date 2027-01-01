@@ -236,7 +236,7 @@ export default function KaderTab({ onNavigate, showHints = false }) { // eslint-
                 ['Tore', tore],
               ].map(([label, wert]) => (
                 <div key={label} className="panel-gray rounded-xl p-2.5 text-center">
-                  <div className="stat-display text-[15px] num-tabular text-text-primary truncate">{wert}</div>
+                  <div className="stat-display text-[0.9375rem] num-tabular text-text-primary truncate">{wert}</div>
                   <div className="text-caption2 text-text-tertiary">{label}</div>
                 </div>
               ))}

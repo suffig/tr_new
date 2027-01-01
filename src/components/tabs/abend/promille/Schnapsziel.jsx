@@ -12,7 +12,7 @@ export default function Schnapsziel({
     <div className="modern-card">
       <div className="flex items-start justify-between gap-3 mb-3">
         <div>
-          <div className="stat-display num-tabular text-[40px] leading-none text-text-primary">
+          <div className="stat-display num-tabular text-[2.5rem] leading-none text-text-primary">
             <span key={total} className="zahl-sprung">{total}</span>
             <span className="text-title3 text-text-tertiary"> / {target}</span>
           </div>
@@ -68,7 +68,7 @@ export default function Schnapsziel({
                 <span className={`text-footnote font-semibold truncate ${s.text}`}>{name}</span>
               </div>
               <div className="flex items-center justify-between my-2">
-                <span key={zahl} className={`zahl-sprung stat-display num-tabular text-[44px] leading-none ${s.text}`}>{zahl}</span>
+                <span key={zahl} className={`zahl-sprung stat-display num-tabular text-[2.75rem] leading-none ${s.text}`}>{zahl}</span>
                 <button onClick={() => undoShot(s.key)} disabled={zahl === 0}
                         aria-label={`Letzten Shot von ${name} zurücknehmen`}
                         className="btn-compact w-10 h-10 rounded-xl bg-bg-elevated text-text-secondary text-xl font-semibold

@@ -71,7 +71,7 @@ export default function BottomNavigation({ activeTab, onTabChange, user }) {
         type="button"
         onClick={() => window.dispatchEvent(new Event('schnellerfassung-oeffnen'))}
         aria-label="Schnell eintragen: Schnaps und Sperre"
-        className="nav-floating pointer-events-auto flex-shrink-0 w-[58px] flex items-center justify-center
+        className="nav-floating pointer-events-auto flex-shrink-0 w-[3.625rem] flex items-center justify-center
                    text-system-purple active:scale-95 transition-transform"
       >
         <Icon name="glass" size={23} strokeWidth={2.1} />

@@ -8,6 +8,7 @@ import { loescheSpieler, loescheSperre } from '../../../utils/papierkorb';
 import { tabelleFehlt } from '../../../utils/supabase';
 import { holeZurueck, meldeGeloescht } from '../../rueckgaengig';
 import TeamLogo from '../../TeamLogo';
+import Wischzeile, { Wischhinweis } from '../../Wischzeile';
 import LoadingSpinner from '../../LoadingSpinner';
 import toast from 'react-hot-toast';
 
@@ -354,6 +355,8 @@ export default function DatenTab({ start = 'matches', onBearbeiten }) {
       zeile: (m) => ({
         titel: ergebnis(m),
         unter: [datum(m.date), m.manofthematch && `Spieler des Spiels: ${m.manofthematch}`],
+        weg: !auswahl && (() => handleDeleteMatch(m)),
+        aendern: !auswahl && onBearbeiten && (() => onBearbeiten(m)),
         knoepfe: !auswahl && (
           <>
             {onBearbeiten && (
@@ -372,6 +375,7 @@ export default function DatenTab({ start = 'matches', onBearbeiten }) {
       zeile: (p) => ({
         team: p.team, titel: p.name,
         unter: [p.position, getTeamDisplay(p.team), p.goals > 0 && `${p.goals} ${p.goals === 1 ? 'Tor' : 'Tore'}`],
+        weg: () => handleDeletePlayer(p),
         knoepfe: loeschen(p.name, () => handleDeletePlayer(p)),
       }),
     },
@@ -383,6 +387,7 @@ export default function DatenTab({ start = 'matches', onBearbeiten }) {
           team: b.team, titel: spielerName(b),
           unter: [b.type, rest ? `noch ${rest} von ${b.totalgames} ${b.totalgames === 1 ? 'Spiel' : 'Spielen'}` : 'abgesessen',
             b.reason && b.reason !== b.type && b.reason],
+          weg: () => handleDeleteBan(b),
           knoepfe: loeschen(`Sperre von ${spielerName(b)}`, () => handleDeleteBan(b)),
         };
       },
@@ -394,6 +399,7 @@ export default function DatenTab({ start = 'matches', onBearbeiten }) {
         return {
           team: t.team, titel: <>{t.type} <span className={`num-tabular ${t.amount > 0 ? 'text-system-green' : 'text-system-red'}`}>{euro(t.amount)}</span></>,
           unter: [t.date && datum(t.date), t.info, spiel && `Spiel ${spiel.goalsa || 0}:${spiel.goalsb || 0}`],
+          weg: () => handleDeleteTransaction(t),
           knoepfe: loeschen(`${t.type} ${euro(t.amount)}`, () => handleDeleteTransaction(t)),
         };
       },
@@ -419,10 +425,10 @@ export default function DatenTab({ start = 'matches', onBearbeiten }) {
   return (
     <div className="p-4 pb-24 mobile-safe-bottom">
       {activeSection !== 'papierkorb' && (
-      <div className="grid grid-cols-4 gap-1.5 mb-3" role="group" aria-label="Was">
+      <div className="flex flex-wrap gap-1.5 mb-3" role="group" aria-label="Was">
         {sections.map((x) => (
           <button key={x.id} type="button" onClick={() => handleSectionChange(x.id)} aria-pressed={activeSection === x.id}
-                  className={`btn-compact min-w-0 min-h-[40px] px-1 rounded-full text-footnote font-semibold ${
+                  className={`btn-compact flex-auto min-h-[2.5rem] px-1.5 rounded-full text-footnote font-semibold ${
                     activeSection === x.id ? 'bg-system-blue text-white' : 'bg-bg-tertiary text-text-secondary'}`}>
             {x.label}
           </button>
@@ -436,19 +442,19 @@ export default function DatenTab({ start = 'matches', onBearbeiten }) {
                placeholder={`${aktiv} durchsuchen`} aria-label={`${aktiv} durchsuchen`} className="form-input !pl-11" />
       </div>
 
-      <div className="flex items-center justify-between min-h-[44px] mt-1 px-1 text-footnote text-text-tertiary">
+      <div className="flex items-center justify-between min-h-[2.75rem] mt-1 px-1 text-footnote text-text-tertiary">
         <span>{searchQuery ? `${liste.length} von ${alle?.length || 0}` : `${alle?.length || 0} ${alle?.length === 1 ? 'Eintrag' : 'Einträge'}`}</span>
         {waehlbar && (auswahl ? (
           <span className="flex items-center gap-4">
-            <button type="button" className="btn-compact min-h-[40px] font-semibold text-system-blue" onClick={() => handleSelectAllMatches(matches)}>
+            <button type="button" className="btn-compact min-h-[2.5rem] font-semibold text-system-blue" onClick={() => handleSelectAllMatches(matches)}>
               {selectedMatches.size === liste.length ? 'Keine' : 'Alle'}
             </button>
-            <button type="button" className="btn-compact min-h-[40px] font-semibold text-text-secondary" onClick={() => { setAuswahl(false); setSelectedMatches(new Set()); }}>
+            <button type="button" className="btn-compact min-h-[2.5rem] font-semibold text-text-secondary" onClick={() => { setAuswahl(false); setSelectedMatches(new Set()); }}>
               Abbrechen
             </button>
           </span>
         ) : (
-          <button type="button" className="btn-compact min-h-[40px] font-semibold text-system-blue" onClick={() => setAuswahl(true)}>Auswählen</button>
+          <button type="button" className="btn-compact min-h-[2.5rem] font-semibold text-system-blue" onClick={() => setAuswahl(true)}>Auswählen</button>
         ))}
       </div>
 
@@ -480,20 +486,26 @@ export default function DatenTab({ start = 'matches', onBearbeiten }) {
               </>
             );
             return (
-              <div key={e.id} className="flex items-center gap-1 pl-4 pr-2 py-2 min-h-[60px]">
+              <Wischzeile key={e.id} links={z.weg && { text: 'Löschen', icon: 'trash', tun: z.weg }}
+                          rechts={z.aendern && { text: 'Bearbeiten', icon: 'edit', tun: z.aendern }}>
+              <div className="flex items-center gap-1 pl-4 pr-2 py-2 min-h-[3.75rem]">
                 {auswahl
-                  ? <label className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer min-h-[44px]">{inhalt}</label>
+                  ? <label className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer min-h-[2.75rem]">{inhalt}</label>
                   : <div className="flex items-center gap-3 min-w-0 flex-1">{inhalt}</div>}
                 {z.knoepfe && <div className="flex items-center flex-shrink-0">{z.knoepfe}</div>}
               </div>
+              </Wischzeile>
             );
           })}
         </div>
       )}
+      {activeSection !== 'papierkorb' && !auswahl && !laedt && liste.length > 0 && (
+        <Wischhinweis>Nach links wischen löscht{activeSection === 'matches' ? ', nach rechts bearbeitet' : ''}.</Wischhinweis>
+      )}
 
       {selectedMatches.size > 0 && (
         <button type="button" onClick={handleBulkDeleteSelected} disabled={loading}
-                className="sticky bottom-4 mt-3 w-full min-h-[48px] rounded-xl bg-system-red text-white font-semibold disabled:opacity-50">
+                className="sticky bottom-4 mt-3 w-full min-h-[3rem] rounded-xl bg-system-red text-white font-semibold disabled:opacity-50">
           {selectedMatches.size} {selectedMatches.size === 1 ? 'Spiel' : 'Spiele'} löschen
         </button>
       )}

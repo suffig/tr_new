@@ -46,15 +46,15 @@ export default function Kraefteverhaeltnis({
   return (
     <div className={klein ? 'py-2' : 'py-2.5'}>
       <div className={`flex items-baseline gap-2 ${klein ? 'mb-1' : 'mb-1.5'}`}>
-        <span className={`${klein ? 'text-footnote' : 'text-callout'} font-bold num-tabular ${
+        <span className={`${klein ? 'text-footnote' : 'text-callout'} font-bold num-tabular whitespace-nowrap ${
           vorn === 'aek' ? 'text-system-blue' : 'text-text-secondary'}`}>
           {zeig(a)}
         </span>
-        <span className="flex-1 text-center text-caption2 text-text-tertiary truncate">
+        <span className="flex-1 min-w-0 text-center text-caption2 text-text-tertiary hyphens-auto">
           {label}
-          {zusatz ? <span className="block text-[10px] opacity-80">{zusatz}</span> : null}
+          {zusatz ? <span className="block text-[0.625rem] opacity-80">{zusatz}</span> : null}
         </span>
-        <span className={`${klein ? 'text-footnote' : 'text-callout'} font-bold num-tabular ${
+        <span className={`${klein ? 'text-footnote' : 'text-callout'} font-bold num-tabular whitespace-nowrap ${
           vorn === 'real' ? 'text-system-red' : 'text-text-secondary'}`}>
           {zeig(r)}
         </span>

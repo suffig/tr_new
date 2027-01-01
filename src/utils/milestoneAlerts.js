@@ -1,12 +1,15 @@
 import toast from 'react-hot-toast';
 import { heuteLokal } from './datum';
+import { getCurrentFifaVersion } from './fifaVersionManager';
 import { chronoAsc } from './matchChronology';
 
 // Record + monthly-recap alerts, derived purely from matches.
 // A snapshot of the current bests lives in localStorage; when a new match list
 // beats one of them, a celebratory toast fires. Runs once per app session.
 
-const SNAP_KEY = 'fusta_records_snapshot_v1';
+// Je Saison: geladen ist immer nur eine, und ein Wechsel zurueck in die vorige
+// sah sonst wie ein neuer Rekord aus.
+const snapKey = () => `fusta_records_snapshot_v2_${getCurrentFifaVersion()}`;
 const RECAP_KEY = 'fusta_last_recap_month';
 
 function computeSnapshot(matches) {
@@ -37,7 +40,7 @@ function runChecks(matches, names) {
 
   const snap = computeSnapshot(matches);
   let old = null;
-  try { old = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null'); } catch { /* ignore */ }
+  try { old = JSON.parse(localStorage.getItem(snapKey()) || 'null'); } catch { /* ignore */ }
 
   if (old) {
     if (snap.maxStreak > old.maxStreak && snap.maxStreak >= 3) {
@@ -47,16 +50,16 @@ function runChecks(matches, names) {
       toast(`💥 Neuer Kantersieg-Rekord: ${snap.biggestMargin} Tore Differenz!`, { duration: 6000 });
     }
     if (snap.mostGoalsGame > old.mostGoalsGame && snap.mostGoalsGame >= 6) {
-      toast(`⚽ Torreichstes Spiel aller Zeiten: ${snap.mostGoalsGame} Tore!`, { duration: 6000 });
+      toast(`⚽ Torreichstes Spiel der Saison: ${snap.mostGoalsGame} Tore!`, { duration: 6000 });
     }
     // Runde Spiel-Meilensteine (50, 100, 150, …)
     const oldHundred = Math.floor(old.totalGames / 50);
     const newHundred = Math.floor(snap.totalGames / 50);
     if (newHundred > oldHundred) {
-      toast(`🎉 Meilenstein: ${newHundred * 50}. Spiel im Duell!`, { duration: 6000 });
+      toast(`🎉 Meilenstein: ${newHundred * 50}. Spiel der Saison!`, { duration: 6000 });
     }
   }
-  try { localStorage.setItem(SNAP_KEY, JSON.stringify(snap)); } catch { /* ignore */ }
+  try { localStorage.setItem(snapKey(), JSON.stringify(snap)); } catch { /* ignore */ }
 
   // --- Monats-Recap: einmal beim ersten Öffnen im neuen Monat -------------
   try {
@@ -72,7 +75,7 @@ function runChecks(matches, names) {
           else if ((m.goalsb || 0) > (m.goalsa || 0)) r++;
         }
         const lead = a === r ? 'Unentschieden' : (a > r ? `${names.aek} vorn` : `${names.real} vorn`);
-        toast(`📅 Euer Monat: ${inPrev.length} Spiele · ${a}:${r} · ${lead}. Rückblick im Duell-Tab!`, { duration: 8000 });
+        toast(`📅 Euer Monat: ${inPrev.length} ${inPrev.length === 1 ? 'Spiel' : 'Spiele'} · ${a}:${r} · ${lead}. Rückblick im Duell-Tab!`, { duration: 8000 });
       }
     }
     localStorage.setItem(RECAP_KEY, nowMonth);

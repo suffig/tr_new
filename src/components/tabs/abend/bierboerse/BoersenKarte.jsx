@@ -4,6 +4,7 @@ import { PERSONEN, ZAHLER, abendText, bestenListe, boersenStatistik, rechnung } 
 import { supabaseDb } from '../../../../utils/supabase';
 import Icon from '../../../icons/Icon';
 import TeamLogo from '../../../TeamLogo';
+import Wischzeile from '../../../Wischzeile';
 import AbendBild from '../AbendBild';
 import { TrinkVerlauf } from '../BierVerlauf';
 import { Kruege } from './Bausteine';
@@ -126,7 +127,7 @@ export function BoersenKarte({ boerse, verkostungen, katalog, offen, onToggle, o
             ['Ausgaben', euro(stat.ausgaben)],
           ].map(([label, wert]) => (
             <div key={label} className="text-center">
-              <div className="stat-display text-[15px] num-tabular text-text-primary truncate">{wert}</div>
+              <div className="stat-display text-[0.9375rem] num-tabular text-text-primary truncate">{wert}</div>
               <div className="text-caption2 text-text-tertiary">{label}</div>
             </div>
           ))}
@@ -269,7 +270,10 @@ export function BoersenKarte({ boerse, verkostungen, katalog, offen, onToggle, o
                   // das ist die Zahl, um die es beim Zahler geht.
                   const rundenSumme = v.preis != null ? Number(v.preis) * glaeser : null;
                   return (
-                    <div key={v.id} className="panel-gray rounded-xl p-2.5">
+                    <Wischzeile key={v.id} className="rounded-xl"
+                                links={{ text: 'Entfernen', icon: 'trash', tun: () => loeschen(v) }}
+                                rechts={{ text: 'Bearbeiten', icon: 'edit', tun: () => onBearbeiten(v) }}>
+                    <div className="panel-gray rounded-xl p-2.5">
                       <div className="flex items-start gap-2.5">
                         {/* Platzziffer nur farbig, wenn nach Note sortiert
                             ist. In Eingabereihenfolge waere eine gelbe "1"
@@ -349,6 +353,7 @@ export function BoersenKarte({ boerse, verkostungen, katalog, offen, onToggle, o
                         )}
                       </div>
                     </div>
+                    </Wischzeile>
                   );
                 })}
               </div>

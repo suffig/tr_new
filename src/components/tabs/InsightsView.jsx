@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import Kraefteverhaeltnis from '../Kraefteverhaeltnis';
+import { chronoAsc } from '../../utils/matchChronology';
 
 /** Dezimalzahl deutsch — dieselbe Schreibweise wie in Statistik und Duell. */
 const dez = (n, stellen = 1) =>
@@ -183,7 +184,7 @@ function computeInsights(matches, players, bans) {
 
   // --- Serien ---------------------------------------------------------------
   // Chronologisch, sonst haengt die laengste Serie an der Sortierung der Liste.
-  const chrono = [...list].sort((x, y) => new Date(x.date || 0) - new Date(y.date || 0));
+  const chrono = [...list].sort(chronoAsc);
   const serien = { AEK: null, Real: null };
   for (const team of ['AEK', 'Real']) {
     const beste = { zuNull: 0, ungeschlagen: 0, siege: 0 };
@@ -372,7 +373,7 @@ export default function InsightsView({ matches, players, bans }) {
                   <div className="flex items-center gap-2 min-w-0">
                     <TeamLogo team={s.team === 'AEK' ? 'aek' : 'real'} size="xs" />
                     <span className="flex-1 text-sm font-medium text-text-primary truncate min-w-0">{s.name}</span>
-                    <span className={`stat-display text-[15px] text-right flex-shrink-0 ${
+                    <span className={`stat-display text-[0.9375rem] text-right flex-shrink-0 ${
                       s.winRate >= 60 ? 'text-system-green' : s.winRate <= 35 ? 'text-system-red' : 'text-text-secondary'
                     }`}>
                       {s.winRate.toFixed(0)}%
@@ -395,7 +396,7 @@ export default function InsightsView({ matches, players, bans }) {
           </div>
         ) : (
           <p className="text-footnote text-text-tertiary">
-            Noch kein Spieler mit mindestens 3 Toren-Spielen — die Quote wäre sonst reiner Zufall.
+            Noch kein Spieler mit Toren in mindestens 3 Spielen, darunter wäre die Quote Zufall.
           </p>
         )}
       </Section>
@@ -403,7 +404,7 @@ export default function InsightsView({ matches, players, bans }) {
       {/* 3 — Eigentore */}
       <Section
         icon="football" iconClass="text-system-red" title="Eigentor-Ehrentafel"
-        hint="Wird seit jeher miterfasst, war aber bisher nirgends zu sehen."
+        hint="Wer wie oft ins eigene Netz getroffen hat."
       >
         {(r.ownGoals.AEK + r.ownGoals.Real) > 0 ? (
           <>
@@ -414,7 +415,7 @@ export default function InsightsView({ matches, players, bans }) {
                     <TeamLogo team={t === 'AEK' ? 'aek' : 'real'} size="xs" />
                     <span className="text-caption1 font-semibold text-text-secondary truncate">{getTeamDisplay(t)}</span>
                   </div>
-                  <div className={`stat-display text-[26px] ${t === 'AEK' ? 'text-system-blue' : 'text-system-red'}`}>
+                  <div className={`stat-display text-[1.625rem] ${t === 'AEK' ? 'text-system-blue' : 'text-system-red'}`}>
                     {r.ownGoals[t]}
                   </div>
                   <div className="text-caption2 text-text-tertiary">
@@ -487,7 +488,7 @@ export default function InsightsView({ matches, players, bans }) {
         <div className="grid grid-cols-2 gap-2">
           {r.value.map((v) => (
             <div key={v.team} className="min-w-0">
-              <div className={`stat-display text-[17px] num-tabular ${
+              <div className={`stat-display text-[1.0625rem] num-tabular ${
                 v.team === 'AEK' ? 'text-system-blue' : 'text-system-red'}`}>
                 {v.costPerWin != null ? `${dez(v.costPerWin)} Mio` : '—'}
               </div>
@@ -549,7 +550,7 @@ export default function InsightsView({ matches, players, bans }) {
         <div className="space-y-1.5">
           {r.topErgebnisse.map((e) => (
             <div key={e.ergebnis} className="flex items-center gap-2.5">
-              <span className="w-12 stat-display text-[15px] text-text-primary">{e.ergebnis}</span>
+              <span className="w-12 stat-display text-[0.9375rem] text-text-primary">{e.ergebnis}</span>
               <div className="flex-1 h-2.5 rounded-full bg-bg-tertiary overflow-hidden">
                 <div className="h-full bg-system-teal"
                   style={{ width: `${(e.anzahl / r.topErgebnisse[0].anzahl) * 100}%` }} />

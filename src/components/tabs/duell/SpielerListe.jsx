@@ -173,7 +173,7 @@ export default function SpielerListe({ players, loading }) {
                 <div className={`h-full ${aktuellesMass.balken}`}
                      style={{ width: `${((p[feld] || 0) / beste) * 100}%` }} />
               </div>
-              <span className="stat-display text-[15px] num-tabular text-text-primary w-11 text-right flex-shrink-0">
+              <span className="stat-display text-[0.9375rem] num-tabular text-text-primary w-11 text-right flex-shrink-0">
                 {p[feld] || 0}
               </span>
               <Icon name="chevronRight" size={14} strokeWidth={2.4}

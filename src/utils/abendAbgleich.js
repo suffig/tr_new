@@ -65,8 +65,16 @@ export function fuehreZusammen({ lokal, db, saison, unterwegs = new Set(), start
     }
   }
 
+  // Eine hier geaenderte Uhrzeit gilt, bis die Datenbank sie nachweislich hat.
+  const eigeneZeit = new Map(lokal
+    .filter((e) => e.dbId && (e.zeitOffen || (e.geaendert || 0) >= start)).map((e) => [e.dbId, e]));
+  const mitZeit = (z) => {
+    const e = eigeneZeit.get(z.dbId);
+    return e ? { ...z, ts: e.ts, geaendert: e.geaendert, ...(e.zeitOffen ? { zeitOffen: true } : {}) } : z;
+  };
+
   const liste = [
-    ...db.filter((z) => z.fifa_version === saison && !ausblenden.has(z.dbId)),
+    ...db.filter((z) => z.fifa_version === saison && !ausblenden.has(z.dbId)).map(mitZeit),
     ...behalten,
   ].sort((a, b) => zeit(a) - zeit(b));
   return { liste, hochladen };

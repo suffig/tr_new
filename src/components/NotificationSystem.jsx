@@ -25,7 +25,7 @@ export default function NotificationSystem({ onNavigate }) {
       exitAnimation: false
     };
 
-    setNotifications(prev => [notification, ...prev.slice(0, 9)]); // Keep max 10 notifications
+    setNotifications([notification]); // die neueste ersetzt die vorige
 
     // Show browser notification if enabled and document is hidden (iOS compatible)
     // Mit Push-Abo kommt dieselbe Meldung schon vom Server.
@@ -187,14 +187,11 @@ export default function NotificationSystem({ onNavigate }) {
     }, 1000);
   };
 
-  const clearAll = () => {
-    setNotifications([]);
-  };
-
   if (notifications.length === 0) return null;
 
   return createPortal(
-    <div className="fixed top-4 right-4 z-50 space-y-3 pointer-events-none max-w-sm">
+    <div className="fixed left-4 right-4 sm:left-auto sm:w-96 z-50 space-y-3 pointer-events-none"
+         style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
       {notifications.map((notification, index) => (
         <div
           key={notification.id}
@@ -216,7 +213,7 @@ export default function NotificationSystem({ onNavigate }) {
             animationDelay: `${index * 0.1}s`
           }}
         >
-          <div className="p-4">
+          <div className="px-3 py-2">
             <div className="flex items-start gap-3">
               <div className="flex-shrink-0 relative">
                 <div className={`
@@ -229,14 +226,8 @@ export default function NotificationSystem({ onNavigate }) {
                 <p className="text-footnote font-semibold text-text-primary leading-tight">
                   {notification.title}
                 </p>
-                <p className="mt-1 text-caption1 text-text-secondary leading-tight">
+                <p className="mt-0.5 text-caption1 text-text-secondary leading-tight">
                   {notification.message}
-                </p>
-                <p className="mt-2 text-caption2 text-text-tertiary">
-                  {notification.timestamp.toLocaleTimeString('de-DE', { 
-                    hour: '2-digit', 
-                    minute: '2-digit' 
-                  })}
                 </p>
               </div>
               <button
@@ -256,19 +247,6 @@ export default function NotificationSystem({ onNavigate }) {
           <div className={`h-0.5 bg-gradient-to-r ${getNotificationGradient(notification.type)} opacity-60`} />
         </div>
       ))}
-      
-      {/* Enhanced clear all button */}
-      {notifications.length > 1 && (
-        <div className="pointer-events-auto flex justify-end pt-2">
-          <button
-            onClick={clearAll}
-            className="text-caption1 text-text-secondary hover:text-text-primary bg-bg-elevated backdrop-blur-sm px-3 py-1.5 rounded-ios shadow-sm border border-border-light hover:shadow-md transition-all duration-200 btn-spring-press"
-          >
-            <Icon name="trash" size={12} className="mr-1" />
-            Alle löschen
-          </button>
-        </div>
-      )}
     </div>,
     document.body
   );

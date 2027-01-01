@@ -1,8 +1,10 @@
 ﻿import Icon from '../icons/Icon';
+import Ansichtswechsel from '../Ansichtswechsel';
 import FinanzVerlaufKarte from './finanzen/FinanzVerlaufKarte';
 import { useState } from 'react';
 import Kraefteverhaeltnis from '../Kraefteverhaeltnis';
 import { dez } from '../../utils/zahlen';
+import { chronoDesc } from '../../utils/matchChronology';
 import { useSupabaseQuery } from '../../hooks/useSupabase';
 import LoadingSpinner from '../LoadingSpinner';
 import HorizontalNavigation from '../HorizontalNavigation';
@@ -141,9 +143,8 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
     return firstId != null ? new Set([firstId]) : new Set();
   };
 
-  const toggleMatchTransactions = (matchId) => {
-    const current = expandedMatches ?? new Set();
-    const newExpanded = new Set(current);
+  const toggleMatchTransactions = (matchId, offene) => {
+    const newExpanded = new Set(offene);
     if (newExpanded.has(matchId)) {
       newExpanded.delete(matchId);
     } else {
@@ -156,7 +157,7 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
     if (!transactions || !matches) return { matchGroups: [], nonMatchTransactions: [] };
     
     // Sort matches by date (newest first)
-    const sortedMatches = [...matches].sort((a, b) => new Date(b.date) - new Date(a.date));
+    const sortedMatches = [...matches].sort(chronoDesc);
     
     const matchGroups = [];
     const nonMatchTransactions = [];
@@ -266,15 +267,15 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
           <div className="grid grid-cols-3 gap-2">
             <div className="bg-bg-tertiary rounded-xl p-3 text-center">
               <div className={`font-bold text-sm ${accent}`}>{formatPlayerValue(squadValue)}</div>
-              <div className="text-[11px] text-text-tertiary mt-0.5">Kaderwert</div>
+              <div className="text-[0.6875rem] text-text-tertiary mt-0.5">Kaderwert</div>
             </div>
             <div className="bg-bg-tertiary rounded-xl p-3 text-center">
               <div className={`font-bold text-sm ${(fin.debt || 0) > 0 ? 'text-system-red' : 'text-text-secondary'}`}>{formatCurrency(fin.debt || 0)}</div>
-              <div className="text-[11px] text-text-tertiary mt-0.5">Schulden</div>
+              <div className="text-[0.6875rem] text-text-tertiary mt-0.5">Schulden</div>
             </div>
             <div className="bg-bg-tertiary rounded-xl p-3 text-center">
               <div className="font-bold text-sm text-text-primary">{Math.abs(total) >= 1e6 ? formatPlayerValue(total / 1e6) : formatCurrency(total)}</div>
-              <div className="text-[11px] text-text-tertiary mt-0.5">Gesamt</div>
+              <div className="text-[0.6875rem] text-text-tertiary mt-0.5">Gesamt</div>
             </div>
           </div>
         </div>
@@ -309,7 +310,7 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
                       <div className="text-caption1 text-text-muted num-tabular">{t.date ? new Date(t.date).toLocaleDateString('de-DE') : t.type}</div>
                     </div>
                   </div>
-                  <div className={`stat-display text-[15px] whitespace-nowrap ${(t.amount || 0) >= 0 ? 'text-system-green' : 'text-system-red'}`}>
+                  <div className={`stat-display text-[0.9375rem] whitespace-nowrap ${(t.amount || 0) >= 0 ? 'text-system-green' : 'text-system-red'}`}>
                     {(t.amount || 0) > 0 ? '+' : ''}{formatCurrency(t.amount || 0)}
                   </div>
                 </div>
@@ -348,7 +349,7 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
         onViewChange={setCurrentView}
       />
 
-      {/* Conditional Content Based on currentView */}
+      <Ansichtswechsel wert={currentView}>
       {currentView === 'transactions' ? (
         (() => {
           const filtered = getFilteredTransactions();
@@ -553,19 +554,19 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
           </div>
 
       {/* Total capital banner */}
-      <div className="modern-card mb-6 flex items-center justify-between">
+      <div className="modern-card mb-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex items-center gap-3">
           <span className="w-10 h-10 rounded-xl bg-system-green/12 text-system-green flex items-center justify-center">
             <Icon name="wallet" size={20} strokeWidth={2} />
           </span>
           <div>
             <div className="text-xs text-text-muted">Gesamtkapital</div>
-            <div className="text-[11px] text-text-tertiary">Bargeld + Kaderwerte</div>
+            <div className="text-[0.6875rem] text-text-tertiary">Bargeld + Kaderwerte</div>
           </div>
         </div>
-        <div className="text-right">
+        <div className="ml-auto text-right whitespace-nowrap">
           <div className="text-xl font-bold text-text-primary">{formatCurrency(totalCapital)}</div>
-          <div className="text-[11px] text-text-tertiary">davon Bargeld: {formatCurrency(aekFinances.balance + realFinances.balance)}</div>
+          <div className="text-[0.6875rem] text-text-tertiary">davon Bargeld: {formatCurrency(aekFinances.balance + realFinances.balance)}</div>
         </div>
       </div>
 
@@ -586,7 +587,7 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
               return (
                 <div key={match.id} className="modern-card p-0 overflow-hidden">
                   <button
-                    onClick={() => toggleMatchTransactions(match.id)}
+                    onClick={() => toggleMatchTransactions(match.id, expanded)}
                     className="w-full p-3 sm:p-4 flex items-center gap-2 cursor-pointer hover:bg-bg-tertiary/40 transition-colors"
                   >
                     <div className="flex items-center gap-2 min-w-0 flex-shrink-0">
@@ -595,7 +596,7 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
                         <div className="text-base font-bold text-text-primary leading-none">
                           {match.goalsa || 0}:{match.goalsb || 0}
                         </div>
-                        <div className="text-[10px] text-text-tertiary mt-0.5">
+                        <div className="text-[0.625rem] text-text-tertiary mt-0.5">
                           {new Date(match.date).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}
                         </div>
                       </div>
@@ -762,6 +763,7 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
 
         </>
       )}
+      </Ansichtswechsel>
     </div>
   );
 }

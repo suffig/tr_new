@@ -54,7 +54,7 @@ function VereinFelder({ teams, onChange }) {
             {WAPPEN.map((w) => <option key={w.slug} value={w.slug}>{w.name}</option>)}
           </select>
         </Feld>
-        <label className="inline-flex items-center min-h-[40px] text-sm font-semibold text-system-blue cursor-pointer">
+        <label className="inline-flex items-center min-h-[2.5rem] text-sm font-semibold text-system-blue cursor-pointer">
           Eigenes Bild wählen
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => bild(key, e.target.files?.[0])} />
         </label>
@@ -99,7 +99,7 @@ function NeueSaison({ onClose }) {
           </Feld>
         </div>
         <VereinFelder teams={teams} onChange={setTeams} />
-        <label className="flex items-center gap-3 min-h-[44px] text-sm text-text-primary">
+        <label className="flex items-center gap-3 min-h-[2.75rem] text-sm text-text-primary">
           <input type="checkbox" checked={aktiv} onChange={(e) => setAktiv(e.target.checked)} className="w-5 h-5" />
           Ab jetzt in dieser Saison spielen
         </label>
@@ -191,7 +191,7 @@ export default function SaisonenTab() {
   return (
     <div className="p-4 pb-24 mobile-safe-bottom space-y-3">
       <button type="button" onClick={() => setDialog('neu')}
-              className="w-full min-h-[44px] rounded-xl bg-system-blue/10 text-system-blue text-sm font-semibold inline-flex items-center justify-center gap-2">
+              className="w-full min-h-[2.75rem] rounded-xl bg-system-blue/10 text-system-blue text-sm font-semibold inline-flex items-center justify-center gap-2">
         <Icon name="plus" size={16} strokeWidth={2.4} />Neue Saison
       </button>
       {saisons.map((s) => {
@@ -213,9 +213,9 @@ export default function SaisonenTab() {
               ))}
             </div>
             <div className="flex flex-wrap gap-x-5 mt-2">
-              <button type="button" onClick={() => setDialog(s.id)} className="btn-compact min-h-[40px] text-sm font-semibold text-system-blue">Vereine ändern</button>
-              {!istLaufend && <button type="button" disabled={laeuft} onClick={() => machLaufend(s.id)} className="btn-compact min-h-[40px] text-sm font-semibold text-system-blue disabled:opacity-50">Darin spielen</button>}
-              {!istLaufend && s.isCustom && <button type="button" disabled={laeuft} onClick={() => loeschen(s.id)} className="btn-compact min-h-[40px] text-sm font-semibold text-system-red disabled:opacity-50">Löschen</button>}
+              <button type="button" onClick={() => setDialog(s.id)} className="btn-compact min-h-[2.5rem] text-sm font-semibold text-system-blue">Vereine ändern</button>
+              {!istLaufend && <button type="button" disabled={laeuft} onClick={() => machLaufend(s.id)} className="btn-compact min-h-[2.5rem] text-sm font-semibold text-system-blue disabled:opacity-50">Darin spielen</button>}
+              {!istLaufend && s.isCustom && <button type="button" disabled={laeuft} onClick={() => loeschen(s.id)} className="btn-compact min-h-[2.5rem] text-sm font-semibold text-system-red disabled:opacity-50">Löschen</button>}
             </div>
           </div>
         );

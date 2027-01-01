@@ -40,7 +40,7 @@ export default function TeamAnlegen({ name = '', katalog, onAngelegt, onOffen })
   if (!offen) {
     return (
       <button type="button" onClick={() => setOffen(true)}
-        className="w-full min-h-[44px] px-3 rounded-xl bg-system-blue/10 text-system-blue text-sm font-semibold inline-flex items-center justify-center gap-2 min-w-0">
+        className="w-full min-h-[2.75rem] px-3 rounded-xl bg-system-blue/10 text-system-blue text-sm font-semibold inline-flex items-center justify-center gap-2 min-w-0">
         <Icon name="plus" size={16} strokeWidth={2.4} className="flex-shrink-0" />
         <span className="truncate">{name.trim() && !schonDa ? `„${name.trim()}“ neu anlegen` : 'Neues Team anlegen'}</span>
       </button>
@@ -49,7 +49,7 @@ export default function TeamAnlegen({ name = '', katalog, onAngelegt, onOffen })
 
   const schalter = (an, setze, label) => (
     <button type="button" onClick={() => setze(!an)} aria-pressed={an}
-      className={`btn-compact flex-1 min-h-[40px] rounded-lg text-sm font-medium ${an ? 'bg-system-blue text-white' : 'bg-bg-tertiary text-text-secondary'}`}>
+      className={`btn-compact flex-1 min-h-[2.5rem] rounded-lg text-sm font-medium ${an ? 'bg-system-blue text-white' : 'bg-bg-tertiary text-text-secondary'}`}>
       {label}
     </button>
   );
@@ -58,7 +58,7 @@ export default function TeamAnlegen({ name = '', katalog, onAngelegt, onOffen })
     <div className="modern-card p-3 space-y-3" data-team-anlegen>
       <div className="flex items-center justify-between">
         <span className="karten-titel">Neues Team</span>
-        <button type="button" onClick={() => setOffen(false)} className="btn-compact min-h-[36px] px-2 text-sm text-text-tertiary">Abbrechen</button>
+        <button type="button" onClick={() => setOffen(false)} className="btn-compact min-h-[2.25rem] px-2 text-sm text-text-tertiary">Abbrechen</button>
       </div>
       <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Name des neuen Teams"
         placeholder="Name des Teams" autoComplete="off" className="form-input" />

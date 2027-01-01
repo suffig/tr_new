@@ -5,7 +5,7 @@ import { fmtSterne, setRating, STERNE_STUFEN } from '../../../utils/fc26Catalog'
 /** Fünf Sterne mit Zahl. Ohne Wertung steht das da. */
 export function Sterne({ rating, national = false, size = 13 }) {
   if (rating == null) {
-    return <span className="text-[11px] text-text-tertiary font-medium">{national ? 'Nationalteam' : 'Ohne Sterne'}</span>;
+    return <span className="text-[0.6875rem] text-text-tertiary font-medium">{national ? 'Nationalteam' : 'Ohne Sterne'}</span>;
   }
   return (
     <span className="inline-flex items-center gap-1">
@@ -24,7 +24,7 @@ export function Sterne({ rating, national = false, size = 13 }) {
           );
         })}
       </span>
-      <span className="text-[11px] font-semibold text-text-secondary tabular-nums">
+      <span className="text-[0.6875rem] font-semibold text-text-secondary tabular-nums">
         {fmtSterne(rating)}<span className="sr-only"> Sterne</span>
       </span>
     </span>
@@ -36,7 +36,7 @@ export function SterneWahl({ wert, onWahl, ohne = false }) {
   const knopf = (r, inhalt) => (
     <button key={String(r)} type="button" onClick={() => onWahl(r)} aria-pressed={wert === r}
       aria-label={r == null ? 'Keine Sterne' : `${fmtSterne(r)} Sterne`}
-      className={`btn-compact min-h-[40px] rounded-lg text-sm font-semibold tabular-nums inline-flex items-center justify-center gap-1 ${
+      className={`btn-compact min-h-[2.5rem] rounded-lg text-sm font-semibold tabular-nums inline-flex items-center justify-center gap-1 ${
         r == null ? 'col-span-5' : ''} ${wert === r ? 'bg-system-blue text-white' : 'bg-bg-tertiary text-text-secondary'}`}>
       {inhalt}
     </button>

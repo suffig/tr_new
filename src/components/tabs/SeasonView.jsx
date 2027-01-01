@@ -213,7 +213,7 @@ export default function SeasonView({ matches, players, aekName, realName }) {
         </div>
       ) : (
         <div className="modern-card p-4">
-          <div className="grid grid-cols-[auto_1fr_repeat(5,minmax(0,2.2rem))] gap-1 text-[10px] uppercase tracking-wide text-text-tertiary pb-1 border-b border-border-light">
+          <div className="grid grid-cols-[auto_1fr_repeat(5,minmax(0,2.2rem))] gap-1 text-[0.625rem] uppercase tracking-wide text-text-tertiary pb-1 border-b border-border-light">
             <span /><span />
             <span className="text-center">S</span>
             <span className="text-center">U</span>
@@ -224,7 +224,7 @@ export default function SeasonView({ matches, players, aekName, realName }) {
           {(A.pts >= R.pts)
             ? (<><Row side="AEK" name={aekName} s={A} /><Row side="Real" name={realName} s={R} /></>)
             : (<><Row side="Real" name={realName} s={R} /><Row side="AEK" name={aekName} s={A} /></>)}
-          <div className="text-[11px] text-text-tertiary mt-2">
+          <div className="text-[0.6875rem] text-text-tertiary mt-2">
             {total} {total === 1 ? 'Spiel' : 'Spiele'} in dieser Saison
           </div>
         </div>
@@ -244,7 +244,7 @@ export default function SeasonView({ matches, players, aekName, realName }) {
               sieger === 'AEK' ? 'text-system-blue' : 'text-system-red'}`}>
               {sieger === 'AEK' ? aekName : realName}
             </span>
-          ) : <span className="text-caption1 text-text-tertiary">Gleichstand</span>}
+          ) : <span className="text-caption1 text-text-tertiary">{total > 0 || bilanzInfo ? 'Gleichstand' : '—'}</span>}
         </div>
         <div className="modern-card p-3">
           <div className="flex items-center gap-1.5 text-caption2 font-medium text-text-muted mb-1">
@@ -293,7 +293,7 @@ export default function SeasonView({ matches, players, aekName, realName }) {
                   <div className="h-full bg-system-green/70"
                     style={{ width: `${(p.goals / torschuetzen[0].goals) * 100}%` }} />
                 </div>
-                <span className="stat-display text-[15px] text-text-primary w-12 text-right flex-shrink-0">{p.goals}</span>
+                <span className="stat-display text-[0.9375rem] text-text-primary w-12 text-right flex-shrink-0">{p.goals}</span>
               </div>
             ))}
           </div>
@@ -352,7 +352,7 @@ export default function SeasonView({ matches, players, aekName, realName }) {
         )}
       </div>
 
-      <p className="text-[11px] text-text-tertiary text-center">
+      <p className="text-[0.6875rem] text-text-tertiary text-center">
         Saisons entsprechen den FIFA-Versionen. Neue Spiele zählen automatisch zur aktuellen Version ({currentVersion}); eine neue Version (z.&nbsp;B. FC27) startet die nächste Saison.
       </p>
     </div>

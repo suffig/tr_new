@@ -83,7 +83,7 @@ export default function VorsprungVerlauf({ matches, aekName, realName }) {
       </div>
 
       {/* Feste Höhe, damit die Kurve beim Streichen nicht springt. */}
-      <div className="h-[38px] mb-1">
+      <div className="h-[2.375rem] mb-1">
         <div className="flex items-baseline gap-2 min-w-0">
           <span className={`text-title2 font-bold num-tabular leading-none flex-shrink-0 ${
             fuehrt === 'aek' ? 'text-system-blue' : fuehrt === 'real' ? 'text-system-red' : 'text-text-secondary'

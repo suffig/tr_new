@@ -3,9 +3,12 @@ import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import Icon from './icons/Icon';
 import {
-  ARTEN, erfasse, entferne, ladeLokal, logischesDatum, standFuer,
+  ARTEN, entferne, ladeLokal, logischesDatum, standFuer,
 } from '../utils/abende';
 import { beende, ladeAbschluesse, nurOffene, wiederOeffnen } from '../utils/abendAbschluss';
+import { trageGetraenkEin } from './abendEintrag';
+import { meldeEingetragen } from './rueckgaengig';
+import { loescheSperre } from '../utils/papierkorb';
 import { useAbendProtokoll } from '../hooks/useAbendProtokoll';
 import { BAN_TYPES } from '../constants/banTypes';
 import { useSupabaseQuery } from '../hooks/useSupabase';
@@ -172,7 +175,7 @@ export default function Schnellerfassung() {
   // Datenbank folgt. Vorher war das Plus bei schlechtem Empfang so lange
   // gesperrt, wie die Anfrage hing.
   const buchen = (person, art, richtung) => {
-    if (richtung > 0) { erfasse({ person, art, datum }); return; }
+    if (richtung > 0) { trageGetraenkEin([person], art, datum); return; }
     // Den JÜNGSTEN passenden Strich zurücknehmen, nicht irgendeinen:
     // sonst verschwindet ein Eintrag von vor zwei Stunden und der
     // Fehlgriff von gerade bleibt stehen.
@@ -200,7 +203,7 @@ export default function Schnellerfassung() {
     const spiele = Math.max(1, Number(sperreSpiele) || 1);
     setSperreLaeuft(true);
     try {
-      const { error } = await supabaseDb.insert('bans', {
+      const { data, error } = await supabaseDb.insert('bans', {
         player_id: p.id,
         team: p.team,
         type: sperreArt,
@@ -209,7 +212,11 @@ export default function Schnellerfassung() {
         reason: sperreArt,
       });
       if (error) throw error;
-      toast.success(`${p.name}: ${spiele} ${spiele === 1 ? 'Spiel' : 'Spiele'} gesperrt`);
+      window.dispatchEvent(new CustomEvent('fusta-refresh'));
+      meldeEingetragen(`${p.name}: ${spiele} ${spiele === 1 ? 'Spiel' : 'Spiele'} gesperrt`, async () => {
+        await loescheSperre(data, p.name);
+        window.dispatchEvent(new CustomEvent('fusta-refresh'));
+      });
       setSperreSpieler('');
     } catch (fehler) {
       toast.error(`Sperre nicht gespeichert: ${fehler?.message || 'unbekannter Fehler'}`);

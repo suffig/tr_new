@@ -125,9 +125,9 @@ export default function SpielerWechselKarte({ player }) {
       // Ein Konto kann in dieser App nicht unter null fallen. Wurde deshalb
       // weniger abgezogen als gebucht, muss das gesagt werden — sonst zeigt
       // die Transaktion einen Betrag, den das Konto nie gesehen hat.
-      for (const k of gekappt || []) {
-        toast(`${getTeamDisplay(k.team) || k.team}: ${dez(k.betrag, 0)} € konnten nicht abgezogen ` +
-              'werden, das Konto steht auf 0.', { duration: 7000 });
+      if (gekappt?.length) {
+        toast.error(gekappt.map((k) => `${getTeamDisplay(k.team) || k.team}: ${dez(k.betrag, 0)} € konnten nicht abgezogen ` +
+              'werden, das Konto steht auf 0.').join(' '), { duration: 10000 });
       }
       window.dispatchEvent(new CustomEvent('fusta-refresh'));
     }

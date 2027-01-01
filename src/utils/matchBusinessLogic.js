@@ -1,5 +1,4 @@
 // Ein Spiel speichern — mit allem, was daran haengt: Geld, Tore, SdS, Sperren.
-import { addShotsFromNewMatch } from './alcoholCalculatorPersistence';
 import { nimmSpielZurueck, toreJeSpieler } from '../services/matchService';
 import { getCurrentFifaVersion } from './fifaVersionManager';
 import { berechneSpiel, echtgeldBetrag, preisgeld } from './spielBuchung';
@@ -18,8 +17,9 @@ export class MatchBusinessLogic {
    * @param {string|null} [matchData.editVersion] dessen Saison, falls die Zeile
    *   nach einem abgebrochenen Versuch schon weg ist
    * @param {string} [matchData.saison] Saison eines neuen Spiels, sonst die laufende
+   * @param {string} [matchData.am] wann es eingetragen wurde, falls nicht gerade eben
    * @param {string} [matchData.vorgang] Kennung; dieselbe beim Nachreichen benutzen
-   * @returns {Promise<{success: true, matchId: number, message: string, warnungen: string[]}>}
+   * @returns {Promise<{success: true, matchId: number, sperren: number[], message: string, warnungen: string[]}>}
    *   Scheitert es am Netz, traegt der Fehler `netz: true`: es ist sicher, denselben
    *   Vorgang spaeter noch einmal zu schicken.
    */
@@ -27,7 +27,7 @@ export class MatchBusinessLogic {
     const {
       date, teama = 'AEK', teamb = 'Real',
       goalslista = [], goalslistb = [], ownGoalsA = 0, ownGoalsB = 0,
-      manofthematch, editId = null, editVersion = null, vorgang = neuerVorgang(),
+      manofthematch, editId = null, editVersion = null, vorgang = neuerVorgang(), am = null,
     } = matchData;
     const goalsa = ganz(matchData.goalsa), goalsb = ganz(matchData.goalsb);
     const karten = {
@@ -43,14 +43,24 @@ export class MatchBusinessLogic {
     let ergebnis;
     try {
       ergebnis = await mitStapel(async (s) => {
+        let eingetragen = {};
         let saison = editVersion || matchData.saison || getCurrentFifaVersion();
         if (editId) {
           const [alt] = await s.lies('matches', { id: editId });
           // Ein altes Spiel bleibt in seiner Saison.
           if (alt) {
             saison = alt.fifa_version || saison;
+            // Wann gespielt wurde, aendert eine Korrektur nicht.
+            if ('eingetragen_am' in alt) eingetragen = { eingetragen_am: alt.eingetragen_am };
             await nimmSpielZurueck(s, alt);
           }
+        }
+
+        // Ohne Netz eingetragen und erst jetzt gesendet: die Datenbank wuerde die
+        // Uhrzeit des Sendens nehmen. Die Spalte gibt es erst mit db/39.
+        if (!editId && am && Date.now() - new Date(am) > 2 * 60000) {
+          const [probe] = await s.lies('matches', { fifa_version: saison });
+          if (probe && 'eingetragen_am' in probe) eingetragen = { eingetragen_am: am };
         }
 
         const match = s.neu('matches', {
@@ -58,7 +68,7 @@ export class MatchBusinessLogic {
           goalslista: listeA, goalslistb: listeB, ...karten,
           manofthematch: manofthematch || null,
           prizeaek: geld.prizeaek, prizereal: geld.prizereal,
-          fifa_version: saison,
+          fifa_version: saison, ...eingetragen,
         });
 
         const spieler = await s.lies('players', { fifa_version: saison });
@@ -78,14 +88,16 @@ export class MatchBusinessLogic {
         }
         // Nur ein NEUES Spiel sitzt eine Sperre ab, sonst verkuerzte jede
         // Tippfehler-Korrektur alle Sperren.
+        const abgesessen = [];
         if (!editId) {
           for (const b of await s.lies('bans', { fifa_version: saison })) {
             if ((b.matchesserved || 0) < b.totalgames) {
               s.aendere('bans', b.id, { matchesserved: (b.matchesserved || 0) + 1 });
+              abgesessen.push(b.id);
             }
           }
         }
-        return match.id;
+        return { id: match.id, abgesessen };
       }, vorgang);
     } catch (error) {
       console.error('Error in submitMatch:', error);
@@ -93,11 +105,10 @@ export class MatchBusinessLogic {
         { netz: istNetzfehler(error) && !error.unklar });
     }
 
-    const matchId = ergebnis.ids[ergebnis.wert];
-    if (!editId) addShotsFromNewMatch({ id: matchId, goalsa, goalsb, date });
+    const matchId = ergebnis.ids[ergebnis.wert.id];
     try { window.dispatchEvent(new CustomEvent('fusta-refresh')); } catch { /* kein DOM */ }
     return {
-      success: true, matchId, warnungen: ergebnis.warnungen,
+      success: true, matchId, sperren: ergebnis.wert.abgesessen, warnungen: ergebnis.warnungen,
       message: `Spiel ${goalsa}:${goalsb} ${editId ? 'geändert' : 'eingetragen'}`,
     };
   }
