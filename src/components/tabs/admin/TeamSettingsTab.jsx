@@ -197,7 +197,7 @@ export default function TeamSettingsTab() {
         </div>
         
         <div className="text-sm text-text-muted mb-6">
-          Hier können Sie die Daten der Team-Manager für die BAK-Berechnung anpassen.
+          Hier kannst du die Daten der Team-Manager für die BAK-Berechnung anpassen.
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
@@ -212,7 +212,7 @@ export default function TeamSettingsTab() {
               <label className="block text-sm font-medium mb-1">Name</label>
               <input
                 type="text"
-                value={managers.aek.name}
+                value={managers.aek.name} aria-label="Name (Alexander)"
                 onChange={(e) => handleManagerChange('aek', 'name', e.target.value)}
                 className="w-full px-3 py-2 border border-border-light rounded-lg bg-bg-elevated text-text-primary focus:outline-none focus:ring-2 focus:ring-system-blue"
                 placeholder="Manager Name"
@@ -224,7 +224,7 @@ export default function TeamSettingsTab() {
                 <label className="block text-sm font-medium mb-1">Alter</label>
                 <ZahlFeld
                   ganzzahl
-                  wert={managers.aek.age}
+                  wert={managers.aek.age} aria-label="Alter (Alexander)"
                   onChange={(w) => handleManagerChange('aek', 'age', w)}
                   onFocus={(e) => e.target.select()}
                   className="w-full px-3 py-2 border border-border-light rounded-lg bg-bg-elevated text-text-primary focus:outline-none focus:ring-2 focus:ring-system-blue"
@@ -233,7 +233,7 @@ export default function TeamSettingsTab() {
               <div>
                 <label className="block text-sm font-medium mb-1">Gewicht (kg)</label>
                 <ZahlFeld
-                  wert={managers.aek.weight}
+                  wert={managers.aek.weight} aria-label="Gewicht in kg (Alexander)"
                   onChange={(w) => handleManagerChange('aek', 'weight', w)}
                   onFocus={(e) => e.target.select()}
                   className="w-full px-3 py-2 border border-border-light rounded-lg bg-bg-elevated text-text-primary focus:outline-none focus:ring-2 focus:ring-system-blue"
@@ -253,7 +253,7 @@ export default function TeamSettingsTab() {
               <label className="block text-sm font-medium mb-1">Name</label>
               <input
                 type="text"
-                value={managers.real.name}
+                value={managers.real.name} aria-label="Name (Philip)"
                 onChange={(e) => handleManagerChange('real', 'name', e.target.value)}
                 className="w-full px-3 py-2 border border-border-light rounded-lg bg-bg-elevated text-text-primary focus:outline-none focus:ring-2 focus:ring-system-red"
                 placeholder="Manager Name"
@@ -265,7 +265,7 @@ export default function TeamSettingsTab() {
                 <label className="block text-sm font-medium mb-1">Alter</label>
                 <ZahlFeld
                   ganzzahl
-                  wert={managers.real.age}
+                  wert={managers.real.age} aria-label="Alter (Philip)"
                   onChange={(w) => handleManagerChange('real', 'age', w)}
                   onFocus={(e) => e.target.select()}
                   className="w-full px-3 py-2 border border-border-light rounded-lg bg-bg-elevated text-text-primary focus:outline-none focus:ring-2 focus:ring-system-red"
@@ -274,7 +274,7 @@ export default function TeamSettingsTab() {
               <div>
                 <label className="block text-sm font-medium mb-1">Gewicht (kg)</label>
                 <ZahlFeld
-                  wert={managers.real.weight}
+                  wert={managers.real.weight} aria-label="Gewicht in kg (Philip)"
                   onChange={(w) => handleManagerChange('real', 'weight', w)}
                   onFocus={(e) => e.target.select()}
                   className="w-full px-3 py-2 border border-border-light rounded-lg bg-bg-elevated text-text-primary focus:outline-none focus:ring-2 focus:ring-system-red"
@@ -298,7 +298,7 @@ export default function TeamSettingsTab() {
             disabled={!hasChanges || loading}
             className={`px-4 py-2 text-sm rounded-lg transition-colors ${
               hasChanges && !loading
-                ? 'bg-fifa-green text-white hover:bg-system-green' 
+                ? 'btn-brand' 
                 : 'bg-border-strong text-text-tertiary cursor-not-allowed'
             }`}
           >

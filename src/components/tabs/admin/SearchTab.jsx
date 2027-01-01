@@ -4,10 +4,12 @@ import { useSupabaseQuery } from '../../../hooks/useSupabase';
 import EnhancedSearch from '../../EnhancedSearch';
 import LoadingSpinner from '../../LoadingSpinner';
 import { getTeamDisplay } from '../../../constants/teams';
+import { BAN_TYPES } from '../../../constants/banTypes';
+import { dez } from '../../../utils/zahlen';
 
 export default function SearchTab({ onNavigate }) {
   const [activeSearchType, setActiveSearchType] = useState('players');
-  const [searchResults, setSearchResults] = useState([]);
+  const [searchResults, setSearchResults] = useState(null);
 
   // Fetch all data
   const { data: players, loading: playersLoading } = useSupabaseQuery('players', '*');
@@ -135,28 +137,13 @@ export default function SearchTab({ onNavigate }) {
       label: 'Transaktionen',
       icon: 'euro',
       data: transactions || [],
-      searchFields: ['type', 'description', 'amount', 'date'],
+      searchFields: ['type', 'info', 'amount', 'date'],
       filterOptions: [
         {
           key: 'type',
           label: 'Typ',
-          options: [
-            { value: 'transfer', label: 'Transfer' },
-            { value: 'preis', label: 'Preisgeld' },
-            { value: 'strafe', label: 'Strafe' },
-            { value: 'sonstige', label: 'Sonstige' }
-          ],
-          filterFn: (transaction, value) => {
-            const type = transaction.type?.toLowerCase() || '';
-            const desc = transaction.description?.toLowerCase() || '';
-            switch (value) {
-              case 'transfer': return type.includes('transfer') || desc.includes('transfer');
-              case 'preis': return type.includes('preis') || desc.includes('preis') || transaction.amount > 0;
-              case 'strafe': return type.includes('strafe') || desc.includes('strafe');
-              case 'sonstige': return !type.includes('transfer') && !type.includes('preis') && !type.includes('strafe');
-              default: return true;
-            }
-          }
+          options: [...new Set((transactions || []).map((t) => t.type).filter(Boolean))]
+            .sort().map((typ) => ({ value: typ, label: typ }))
         }
       ]
     },
@@ -164,7 +151,11 @@ export default function SearchTab({ onNavigate }) {
       id: 'bans',
       label: 'Sperren',
       icon: 'ban',
-      data: bans || [],
+      data: (bans || []).map((b) => ({
+        ...b,
+        // bans kennt nur player_id; ohne den Namen war die Sperre nicht zu finden.
+        player_name: players?.find((p) => p.id === b.player_id)?.name || b.player_name || 'Unbekannt',
+      })),
       searchFields: ['player_name', 'team', 'type', 'reason'],
       filterOptions: [
         {
@@ -178,12 +169,7 @@ export default function SearchTab({ onNavigate }) {
         {
           key: 'type',
           label: 'Typ',
-          options: [
-            { value: 'Gelbe Karte', label: 'Gelbe Karte' },
-            { value: 'Gelb-Rote Karte', label: 'Gelb-Rote Karte' },
-            { value: 'Rote Karte', label: 'Rote Karte' },
-            { value: 'Verletzung', label: 'Verletzung' }
-          ]
+          options: BAN_TYPES.map((t) => ({ value: t.value, label: t.label }))
         }
       ]
     }
@@ -216,7 +202,7 @@ export default function SearchTab({ onNavigate }) {
   };
 
   const renderSearchResults = () => {
-    const results = searchResults.length > 0 ? searchResults : currentSearchType.data;
+    const results = searchResults ?? currentSearchType.data;
     
     if (results.length === 0) {
       return (
@@ -224,7 +210,7 @@ export default function SearchTab({ onNavigate }) {
           <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-bg-tertiary text-text-tertiary flex items-center justify-center">
             <Icon name={currentSearchType.icon} size={28} strokeWidth={1.6} />
           </div>
-          <p>Keine {currentSearchType.label.toLowerCase()} gefunden</p>
+          <p>Keine {currentSearchType.label} gefunden</p>
         </div>
       );
     }
@@ -242,15 +228,15 @@ export default function SearchTab({ onNavigate }) {
                 <div className="flex-1">
                   <h3 className="karten-titel">{item.name}</h3>
                   <p className="text-sm text-text-secondary">
-                    {item.position} • {item.team} • {item.value || 0}M €
+                    {item.position} • {getTeamDisplay(item.team)}
                   </p>
                   {(item.goals || 0) > 0 && (
                     <p className="text-xs text-fifa-green">{item.goals || 0} Tore</p>
                   )}
                 </div>
                 <div className="text-right ml-4">
-                  <div className="text-lg font-bold text-fifa-green">
-                    {item.value || 0}M €
+                  <div className="text-lg font-bold text-text-primary num-tabular">
+                    {dez(item.value || 0, 1)} Mio €
                   </div>
                   <div className="text-xs text-text-muted">Zum Spieler →</div>
                 </div>
@@ -279,7 +265,7 @@ export default function SearchTab({ onNavigate }) {
                         if (Array.isArray(aekGoals)) {
                           aekGoals.forEach(goal => {
                             const name = typeof goal === 'string' ? goal : goal?.player;
-                            if (name) goalscorers.push(`${name} (AEK)`);
+                            if (name) goalscorers.push(`${name} (${getTeamDisplay('AEK')})`);
                           });
                         }
                       }
@@ -291,7 +277,7 @@ export default function SearchTab({ onNavigate }) {
                         if (Array.isArray(realGoals)) {
                           realGoals.forEach(goal => {
                             const name = typeof goal === 'string' ? goal : goal?.player;
-                            if (name) goalscorers.push(`${name} (Real)`);
+                            if (name) goalscorers.push(`${name} (${getTeamDisplay('Real')})`);
                           });
                         }
                       }
@@ -315,7 +301,7 @@ export default function SearchTab({ onNavigate }) {
                   )}
                 </div>
                 <div className="text-right ml-4">
-                  <div className="text-lg font-bold text-fifa-green">
+                  <div className="text-lg font-bold text-text-primary num-tabular">
                     {(item.goalsa || 0) + (item.goalsb || 0)} Tore
                   </div>
                   <div className="text-xs text-text-muted">Zum Spiel →</div>
@@ -327,7 +313,7 @@ export default function SearchTab({ onNavigate }) {
               <div className="flex items-center justify-between">
                 <div className="flex-1">
                   <h3 className="karten-titel">{item.type || 'Transaktion'}</h3>
-                  <p className="text-sm text-text-secondary">{item.description || 'Keine Beschreibung'}</p>
+                  <p className="text-sm text-text-secondary">{item.info || 'Keine Beschreibung'}</p>
                   <p className="text-xs text-text-secondary">
                     {new Date(item.date).toLocaleDateString('de-DE')}
                   </p>
@@ -336,7 +322,7 @@ export default function SearchTab({ onNavigate }) {
                   <div className={`text-lg font-bold ${
                     (item.amount || 0) >= 0 ? 'text-system-green' : 'text-system-red'
                   }`}>
-                    {(item.amount || 0) > 0 ? '+' : ''}{item.amount || 0}€
+                    {(item.amount || 0) > 0 ? '+' : ''}{Number(item.amount || 0).toLocaleString('de-DE')} €
                   </div>
                   <div className="text-xs text-text-muted">Zu Finanzen →</div>
                 </div>
@@ -347,14 +333,14 @@ export default function SearchTab({ onNavigate }) {
               <div className="flex items-center justify-between">
                 <div className="flex-1">
                   <h3 className="karten-titel">{item.player_name}</h3>
-                  <p className="text-sm text-text-secondary">{item.team} • {item.type}</p>
+                  <p className="text-sm text-text-secondary">{getTeamDisplay(item.team)} • {item.type}</p>
                   {item.reason && (
                     <p className="text-xs text-text-secondary">{item.reason}</p>
                   )}
                 </div>
                 <div className="text-right ml-4">
                   <div className="text-sm text-system-red">
-                    {item.duration || 1} Spiel{(item.duration || 1) !== 1 ? 'e' : ''}
+                    {item.totalgames || 0} {item.totalgames === 1 ? 'Spiel' : 'Spiele'}
                   </div>
                   <div className="text-xs text-text-muted">Zu Sperren →</div>
                 </div>
@@ -387,11 +373,11 @@ export default function SearchTab({ onNavigate }) {
             key={type.id}
             onClick={() => {
               setActiveSearchType(type.id);
-              setSearchResults([]);
+              setSearchResults(null);
             }}
             className={`search-nav-button flex items-center space-x-2 px-4 py-2 rounded-lg whitespace-nowrap transition-colors ${
               activeSearchType === type.id
-                ? 'bg-fifa-green text-white'
+                ? 'bg-fifa-green text-[color:var(--brand-auf)]'
                 : 'bg-bg-secondary text-text-muted hover:bg-bg-tertiary'
             }`}
             title={type.label}
@@ -406,6 +392,7 @@ export default function SearchTab({ onNavigate }) {
 
       {/* Enhanced Search */}
       <EnhancedSearch
+        key={activeSearchType}
         data={currentSearchType.data}
         searchFields={currentSearchType.searchFields}
         filterOptions={currentSearchType.filterOptions}
@@ -418,9 +405,9 @@ export default function SearchTab({ onNavigate }) {
       <div className="modern-card">
         <div className="p-4 border-b border-border-light">
           <h4 className="karten-titel">
-            {searchResults.length > 0 ? 'Suchergebnisse' : `Alle ${currentSearchType.label}`}
+            {searchResults && searchResults.length < currentSearchType.data.length ? 'Suchergebnisse' : `Alle ${currentSearchType.label}`}
             <span className="text-text-secondary ml-2">
-              ({searchResults.length > 0 ? searchResults.length : currentSearchType.data.length})
+              ({(searchResults ?? currentSearchType.data).length})
             </span>
           </h4>
         </div>

@@ -167,7 +167,7 @@ export default function NotificationSystem({ onNavigate }) {
       case 'player-ban':
         return `${data.playerName} wurde für ${data.games} Spiele gesperrt`;
       case 'financial-milestone':
-        return `${data.team} hat ${data.amount}M € erreicht`;
+        return `${data.team} hat ${data.amount} Mio € erreicht`;
       case 'achievement-unlocked':
         return `"${data.name}" - ${data.description}`;
       case 'system-update':

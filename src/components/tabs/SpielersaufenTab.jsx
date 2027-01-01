@@ -436,7 +436,7 @@ export default function SpielersaufenTab() {
               <div className="flex items-center gap-1.5">
                 <span className="text-xs text-text-tertiary">Eigener:</span>
                 <ZahlFeld ganzzahl wert={String(data.settings.mentionsPerShot)}
-                  onChange={setMPS}
+                  onChange={setMPS} aria-label="Eigene Anzahl Nennungen pro Shot"
                   className="w-14 h-10 text-center border border-border-medium rounded-lg text-sm font-bold focus:outline-none focus:ring-2 focus:ring-system-orange" />
               </div>
             </div>
@@ -456,9 +456,9 @@ export default function SpielersaufenTab() {
               <input value={newPName} onChange={e => setNewPName(e.target.value)}
                 onKeyDown={e => e.key==='Enter' && addParticipant()}
                 placeholder="Name eingeben…"
-                className="flex-1 border border-border-medium rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-system-orange" />
-              <button onClick={addParticipant}
-                className="bg-system-orange hover:bg-system-orange active:scale-95 text-white px-4 rounded-xl font-bold text-xl transition-all">+</button>
+                className="flex-1 min-w-0 border border-border-medium rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-system-orange" />
+              <button onClick={addParticipant} aria-label="Mitspieler hinzufügen"
+                className="flex-shrink-0 bg-system-orange hover:bg-system-orange active:scale-95 text-white px-4 rounded-xl font-bold text-xl transition-all">+</button>
             </div>
             <div className="space-y-2">
               {data.participants.map(p => {
@@ -588,7 +588,7 @@ export default function SpielersaufenTab() {
                     placeholder="#" className="w-14 border border-border-medium rounded-xl px-2 py-2.5 text-sm text-center focus:outline-none focus:ring-2 focus:ring-system-blue" />
                   <input value={newPl.name} onChange={e => setNewPl(p => ({ ...p, name: e.target.value }))}
                     onKeyDown={e => e.key==='Enter' && addPlayer()}
-                    placeholder="Spielername…" className="flex-1 border border-border-medium rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-system-blue" />
+                    placeholder="Spielername…" className="flex-1 min-w-0 border border-border-medium rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-system-blue" />
                   <button onClick={addPlayer}
                     className="bg-system-blue hover:bg-system-blue active:scale-95 text-white px-4 rounded-xl font-bold text-xl transition-all">+</button>
                 </div>

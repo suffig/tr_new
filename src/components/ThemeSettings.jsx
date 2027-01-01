@@ -101,7 +101,7 @@ export default function ThemeSettings() {
             </div>
             <button
               onClick={toggleTheme}
-              className="bg-fifa-green hover:bg-system-green-dark text-white px-4 py-2 rounded-lg transition-all duration-300 flex items-center space-x-2"
+              className="bg-fifa-green hover:brightness-105 text-[color:var(--brand-auf)] px-4 py-2 rounded-lg transition-all duration-300 flex items-center space-x-2"
             >
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} strokeWidth={2.1} />
               <span className="text-sm font-medium">
@@ -120,7 +120,7 @@ export default function ThemeSettings() {
                 Darstellungshinweise
               </div>
               <div className="text-xs text-system-blue dark:text-system-blue space-y-1">
-                <p>• <strong>Automatisch:</strong> Wechselt automatisch basierend auf Ihren Systemeinstellungen</p>
+                <p>• <strong>Automatisch:</strong> Wechselt automatisch nach deinen Systemeinstellungen</p>
                 <p>• <strong>Hell:</strong> Optimiert für helle Umgebungen und bessere Akkulaufzeit</p>
                 <p>• <strong>Dunkel:</strong> Reduziert Augenbelastung bei schwachem Licht</p>
                 <p>• Alle Karten, Modals und UI-Elemente passen sich automatisch an</p>

@@ -5,6 +5,7 @@ import LoadingSpinner from '../LoadingSpinner';
 import HorizontalNavigation from '../HorizontalNavigation';
 import TeamLogo from '../TeamLogo';
 import { getTeamDisplay, getTeamShort } from '../../constants/teams';
+import { dez } from '../../utils/zahlen';
 import { heuteLokal } from '../../utils/datum';
 import { checkMilestones } from '../../utils/milestoneAlerts';
 import SaisonZeitstrahl from './matches/SaisonZeitstrahl';
@@ -403,7 +404,7 @@ export default function MatchesTab({ onNavigate }) {
           <div className="mb-4">
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-text-muted">
-                {matches.length === (allMatches?.length || 0) ? `${matches.length} Spiele` : `${matches.length} von ${allMatches?.length || 0}`}
+                {matches.length === (allMatches?.length || 0) ? `${matches.length} ${matches.length === 1 ? 'Spiel' : 'Spiele'}` : `${matches.length} von ${allMatches?.length || 0}`}
               </span>
               <button
                 onClick={() => setFilterExpanded(!filterExpanded)}
@@ -668,7 +669,7 @@ export default function MatchesTab({ onNavigate }) {
                                                 {playerInfo.name}
                                                 {isObject && goal.count > 1 && <span className={`ml-2 text-xs font-bold ${side.color}`}>{goal.count}×</span>}
                                               </span>
-                                              <span className="text-xs text-text-tertiary flex-shrink-0 ml-2">{playerInfo.value}M €</span>
+                                              <span className="text-xs text-text-tertiary flex-shrink-0 ml-2">{dez(playerInfo.value, 1)} Mio €</span>
                                             </div>
                                           );
                                         })}
@@ -694,7 +695,7 @@ export default function MatchesTab({ onNavigate }) {
                                     return (
                                       <div className="bg-system-orange/10 rounded-lg px-3 py-2">
                                         <div className="font-semibold text-text-primary text-sm">{match.manofthematch}</div>
-                                        <div className="text-xs text-text-muted mt-0.5">{playerInfo.team} · {playerInfo.value}M €</div>
+                                        <div className="text-xs text-text-muted mt-0.5">{getTeamDisplay(playerInfo.team)} · {dez(playerInfo.value, 1)} Mio €</div>
                                       </div>
                                     );
                                   })()

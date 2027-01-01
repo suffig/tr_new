@@ -11,6 +11,20 @@ import { getTeamDisplay, getTeamShort } from '../../constants/teams';
 import OffeneRechnung from './finanzen/OffeneRechnung';
 import '../../styles/match-animations.css';
 
+/** Neueste zuerst; am selben Tag entscheidet die spätere Buchung. */
+const neuesteZuerst = (liste) => [...liste].sort((a, b) =>
+  String(b.date || '').localeCompare(String(a.date || '')) || (b.id || 0) - (a.id || 0));
+
+/**
+ * Buchungstext für die Anzeige. Wechsel sind als „Name · AEK → Real" mit den
+ * internen Kürzeln gespeichert; gezeigt werden die Vereine der Saison.
+ */
+const zweck = (t) => {
+  const text = t.info || t.type || 'Transaktion';
+  if (!text.includes('→')) return text;
+  return text.replace(/\b(AEK|Real)\b(?=\s*(→|$))/g, (k) => getTeamShort(k));
+};
+
 export default function FinanzenTab({ onNavigate, showHints = false }) { // eslint-disable-line no-unused-vars
   const [expandedMatches, setExpandedMatches] = useState(null); // null = not yet initialized
   const [currentView, setCurrentView] = useState('overview');
@@ -64,7 +78,7 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
 
   const getTeamTransactions = (teamName) => {
     if (!transactions) return [];
-    return transactions.filter(t => t.team === teamName);
+    return neuesteZuerst(transactions.filter(t => t.team === teamName));
   };
 
   const formatCurrency = (amount) => {
@@ -181,7 +195,7 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
         (t.type || '').toLowerCase().includes(q)
       );
     }
-    return list;
+    return neuesteZuerst(list);
   };
 
   const txFiltersActive = txFilters.team !== 'all' || txFilters.type !== 'all' || !!txFilters.search.trim();
@@ -259,7 +273,7 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
               <div className="text-[11px] text-text-tertiary mt-0.5">Schulden</div>
             </div>
             <div className="bg-bg-tertiary rounded-xl p-3 text-center">
-              <div className="font-bold text-sm text-text-primary">{formatCurrency(total)}</div>
+              <div className="font-bold text-sm text-text-primary">{Math.abs(total) >= 1e6 ? formatPlayerValue(total / 1e6) : formatCurrency(total)}</div>
               <div className="text-[11px] text-text-tertiary mt-0.5">Gesamt</div>
             </div>
           </div>
@@ -291,7 +305,7 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
                         Der Zweck ist frei formulierter Text aus der
                         Erfassung, den kann man nicht kuerzen. */}
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-medium text-text-primary truncate">{t.info || t.type || 'Transaktion'}</div>
+                      <div className="text-sm font-medium text-text-primary truncate">{zweck(t)}</div>
                       <div className="text-caption1 text-text-muted num-tabular">{t.date ? new Date(t.date).toLocaleDateString('de-DE') : t.type}</div>
                     </div>
                   </div>
@@ -455,11 +469,11 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
                         ); })()}
                         <div className="min-w-0">
                           <div className="text-sm font-medium text-text-primary truncate">
-                            {transaction.info || transaction.type || 'Transaktion'}
+                            {zweck(transaction)}
                           </div>
                           <div className="flex items-center gap-1.5 text-xs text-text-muted mt-0.5">
                             <span className={`font-medium ${transaction.team === 'AEK' ? 'text-system-blue' : 'text-system-red'}`}>
-                              {transaction.team}
+                              {getTeamDisplay(transaction.team)}
                             </span>
                             <span>·</span>
                             <span className="truncate">{new Date(transaction.date).toLocaleDateString('de-DE')}</span>
@@ -622,11 +636,11 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
                         ); })()}
                               <div className="min-w-0">
                                 <h5 className="font-medium text-text-primary text-sm truncate">
-                                  {transaction.info || 'Transaktion'}
+                                  {zweck(transaction)}
                                 </h5>
                                 <div className="flex items-center gap-2 text-xs text-text-muted mt-0.5">
                                   <span className={`font-medium ${transaction.team === 'AEK' ? 'text-system-blue' : 'text-system-red'}`}>
-                                    {transaction.team}
+                                    {getTeamDisplay(transaction.team)}
                                   </span>
                                   <span>·</span>
                                   <span>{transaction.type}</span>
@@ -687,11 +701,11 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
                         ); })()}
                       <div className="min-w-0">
                         <h5 className="font-medium text-text-primary text-sm truncate">
-                          {transaction.info || 'Transaktion'}
+                          {zweck(transaction)}
                         </h5>
                         <div className="flex items-center gap-2 text-xs text-text-muted mt-0.5">
                           <span className={`font-medium ${transaction.team === 'AEK' ? 'text-system-blue' : 'text-system-red'}`}>
-                            {transaction.team}
+                            {getTeamDisplay(transaction.team)}
                           </span>
                           <span>·</span>
                           <span>{transaction.type}</span>
@@ -743,7 +757,7 @@ export default function FinanzenTab({ onNavigate, showHints = false }) { // esli
               <div>
                 <h4 className="karten-titel text-system-blue mb-1">Transaktionen verwalten</h4>
                 <p className="text-system-blue text-sm">
-                  Um neue Transaktionen hinzuzufügen, nutzen Sie den Verwaltungsbereich.
+                  Um neue Transaktionen hinzuzufügen, nutze den Verwaltungsbereich.
                 </p>
               </div>
             </div>

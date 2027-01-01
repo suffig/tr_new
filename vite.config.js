@@ -13,7 +13,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}']
+        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        // Startbilder laedt iOS selbst, das alte Logo und die Testseiten
+        // braucht niemand offline — das waren zusammen gut 2 MB Vorabladung.
+        globIgnores: ['assets/splash/**', 'assets/logo-alt/**', 'test.html', 'match-enhancements-demo.html']
       },
       // apple-touch-icon.png liegt im Wurzelverzeichnis: iOS sucht genau dort,
       // wenn kein passendes <link> greift. favicon.ico und masked-icon.svg

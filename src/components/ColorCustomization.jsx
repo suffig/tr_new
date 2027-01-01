@@ -133,6 +133,7 @@ export default function ColorCustomization() {
         <div className="relative">
           <input
             type="color"
+            aria-label={label}
             value={value}
             onChange={(e) => handleColorChange(colorKey, e.target.value)}
             className="w-12 h-12 rounded-lg border-2 border-border-medium cursor-pointer appearance-none"
@@ -260,7 +261,7 @@ export default function ColorCustomization() {
             disabled={!hasChanges}
             className={`flex-1 py-3 px-4 rounded-lg font-medium transition-all duration-300 ${
               hasChanges
-                ? 'bg-fifa-green hover:bg-system-green-dark text-white'
+                ? 'bg-fifa-green hover:brightness-105 text-[color:var(--brand-auf)]'
                 : 'bg-border-medium text-text-muted cursor-not-allowed'
             }`}
           >
@@ -323,7 +324,7 @@ export default function ColorCustomization() {
               <div className="text-xs text-system-blue dark:text-system-blue space-y-1">
                 <p>• Änderungen werden sofort in der Vorschau angezeigt</p>
                 <p>• Gespeicherte Farben werden automatisch bei der nächsten Anmeldung geladen</p>
-                <p>• Verwenden Sie Hex-Codes (#RRGGBB) für präzise Farben</p>
+                <p>• Verwende Hex-Codes (#RRGGBB) für präzise Farben</p>
                 <p>• Team-spezifische Presets helfen bei der schnellen Anpassung</p>
               </div>
             </div>

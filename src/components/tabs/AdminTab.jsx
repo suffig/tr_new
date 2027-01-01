@@ -25,7 +25,7 @@ export default function AdminTab({ onLogout, onNavigate, showHints = false, user
           </div>
           <h3 className="karten-titel mb-2">Zugriff verweigert</h3>
           <p className="text-text-secondary mb-4">
-            Sie haben keine Berechtigung, auf den Admin-Bereich zuzugreifen.
+            Du hast keinen Zugriff auf die Verwaltung.
           </p>
           <button 
             onClick={() => onNavigate('matches')}
@@ -169,7 +169,7 @@ export default function AdminTab({ onLogout, onNavigate, showHints = false, user
             aria-label="Abmelden"
           >
             <Icon name="logout" size={16} strokeWidth={2} />
-            <span className="text-sm font-medium">Logout</span>
+            <span className="text-sm font-medium">Abmelden</span>
           </button>
         </div>
       </div>

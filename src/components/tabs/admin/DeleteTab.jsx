@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import Icon from '../../icons/Icon';
 import { useSupabaseQuery, useSupabaseMutation } from '../../../hooks/useSupabase';
-import { TEAMS, getTeamDisplay } from '../../../constants/teams';
+import { getTeamDisplay } from '../../../constants/teams';
 import { deleteMatch } from '../../../services/matchService';
 import { loescheBuchung } from '../../../services/buchung';
+import TeamLogo from '../../TeamLogo';
 import LoadingSpinner from '../../LoadingSpinner';
 import toast from 'react-hot-toast';
 
@@ -308,11 +309,6 @@ export default function DeleteTab() {
     }
   };
 
-  const getTeamIcon = (team) => {
-    const teamData = TEAMS.find(t => t.value === team);
-    return teamData ? teamData.icon : null;
-  };
-
   // Filter functions
   const filterPlayers = (players) => {
     if (!searchQuery) return players || [];
@@ -367,11 +363,11 @@ export default function DeleteTab() {
         {filteredPlayers.map((player) => (
           <div key={player.id} className="flex items-center justify-between p-3 bg-bg-tertiary rounded-lg">
             <div className="flex items-center space-x-3">
-              <span className="text-lg">{getTeamIcon(player.team)}</span>
+              <TeamLogo team={player.team} size="sm" className="flex-shrink-0" />
               <div>
                 <h4 className="karten-titel">{player.name}</h4>
                 <p className="text-sm text-text-muted">
-                  {player.team} • {player.position}
+                  {getTeamDisplay(player.team)} • {player.position}
                   {player.goals !== undefined && (
                     <span className="ml-2">• {player.goals} Tore</span>
                   )}
@@ -381,9 +377,9 @@ export default function DeleteTab() {
             <button
               onClick={() => handleDeletePlayer(player)}
               disabled={loading}
-              className="btn-secondary btn-sm text-system-red hover:bg-system-red/10 disabled:opacity-50"
+              className="btn-secondary btn-sm flex-shrink-0 text-system-red hover:bg-system-red/10 disabled:opacity-50"
             >
-              <Icon name="trash" size={14} strokeWidth={2} className="inline-block mr-1 align-[-2px]" />
+              <Icon name="trash" size={14} strokeWidth={2} className="flex-shrink-0" />
               Löschen
             </button>
           </div>
@@ -433,7 +429,7 @@ export default function DeleteTab() {
               disabled={loading}
               className="btn-primary btn-sm bg-system-red hover:bg-system-red text-white disabled:opacity-50"
             >
-              <Icon name="trash" size={14} strokeWidth={2} className="inline-block mr-1 align-[-2px]" />
+              <Icon name="trash" size={14} strokeWidth={2} className="flex-shrink-0" />
               {selectedMatches.size} Spiele löschen
             </button>
           )}
@@ -463,7 +459,7 @@ export default function DeleteTab() {
                     </p>
                     {match.manofthematch && (
                       <p className="text-xs text-text-muted mt-1">
-                        <Icon name="star" size={14} strokeWidth={2} className="inline-block mr-1 align-[-2px]" />
+                        <Icon name="star" size={14} strokeWidth={2} className="flex-shrink-0" />
                         SdS: {match.manofthematch}
                       </p>
                     )}
@@ -472,9 +468,9 @@ export default function DeleteTab() {
                   <button
                     onClick={() => handleDeleteMatch(match)}
                     disabled={loading}
-                    className="btn-secondary btn-sm text-system-red hover:bg-system-red/10 disabled:opacity-50"
+                    className="btn-secondary btn-sm flex-shrink-0 text-system-red hover:bg-system-red/10 disabled:opacity-50"
                   >
-                    <Icon name="trash" size={14} strokeWidth={2} className="inline-block mr-1 align-[-2px]" />
+                    <Icon name="trash" size={14} strokeWidth={2} className="flex-shrink-0" />
                     Einzeln löschen
                   </button>
                 </div>
@@ -514,7 +510,7 @@ export default function DeleteTab() {
         {filteredBans.map((ban) => (
           <div key={ban.id} className="flex items-center justify-between p-3 bg-bg-tertiary rounded-lg">
             <div className="flex items-center space-x-3">
-              <span className="text-lg">{getTeamIcon(ban.team)}</span>
+              <TeamLogo team={ban.team} size="sm" className="flex-shrink-0" />
               <div>
                 <h4 className="karten-titel">{getPlayerName(ban)}</h4>
                 <p className="text-sm text-text-muted">
@@ -531,9 +527,9 @@ export default function DeleteTab() {
             <button
               onClick={() => handleDeleteBan(ban)}
               disabled={loading}
-              className="btn-secondary btn-sm text-system-red hover:bg-system-red/10 disabled:opacity-50"
+              className="btn-secondary btn-sm flex-shrink-0 text-system-red hover:bg-system-red/10 disabled:opacity-50"
             >
-              <Icon name="trash" size={14} strokeWidth={2} className="inline-block mr-1 align-[-2px]" />
+              <Icon name="trash" size={14} strokeWidth={2} className="flex-shrink-0" />
               Löschen
             </button>
           </div>
@@ -563,7 +559,7 @@ export default function DeleteTab() {
         {filteredTransactions.map((transaction) => (
           <div key={transaction.id} className="flex items-center justify-between p-3 bg-bg-tertiary rounded-lg">
             <div className="flex items-center space-x-3">
-              <span className="text-lg">{getTeamIcon(transaction.team)}</span>
+              <TeamLogo team={transaction.team} size="sm" className="flex-shrink-0" />
               <div className="flex-1">
                 <h4 className="karten-titel">{transaction.type}</h4>
                 <p className="text-sm text-text-muted">
@@ -581,7 +577,7 @@ export default function DeleteTab() {
                 )}
                 {getMatchContext(transaction) && (
                   <p className="text-xs text-system-blue mt-1">
-                    <Icon name="football" size={14} strokeWidth={2} className="inline-block mr-1 align-[-2px]" />
+                    <Icon name="football" size={14} strokeWidth={2} className="flex-shrink-0" />
                     {getMatchContext(transaction)}
                   </p>
                 )}
@@ -590,9 +586,9 @@ export default function DeleteTab() {
             <button
               onClick={() => handleDeleteTransaction(transaction)}
               disabled={loading}
-              className="btn-secondary btn-sm text-system-red hover:bg-system-red/10 disabled:opacity-50"
+              className="btn-secondary btn-sm flex-shrink-0 text-system-red hover:bg-system-red/10 disabled:opacity-50"
             >
-              <Icon name="trash" size={14} strokeWidth={2} className="inline-block mr-1 align-[-2px]" />
+              <Icon name="trash" size={14} strokeWidth={2} className="flex-shrink-0" />
               Löschen
             </button>
           </div>
@@ -623,7 +619,7 @@ export default function DeleteTab() {
           Daten löschen
         </h3>
         <p className="text-text-muted text-sm">
-          Verwalten Sie die Löschung von Spielern, Spielen, Sperren und Transaktionen.
+          Spieler, Spiele, Sperren und Transaktionen löschen.
         </p>
       </div>
 
@@ -703,7 +699,7 @@ export default function DeleteTab() {
             <h4 className="karten-titel text-system-red mb-1">Achtung</h4>
             <p className="text-system-red text-sm">
               Das Löschen von Daten ist permanent und kann nicht rückgängig gemacht werden. 
-              Bitte überprüfen Sie Ihre Auswahl sorgfältig, bevor Sie fortfahren.
+              Bitte prüfe deine Auswahl, bevor du fortfährst.
             </p>
           </div>
         </div>

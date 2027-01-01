@@ -1,4 +1,5 @@
 import Icon from './icons/Icon';
+import { getTeamDisplay } from '../constants/teams';
 import { useState, useEffect, useCallback } from 'react';
 import { useSupabaseQuery } from '../hooks/useSupabase';
 
@@ -129,7 +130,7 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
 
       {/* Search Modal */}
       {isOpen && (
-        <div className="fixed inset-0 modal-schleier flex items-start justify-center pt-20 z-50">
+        <div className="fixed inset-0 modal-schleier flex items-start justify-center pt-20 z-[70]">
           <div className="bg-bg-primary border border-border-light rounded-lg shadow-xl w-full max-w-2xl mx-4">
             {/* Search Input */}
             <div className="p-4 border-b border-border-light">
@@ -154,7 +155,7 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
                     onClick={() => setActiveFilter(filter.id)}
                     className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all duration-200 ${
                       activeFilter === filter.id
-                        ? 'bg-fifa-green text-white'
+                        ? 'bg-fifa-green text-[color:var(--brand-auf)]'
                         : 'bg-bg-secondary text-text-muted hover:bg-bg-tertiary hover:text-text-primary border border-border-light'
                     }`}
                   >
@@ -195,8 +196,8 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
                       onClick={() => handleSelectResult(result)}
                       className={`w-full text-left p-3 rounded-lg transition-all duration-200 ${
                         index === selectedIndex
-                          ? 'bg-fifa-green bg-opacity-10 border border-fifa-green'
-                          : 'hover:bg-bg-secondary'
+                          ? 'bg-bg-tertiary border border-fifa-green'
+                          : 'border border-transparent hover:bg-bg-secondary'
                       }`}
                     >
                       <div className="flex items-center gap-3">
@@ -223,9 +224,9 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
             <div className="p-3 border-t border-border-light bg-bg-secondary">
               <div className="flex items-center justify-between text-xs text-text-secondary">
                 <div className="flex items-center gap-4">
-                  <span>↑↓ Navigation</span>
-                  <span>⏎ Auswählen</span>
-                  <span>Esc Schließen</span>
+                  <span className="hidden sm:inline">↑↓ Navigation</span>
+                  <span className="hidden sm:inline">⏎ Auswählen</span>
+                  <span className="hidden sm:inline">Esc Schließen</span>
                 </div>
                 <span>{searchResults.length} {searchResults.length === 1 ? 'Ergebnis' : 'Ergebnisse'}</span>
               </div>
@@ -240,11 +241,20 @@ export default function GlobalSearch({ onNavigate, onClose, sofortOffen = false 
 /** "FC24 · " vor die Beschreibung, sonst weiss man beim Treffer nicht, wann. */
 const saison = (zeile) => (zeile?.fifa_version ? `${zeile.fifa_version} · ` : '');
 
+/** Namen aus einer Torliste — Liste oder JSON-Text, Eintraege Text oder {player}. */
+function torschuetzen(liste) {
+  try {
+    const l = typeof liste === 'string' ? JSON.parse(liste) : liste;
+    return Array.isArray(l) ? l.map((t) => (typeof t === 'string' ? t : t?.player)).filter(Boolean) : [];
+  } catch { return []; }
+}
+
 function getSearchResults(query, data) {
   if (!query || query.length < 2) return [];
 
   const results = [];
-  const searchTerm = query.toLowerCase();
+  const searchTerm = query.trim().toLowerCase();
+  if (!searchTerm) return [];
 
   // Biere aus dem Katalog der Bierboerse
   if (data.biere) {
@@ -275,7 +285,7 @@ function getSearchResults(query, data) {
     data.players.forEach(player => {
       if (
         player.name?.toLowerCase().includes(searchTerm) ||
-        player.team?.toLowerCase().includes(searchTerm) ||
+        getTeamDisplay(player.team, player.fifa_version)?.toLowerCase().includes(searchTerm) ||
         player.position?.toLowerCase().includes(searchTerm)
       ) {
         results.push({
@@ -283,7 +293,7 @@ function getSearchResults(query, data) {
           id: player.id,
           icon: 'user',
           title: player.name,
-          description: `${saison(player)}${player.team} • ${player.position} • ${(Number(player.value) || 0).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mio €`,
+          description: `${saison(player)}${getTeamDisplay(player.team, player.fifa_version)} • ${player.position} • ${(Number(player.value) || 0).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mio €`,
           category: 'Spieler',
           tab: 'squad',
           action: { type: 'showPlayer', playerId: player.id }
@@ -296,15 +306,22 @@ function getSearchResults(query, data) {
   if (data.matches) {
     data.matches.forEach(match => {
       const matchDate = new Date(match.date).toLocaleDateString('de-DE');
-      const searchableText = `${matchDate} AEK ${match.goalsa || 0} ${match.goalsb || 0} Real`;
+      const heim = getTeamDisplay('AEK', match.fifa_version);
+      const gast = getTeamDisplay('Real', match.fifa_version);
+      const ergebnis = `${match.goalsa || 0}:${match.goalsb || 0}`;
+      const searchableText = [matchDate, heim, ergebnis, gast, match.manofthematch,
+        ...torschuetzen(match.goalslista), ...torschuetzen(match.goalslistb)].filter(Boolean).join(' ');
       
-      if (searchableText.toLowerCase().includes(searchTerm)) {
+      // Alle Woerter muessen vorkommen, die Reihenfolge ist egal: „dynamo 3:1".
+      const text = searchableText.toLowerCase();
+      if (searchTerm.split(/\s+/).every((wort) => text.includes(wort))) {
         results.push({
           type: 'match',
           id: match.id,
+          datum: match.date,
           icon: 'football',
-          title: `AEK ${match.goalsa || 0} - ${match.goalsb || 0} Real`,
-          description: `${saison(match)}${matchDate} • ${match.sds ? `SdS: ${match.sds}` : 'Kein SdS'}`,
+          title: `${heim} ${ergebnis} ${gast}`,
+          description: `${saison(match)}${matchDate} • ${match.manofthematch ? `SdS: ${match.manofthematch}` : 'Kein SdS'}`,
           category: 'Spiel',
           tab: 'matches',
           action: { type: 'showMatch', matchId: match.id }
@@ -343,20 +360,22 @@ function getSearchResults(query, data) {
   if (data.transactions) {
     data.transactions.forEach(transaction => {
       const amount = transaction.amount || 0;
-      const formattedAmount = `${amount > 0 ? '+' : ''}${amount}€`;
+      const formattedAmount = `${amount > 0 ? '+' : ''}${Number(amount).toLocaleString('de-DE')} €`;
       const date = new Date(transaction.date).toLocaleDateString('de-DE');
       
       if (
         transaction.type?.toLowerCase().includes(searchTerm) ||
-        transaction.description?.toLowerCase().includes(searchTerm) ||
-        formattedAmount.includes(searchTerm)
+        transaction.info?.toLowerCase().includes(searchTerm) ||
+        formattedAmount.includes(searchTerm) ||
+        String(amount).includes(searchTerm)
       ) {
         results.push({
           type: 'transaction',
           id: transaction.id,
+          datum: transaction.date,
           icon: 'euro',
           title: `${transaction.type || 'Transaktion'} • ${formattedAmount}`,
-          description: `${date} • ${transaction.description || 'Keine Beschreibung'}`,
+          description: `${date} • ${transaction.info || 'Keine Beschreibung'}`,
           category: 'Finanzen',
           tab: 'finanzen',
           action: { type: 'showTransaction', transactionId: transaction.id }
@@ -373,6 +392,9 @@ function getSearchResults(query, data) {
     if (aExact && !bExact) return -1;
     if (!aExact && bExact) return 1;
     
+    // Bei Spielen und Buchungen zaehlt das juengste zuerst.
+    if (a.datum && b.datum && a.datum !== b.datum) return a.datum < b.datum ? 1 : -1;
+
     return a.title.localeCompare(b.title);
   }).slice(0, 10); // Limit to 10 results
 }

@@ -122,19 +122,19 @@ export default function TeamCatalogTab() {
              volle Breite zur Verfuegung und alle Namen passen. */
           <div key={t.name} className="bg-bg-tertiary rounded-xl px-3 py-2">
             <div className="text-sm font-medium text-text-primary truncate">{t.name}</div>
-            <div className="mt-1 flex items-center justify-between gap-2">
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0"><Stars rating={t.rating} /><span className="text-[11px] text-text-tertiary tabular-nums">{fmtRating(t.rating)}</span></div>
             <div className="flex items-center gap-1.5 flex-shrink-0">
               {t.rating == null ? (
                 <button onClick={() => editRating(t.name, 3)} className="text-[11px] px-2 py-1.5 rounded-lg bg-bg-secondary border border-border-light text-text-secondary">Rating +</button>
               ) : (
                 <>
-                  <button onClick={() => editRating(t.name, Math.max(0.5, t.rating - 0.5))} className="w-7 h-7 rounded-lg bg-bg-secondary border border-border-light text-text-secondary font-semibold">−</button>
-                  <button onClick={() => editRating(t.name, Math.min(5, t.rating + 0.5))} className="w-7 h-7 rounded-lg bg-bg-secondary border border-border-light text-text-secondary font-semibold">+</button>
+                  <button onClick={() => editRating(t.name, Math.max(0.5, t.rating - 0.5))} aria-label={`${t.name}: Sterne verringern`} className="w-7 h-7 rounded-lg bg-bg-secondary border border-border-light text-text-secondary font-semibold">−</button>
+                  <button onClick={() => editRating(t.name, Math.min(5, t.rating + 0.5))} aria-label={`${t.name}: Sterne erhöhen`} className="w-7 h-7 rounded-lg bg-bg-secondary border border-border-light text-text-secondary font-semibold">+</button>
                   <button onClick={() => editRating(t.name, null)} title="Rating entfernen" className="w-7 h-7 rounded-lg bg-bg-secondary border border-border-light text-text-tertiary text-xs">∅</button>
                 </>
               )}
-              <button onClick={() => onRemove(t.name)} aria-label="Team entfernen" className="w-7 h-7 rounded-lg btn-soft btn-soft-red flex items-center justify-center">
+              <button onClick={() => onRemove(t.name)} aria-label={`${t.name} entfernen`} className="w-7 h-7 rounded-lg btn-soft btn-soft-red flex items-center justify-center">
                 <Icon name="trash" size={14} strokeWidth={2} />
               </button>
             </div>

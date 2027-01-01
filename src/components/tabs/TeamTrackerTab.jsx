@@ -654,7 +654,7 @@ export default function TeamTrackerTab() {
               also wurde "England (Frauen)" mitten im Wort gekappt. Unten neben
               den Sternen ist Platz, und die Zeile bleibt ruhiger. */}
           <div className={`text-sm font-medium truncate ${cnt > 0 ? '' : 'text-text-primary'}`}>{t.name}</div>
-          <div className="mt-0.5 flex items-center gap-1.5">
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
             <StarRating rating={t.rating} />
             {t.national && (
               <span className="flex-shrink-0 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-system-blue/12 text-system-blue">National</span>
@@ -869,6 +869,7 @@ export default function TeamTrackerTab() {
               {duellEntwurf && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-system-orange" />}
             </button>
             <button onClick={() => setFiltersOpen((o) => !o)}
+              aria-label="Teams filtern" aria-expanded={filtersOpen}
               className={`flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-3 rounded-xl text-sm font-medium ${ratingFilter !== 'all' || typeFilter !== 'all' || filtersOpen ? 'bg-system-blue/12 text-system-blue' : 'bg-bg-tertiary text-text-secondary'}`}>
               <Icon name="filter" size={16} strokeWidth={2.2} />
               {(ratingFilter !== 'all' || typeFilter !== 'all') && <span className="w-1.5 h-1.5 rounded-full bg-system-blue" />}

@@ -248,7 +248,7 @@ function Abschluss({ stand, version, onAktualisieren, onWeiter }) {
           <Kraefteverhaeltnis
             label="Konto" klein
             aek={stand.aek.konto} real={stand.real.konto}
-            anzeige={(n) => mio(n)}
+            anzeige={(n) => (Math.abs(n) < 1e6 ? `${Math.round(n).toLocaleString('de-DE')} €` : mio(n))}
             aekName={getTeamDisplay('AEK', version)} realName={getTeamDisplay('Real', version)} />
           <Kraefteverhaeltnis
             label="Kaderwert" klein

@@ -117,7 +117,9 @@ const kurzesDatum = (iso) => {
 function useDialogOffen() {
   const [auf, setAuf] = useState(false);
   useEffect(() => {
-    const sieh = () => setAuf(document.body.style.overflow === 'hidden');
+    const sieh = () => setAuf(document.body.style.overflow === 'hidden'
+      // Im Profil gibt es nichts zu erfassen, dort verdeckte der Knopf nur Felder.
+      && !document.querySelector('[data-ohne-schnellerfassung]'));
     sieh();
     const wache = new MutationObserver(sieh);
     wache.observe(document.body, { attributes: true, attributeFilter: ['style'] });

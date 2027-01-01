@@ -188,8 +188,10 @@ export default function AbendRueckblick() {
                 — je rund 165px breit, und darin passt „Alexander vorn".
                 Drei Spalten nebeneinander hätten je 105px gelassen, zu wenig
                 für einen Namen. */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-              <Wert icon="trophy" farbe="text-system-orange" zahl={a.ziehungen.length} label="Ziehungen" />
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-1.5">
+              {a.ziehungen.length > 0 && (
+                <Wert icon="trophy" farbe="text-system-orange" zahl={a.ziehungen.length} label={a.ziehungen.length === 1 ? 'Ziehung' : 'Ziehungen'} />
+              )}
               {/* DER SIEGER, NICHT DIE SUMME.
                   Hier stand die Gesamtzahl der Sterne des Abends. Die sagt,
                   dass getrunken wurde, aber nicht das, worum es geht: wer
@@ -203,31 +205,27 @@ export default function AbendRueckblick() {
                   abgeschnitten („Alexand…"); die Kachel ist auf 375px rund
                   105px breit. Also die Zahl ist der Vorsprung und der Name
                   steht im Label darunter, wo die kleine Schrift hinpasst. */}
-              <Wert icon="starFilled" farbe="text-system-yellow"
-                zahl={sterneSieger === undefined ? '—'
-                  : sterneSieger === null ? '='
+              {sterneSieger !== undefined && <Wert icon="starFilled" farbe="text-system-yellow"
+                zahl={sterneSieger === null ? '='
                     : `+${fmt(Math.abs(a.stand.sterne.alexander - a.stand.sterne.philip))}`}
-                label={sterneSieger === undefined ? 'Sterne'
-                  : sterneSieger === null ? 'Sterne gleich'
-                    : `Sterne: ${sterneSieger} vorn`} />
+                label={sterneSieger === null ? 'Sterne gleich'
+                    : `Sterne: ${sterneSieger} vorn`} />}
               {/* Die Boerse ist der genauere Wert und hat deshalb Vorrang;
                   der Saufen-Zaehler bleibt der Rueckfall. */}
               {/* Kurze genauso: wer vorn war, nicht wie viele es zusammen
                   waren. Die Einzelzahlen stehen als Chips darunter. */}
-              <Wert icon="glass" farbe="text-system-purple"
-                zahl={kurzeSieger === undefined ? '—'
-                  : kurzeSieger === null ? '='
+              {kurzeSieger !== undefined && <Wert icon="glass" farbe="text-system-purple"
+                zahl={kurzeSieger === null ? '='
                     : `+${Math.abs(kurze.alexander - kurze.philip)}`}
-                label={kurzeSieger === undefined ? 'Kurze'
-                  : kurzeSieger === null ? 'Kurze gleich'
-                    : `Kurze: ${kurzeSieger} vorn`} />
+                label={kurzeSieger === null ? 'Kurze gleich'
+                    : `Kurze: ${kurzeSieger} vorn`} />}
               {/* Die Gläser bleiben eine Summe: sie kommen aus der Bierbörse,
                   wo jede Flasche einzeln mit Zahler steht — das ist die
                   Menge des Abends und keine Frage von „wer mehr". Wer das je
                   Person braucht, findet es in der Börse selbst. */}
-              <Wert icon="beer" farbe="text-system-orange"
-                zahl={a.bStat ? a.bStat.glaeser : (a.stand.bier.gesamt || '—')}
-                label={a.bStat ? 'Gläser' : 'Bier'} />
+              {(a.bStat?.glaeser || a.stand.bier.gesamt) > 0 && <Wert icon="beer" farbe="text-system-orange"
+                zahl={a.bStat?.glaeser || a.stand.bier.gesamt}
+                label={a.bStat?.glaeser ? 'Gläser' : 'Bier'} />}
             </div>
 
             {/* SPIEL UND GLAS AN EINEM ORT.
