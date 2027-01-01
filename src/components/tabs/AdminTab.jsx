@@ -13,6 +13,7 @@ import DuellTeamsTab from './admin/DuellTeamsTab';
 import SaisonenTab from './admin/SaisonenTab';
 import PersonenTab from './admin/PersonenTab';
 import SicherungTab from './admin/SicherungTab';
+import PushTab from './admin/PushTab';
 
 const SEITEN = {
   daten: { titel: 'Einträge', icon: 'search', hinweis: 'Suchen, ändern und löschen' },
@@ -20,7 +21,8 @@ const SEITEN = {
   duell: { titel: 'Duell-Teams', icon: 'star', hinweis: 'Sterne ändern, Teams entfernen' },
   saisons: { titel: 'Saisons und Vereine', icon: 'calendar', hinweis: 'Namen, Wappen, neue Saison' },
   personen: { titel: 'Personen', icon: 'user', hinweis: 'Alter und Gewicht für Promille' },
-  sicherung: { titel: 'Datensicherung', icon: 'save', hinweis: 'Alles als Datei' },
+  sicherung: { titel: 'Datensicherung', icon: 'save', hinweis: 'Alles als Datei, auch zurück' },
+  push: { titel: 'Push einrichten', icon: 'bell', hinweis: 'Meldungen bei geschlossener App' },
 };
 
 function Liste({ titel, seiten, onWahl }) {
@@ -101,6 +103,7 @@ export default function AdminTab({ viewRequest }) {
           {seite === 'saisons' && <SaisonenTab />}
           {seite === 'personen' && <PersonenTab />}
           {seite === 'sicherung' && <SicherungTab />}
+          {seite === 'push' && <PushTab />}
         </>
       ) : (
         <div className="p-4 pb-24 mobile-safe-bottom space-y-6">
@@ -142,7 +145,7 @@ export default function AdminTab({ viewRequest }) {
           )}
 
           <Liste titel="Ansehen und ändern" seiten={['daten', 'papierkorb', 'duell']} onWahl={gehe} />
-          <Liste titel="Einstellungen" seiten={['saisons', 'personen', 'sicherung']} onWahl={gehe} />
+          <Liste titel="Einstellungen" seiten={['saisons', 'personen', 'sicherung', 'push']} onWahl={gehe} />
         </div>
       )}
 

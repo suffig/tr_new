@@ -1,19 +1,18 @@
 /* global process */
 // Dieselbe Buchungslogik gegen ein echtes Postgres mit db/35.
 //
-// Laeuft nur, wenn PG_TEST auf einen Server zeigt, in dem eine Vorlage
-// `vorlage` mit Schema, Rechten und Migration liegt; sonst uebersprungen.
+// Laeuft nur mit PG_TEST=<Rechner oder Socket-Verzeichnis>, sonst
+// uebersprungen. Die Datenbank `vorlage` legt tests/datenbank/aufsetzen.sh an.
 // Jeder Test bekommt eine frische Kopie davon.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createRequire } from 'module';
+import pg from 'pg';
 
-const ORT = process.env.PG_TEST; // Verzeichnis des Unix-Sockets
-const pg = ORT ? createRequire(process.env.PG_MODUL || import.meta.url)('pg') : null;
-if (pg) {
-  pg.types.setTypeParser(20, Number);
-  pg.types.setTypeParser(1700, Number);
-  pg.types.setTypeParser(1082, String);
-}
+const ORT = process.env.PG_TEST;
+const PORT = Number(process.env.PGPORT || 5432);
+
+pg.types.setTypeParser(20, Number);
+pg.types.setTypeParser(1700, Number);
+pg.types.setTypeParser(1082, String);
 const ADMIN = 'philip-melchert@live.de';
 const c = vi.hoisted(() => ({ k: null, mail: '', antwortWeg: false, davor: null }));
 
@@ -77,11 +76,11 @@ describe.skipIf(!ORT)('gegen echtes Postgres', () => {
   beforeEach(async () => {
     Object.assign(c, { mail: ADMIN, antwortWeg: false, davor: null });
     const name = `t${Date.now()}${Math.floor(Math.random() * 1e6)}`;
-    const verwalter = new pg.Client({ host: ORT, port: 5499, user: 'postgres', database: 'postgres' });
+    const verwalter = new pg.Client({ host: ORT, port: PORT, user: 'postgres', database: 'postgres' });
     await verwalter.connect();
     await verwalter.query(`create database ${name} template vorlage`);
     await verwalter.end();
-    c.k = new pg.Client({ host: ORT, port: 5499, user: 'postgres', database: name });
+    c.k = new pg.Client({ host: ORT, port: PORT, user: 'postgres', database: name });
     await c.k.connect();
   });
   afterEach(() => c.k.end());

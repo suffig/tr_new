@@ -4,6 +4,10 @@ Ohne diese Einrichtung kommen Meldungen nur, solange die App offen ist oder im
 Hintergrund läuft. Danach auch bei geschlossener App: bei neuen Spielen, beim
 Anpfiff im Live-Modus, bei Buchungen und entschiedenen Spielduellen.
 
+Am einfachsten geht es in der App: **Verwaltung → Push einrichten** zeigt, was
+noch fehlt, kopiert die Texte und schickt am Ende eine Testmeldung. Hier
+dasselbe zum Nachlesen.
+
 ## 1. Tabellen anlegen
 
 Im Supabase-Dashboard unter **SQL Editor** den Inhalt von `db/36_push.sql`
@@ -32,8 +36,8 @@ offen ist“, war Schritt 1 oder 2 nicht erfolgreich.
 
 ## Wenn nichts ankommt
 
-- Man bekommt nie eine Meldung über eigene Einträge. Zum Testen braucht es
-  beide Zugänge auf zwei Geräten.
+- Man bekommt nie eine Meldung über eigene Einträge. Zum Testen gibt es unter
+  Verwaltung → Push einrichten den Knopf „Testmeldung an mich“.
 - `select id, user_id, am from public.push_abos;` zeigt, welche Geräte
   angemeldet sind.
 - Fehler stehen im Dashboard unter Edge Functions → `push` → Logs.

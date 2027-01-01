@@ -3,11 +3,13 @@ import toast from 'react-hot-toast';
 import Icon from '../../icons/Icon';
 import { erstelleSicherung } from '../../../utils/sicherung';
 import { heuteLokal } from '../../../utils/datum';
+import Einspielen from './Einspielen';
 
 /** Alle Daten als eine Datei. */
 export default function SicherungTab() {
   const [laeuft, setLaeuft] = useState(false);
   const [datei, setDatei] = useState(null);
+  const [gesichert, setGesichert] = useState(false);
 
   const erstellen = async () => {
     setLaeuft(true);
@@ -26,7 +28,7 @@ export default function SicherungTab() {
   // nach dem Laden waere es dafuer zu spaet.
   const sichern = async () => {
     try {
-      if (navigator.canShare?.({ files: [datei.f] })) { await navigator.share({ files: [datei.f] }); return; }
+      if (navigator.canShare?.({ files: [datei.f] })) { await navigator.share({ files: [datei.f] }); setGesichert(true); return; }
     } catch (e) {
       if (e?.name === 'AbortError') return;
     }
@@ -36,6 +38,7 @@ export default function SicherungTab() {
     a.download = datei.f.name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
+    setGesichert(true);
   };
 
   return (
@@ -58,8 +61,9 @@ export default function SicherungTab() {
           </>
         )}
       </div>
+      <Einspielen gesichert={gesichert} sicherungLaeuft={laeuft} sichereJetzt={datei ? sichern : erstellen} sichernBereit={!!datei} />
       <p className="px-1 text-caption1 text-text-tertiary">
-        Die Datei enthält alle eure Zahlen lesbar. Wieder einspielen geht nicht über die App, sondern nur von Hand in Supabase.
+        Die Datei enthält alle eure Zahlen lesbar.
       </p>
     </div>
   );

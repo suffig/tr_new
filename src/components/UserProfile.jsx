@@ -1,8 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../contexts/ThemeContext';
-import { getAvailableSeasons, switchToSeason, SEASONS } from '../utils/seasonManager.js';
 import { isPushSupported, getPushEnabled, enablePush, disablePush } from '../utils/notifications.js';
 import { hatAbo } from '../utils/push.js';
 import Icon from './icons/Icon';
@@ -17,8 +16,6 @@ export default function UserProfile({ onClose, onNavigate }) {
   const { user, signOut } = useAuth();
   const { istAdmin, name: ichHeisse, bekannt } = useIchBin();
   const { theme, autoMode, setAutoTheme, setManualTheme } = useTheme();
-  const [seasons, setSeasons] = useState([]);
-  useEffect(() => { setSeasons(getAvailableSeasons()); }, []);
   const [pushOn, setPushOn] = useState(getPushEnabled());
   // Startansicht: 'last' behaelt das bisherige Verhalten (zuletzt benutzter Tab)
   const [startTab, setStartTab] = useState(() => {
@@ -52,7 +49,7 @@ export default function UserProfile({ onClose, onNavigate }) {
   // Navigation, und „Abmelden" ganz unten war verdeckt.
   return createPortal(
     <div className="fixed inset-0 modal-schleier z-[70] flex items-end sm:items-center justify-center sm:p-4"
-         role="dialog" aria-modal="true" aria-label="Profil" data-ohne-schnellerfassung
+         role="dialog" aria-modal="true" aria-label="Profil"
          onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="bg-bg-primary border border-border-light w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto safe-area-bottom">
         {/* Header */}
@@ -137,32 +134,6 @@ export default function UserProfile({ onClose, onNavigate }) {
               </SettingRow>
             </div>
           </div>
-
-          {/* Season / FIFA version */}
-          {seasons.length > 0 && (
-            <div>
-              <div className="section-label">Saison</div>
-              <div className="modern-card">
-                <div className="grid grid-cols-2 gap-2">
-                  {seasons.map((s) => {
-                    const short = s.id === SEASONS.LEGACY ? 'FC25' : 'FC26';
-                    return (
-                      <button
-                        key={s.id}
-                        onClick={() => { if (!s.isActive) switchToSeason(s.id); }}
-                        disabled={s.isActive}
-                        className={`flex flex-col items-center gap-0.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${s.isActive ? 'bg-system-green text-white' : 'bg-bg-tertiary text-text-secondary hover:text-text-primary'}`}
-                      >
-                        <span>{short}</span>
-                        <span className={`text-[10px] font-medium ${s.isActive ? 'text-white/80' : 'text-text-tertiary'}`}>{s.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="text-[11px] text-text-tertiary text-center mt-2">Wechsel lädt die App neu · Daten je Saison getrennt</p>
-              </div>
-            </div>
-          )}
 
           {/* Nächster Spieltag */}
           <div>

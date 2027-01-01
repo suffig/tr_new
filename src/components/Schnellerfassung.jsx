@@ -110,26 +110,7 @@ const kurzesDatum = (iso) => {
   return `${t}.${m}.${j.slice(2)}`;
 };
 
-/**
- * Ist gerade ein Dialog offen? useModal sperrt dann das Scrollen am body —
- * daran ist es abzulesen, ohne jeden Dialog einzeln zu kennen.
- */
-function useDialogOffen() {
-  const [auf, setAuf] = useState(false);
-  useEffect(() => {
-    const sieh = () => setAuf(document.body.style.overflow === 'hidden'
-      // Im Profil gibt es nichts zu erfassen, dort verdeckte der Knopf nur Felder.
-      && !document.querySelector('[data-ohne-schnellerfassung]'));
-    sieh();
-    const wache = new MutationObserver(sieh);
-    wache.observe(document.body, { attributes: true, attributeFilter: ['style'] });
-    return () => wache.disconnect();
-  }, []);
-  return auf;
-}
-
 export default function Schnellerfassung() {
-  const dialogOffen = useDialogOffen();
   const [offen, setOffen] = useState(false);
   const [datum, setDatum] = useState(logischesDatum);
 
@@ -256,44 +237,6 @@ export default function Schnellerfassung() {
 
   return (
     <>
-      {/* AUCH DER KNOPF MUSS INS PORTAL — sonst liegt er NICHT über den
-          anderen Dialogen.
-
-          GEMESSEN, nicht vermutet: bei offenem Duell-Dialog denselben Knopf
-          einmal als Kind von document.body und einmal im Baum von App.jsx,
-          gleiche Klassen, gleiche Position. `document.elementFromPoint` auf
-          seinem Mittelpunkt trifft im Portal den Knopf, im App-Baum dagegen
-          einen Knopf INNERHALB des Dialogs. Er war dort also verdeckt und
-          nicht antippbar — genau deshalb war die Schnellerfassung über einem
-          offenen Dialog nutzlos.
-
-          Die genaue Ursache habe ich NICHT festgenagelt. Mein erster Verdacht
-          war ein Stapelkontext aus `will-change`/`transform` bei einem
-          Vorfahren, wie ihn der Kommentar in AddMatchTab beschreibt; gemessen
-          hat der einzige auffällige Vorfahr aber `will-change: auto`,
-          `transform: none`, `z-index: auto`. Was bleibt, ist der Befund: als
-          Kind von body erreichbar, im App-Baum nicht. Dialoge in dieser App
-          hängen sich ohnehin alle per createPortal an body — der Knopf tut
-          jetzt dasselbe und steht damit in derselben Ebene, wo sein z-index
-          wirklich zählt.
-
-          Meine frühere Prüfung hat das übersehen, weil sie den Knopf per
-          `click()` ausgelöst hat. Das umgeht die Treffer-Erkennung vollständig
-          und sagt nichts darüber, ob man ihn erreicht.
-
-          Nur über offenen Dialogen: sonst sitzt der Knopf in der unteren
-          Leiste, wo er nichts verdeckt (BottomNavigation). */}
-      {!offen && dialogOffen && createPortal((
-        <button type="button" onClick={() => setOffen(true)}
-                aria-label="Schnell eintragen: Schnaps und Sperre"
-                className="fixed left-4 z-[120] w-12 h-12 rounded-full bg-bg-elevated shadow-ios-floating
-                           border border-border-light text-system-purple
-                           flex items-center justify-center active:scale-95 transition-transform"
-                style={{ bottom: 'calc(5.25rem + env(safe-area-inset-bottom, 0px))' }}>
-          <Icon name="glass" size={22} strokeWidth={2.2} />
-        </button>
-      ), document.body)}
-
       {offen && createPortal((
         <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center"
              style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>

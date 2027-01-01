@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import Icon from '../icons/Icon';
 import ZiehungsAuswertung from './teams/ZiehungsAuswertung';
 import TeamAnlegen from './teams/TeamAnlegen';
+import SchnellKnopf from '../SchnellKnopf';
 import { Sterne, SterneWahl, speichereSterne } from './teams/Sterne';
 import { fmtSterne as fmtRating, STERNE_STUFEN as RATING_TIERS } from '../../utils/fc26Catalog';
 import { useKatalog } from '../../hooks/useKatalog';
@@ -162,10 +163,13 @@ function SpielduellModal({ catalog, entwurf, onClose, onConfirm, onEntwurfSpeich
       <div className="bg-bg-primary w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto safe-area-bottom">
         <div className="flex items-center justify-between px-5 py-4 sticky top-0 bg-bg-primary/95 backdrop-blur z-10 border-b border-separator">
           <h2 className="text-lg font-bold text-text-primary">Spielduell</h2>
-          <button onClick={onClose} aria-label="Schließen"
-            className="btn-compact w-9 h-9 rounded-full bg-bg-tertiary text-text-secondary flex items-center justify-center">
-            <Icon name="x" size={18} strokeWidth={2.2} />
-          </button>
+          <div className="flex items-center gap-2">
+            <SchnellKnopf />
+            <button onClick={onClose} aria-label="Schließen"
+              className="w-10 h-10 rounded-full bg-bg-tertiary text-text-secondary flex items-center justify-center">
+              <Icon name="x" size={18} strokeWidth={2.2} />
+            </button>
+          </div>
         </div>
 
         <div className="p-4 space-y-3">
